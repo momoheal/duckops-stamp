@@ -1,0 +1,14 @@
+/node_modules/
+/build/
+/dist/
+/project.private.config.json
+*.zip
+*.p12
+*.p8
+*.pem
+*.key
+*.pfx
+*.mobileprovision
+*.provisionprofile
+.env
+.env.*

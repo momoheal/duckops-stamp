@@ -1,0 +1,16 @@
+{
+  "name": "duckops-3d",
+  "productName": "DuckOps3D",
+  "version": "0.1.0",
+  "private": true,
+  "description": "DuckOps 3D Windows desktop shell",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "package": "electron-packager . DuckOps3D --platform=win32 --arch=x64 --asar"
+  },
+  "devDependencies": {
+    "@electron/packager": "20.3.1",
+    "electron": "45.5.0"
+  }
+}

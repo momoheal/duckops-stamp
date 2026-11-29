@@ -1,0 +1,9 @@
+{
+  "appId": "com.duckops.extraction3d",
+  "appName": "鸭鸭鸭行动3D",
+  "webDir": "dist",
+  "ios": {
+    "contentInset": "never",
+    "allowsLinkPreview": false
+  }
+}

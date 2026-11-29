@@ -1,0 +1,17 @@
+{
+  "name": "duckops-3d-apple",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "init:ios": "cap add ios --packagemanager SPM",
+    "copy:ios": "cap copy ios",
+    "sync:ios": "cap sync ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "8.6.0",
+    "@capacitor/ios": "8.6.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.0"
+  }
+}

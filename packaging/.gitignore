@@ -1,0 +1,11 @@
+/steam/web/
+/apple/ios/App/App/public/
+/apple/ios/App/App/capacitor.config.json
+/apple/ios/App/App/config.xml
+**/xcuserdata/
+**/*.xcarchive/
+**/*.ipa
+*.p12
+*.p8
+*.mobileprovision
+*.provisionprofile
