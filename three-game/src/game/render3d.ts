@@ -5,6 +5,7 @@ import type { Floor, RaidMapId, SceneryProp, Solid } from './map';
 import type { Enemy } from './game';
 import { createTerrain } from './terrain3d';
 import { gunGeometry, gunMaterial } from './gun-instances';
+import { modsKey, type TuneType } from './warehouse';
 import { isMainBattleTank, VEHICLES, type MainBattleTankKind, type Vehicle, type VehicleFragment, type VehicleKind } from './vehicles';
 
 const tilt = Math.SQRT1_2;
@@ -461,11 +462,12 @@ export class WorldRenderer3D {
     batch.mesh.setColorAt(batch.used++,linear);
   }
 
-  /** 手持枪械：按武器 id 批渲染合并后的低多边形枪模。 */
-  private stampGun(id: string, gx: number, gy: number, height: number, angle: number, size: number) {
-    let batch = this.gunBatches.get(id);
+  /** 手持枪械：按武器及改装组合批渲染合并后的低多边形枪模。 */
+  private stampGun(id: string, gx: number, gy: number, height: number, angle: number, size: number, mods?: readonly TuneType[]) {
+    const key = `${id}|${modsKey(mods)}`;
+    let batch = this.gunBatches.get(key);
     if (!batch || batch.used >= batch.mesh.instanceMatrix.count) {
-      const mesh = new THREE.InstancedMesh(gunGeometry(id),this.gunMat,batch ? batch.used * 2 : 8);
+      const mesh = new THREE.InstancedMesh(gunGeometry(id, mods),this.gunMat,batch ? batch.used * 2 : 8);
       mesh.frustumCulled = false;
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       if (batch) {
@@ -473,7 +475,7 @@ export class WorldRenderer3D {
         this.scene.remove(batch.mesh); batch.mesh.dispose();
       }
       batch = { mesh, used: batch?.used ?? 0 };
-      this.gunBatches.set(id, batch); this.scene.add(mesh);
+      this.gunBatches.set(key, batch); this.scene.add(mesh);
     }
     this.transform.position.set(gx, height, gy);
     // 模型局部 +X 为枪口；游戏世界 x/y 为地面，z 为高度。scale 按角色半径换算“米”。
@@ -505,7 +507,7 @@ export class WorldRenderer3D {
 
   private behindPlayer(g:Game,x:number,y:number,w:number,d:number,height:number) {
     const p=g.player;
-    return g.mode==='raid' && Math.abs(p.x-x)<w/2+p.r && p.y<y+d/2+p.r && p.y>y-height/tilt-d/2-p.r;
+    return g.mode!=='demo' && Math.abs(p.x-x)<w/2+p.r && p.y<y+d/2+p.r && p.y>y-height/tilt-d/2-p.r;
   }
 
   private cover(s: Solid,g:Game) {
@@ -1885,7 +1887,7 @@ export class WorldRenderer3D {
     if(!floor.roofed)return;
     const x = floor.x + floor.w / 2, y = floor.y + floor.h / 2;
     const p = g.player, art = BUILDING_ART[g.mapId];
-    const inside = g.mode === 'raid' && p.x >= floor.x && p.x <= floor.x + floor.w
+    const inside = g.mode !== 'demo' && p.x >= floor.x && p.x <= floor.x + floor.w
       && p.y >= floor.y && p.y <= floor.y + floor.h;
     if (g.mapId === 'mausoleum' && floor.name === '王座大厅') {
       this.castleRoof(floor, g, x, y, inside);
@@ -1900,7 +1902,7 @@ export class WorldRenderer3D {
       const dx = Math.abs(p.x - x);
       const crossSection = Math.max(0, 1 - dx / span);
       const roofHeightAtPlayer = eaves + rise * (isHangar ? Math.sin(crossSection * Math.PI / 2) : crossSection);
-      const coversPlayer = g.mode === 'raid' && dx < span + p.r
+      const coversPlayer = g.mode !== 'demo' && dx < span + p.r
         && p.y < y + roofDepth / 2 - roofHeightAtPlayer + p.r * 2
         && p.y > y - roofDepth / 2 - roofHeightAtPlayer - p.r;
       const opacity = coversPlayer ? .25 : 1;
@@ -2042,7 +2044,7 @@ export class WorldRenderer3D {
     }
   }
 
-  private bird(x:number,y:number,r:number,angle:number,body:string,gear:string,armed:boolean,walk:number,boss:boolean,chicken:boolean,flash:boolean,roll:boolean,bossType?:Enemy['type'],hero?:string,weaponId?:string) {
+  private bird(x:number,y:number,r:number,angle:number,body:string,gear:string,armed:boolean,walk:number,boss:boolean,chicken:boolean,flash:boolean,roll:boolean,bossType?:Enemy['type'],hero?:string,weaponId?:string,mods?:readonly TuneType[]) {
     const ca=Math.cos(angle),sa=Math.sin(angle),bob=Math.sin(walk)*r*.075;
     const part=(shape:Shape,dx:number,dy:number,z:number,w:number,h:number,d:number,col:string,extraAngle=0) => {
       this.stamp(shape,x+r*(dx*ca-dy*sa),y+r*(dx*sa+dy*ca),Math.max(.2,(z+bob/r)*r)*(roll ? .65 : 1),w*r,h*r*(roll ? .72 : 1),d*r,col,angle+extraAngle);
@@ -2323,7 +2325,7 @@ export class WorldRenderer3D {
         const gx=x+r*(gdx*ca-gdy*sa), gy=y+r*(gdx*sa+gdy*ca);
         const height=Math.max(.2,(gz+bob/r)*r)*.92;
         const size=r*.5; // 模型“米”→世界单位：枪模全长约 3 米，映射为约 1.5 倍角色半径
-        this.stampGun(weaponId,gx,gy,height,angle,size);
+        this.stampGun(weaponId,gx,gy,height,angle,size,mods);
         if (flash) this.stampGlow('round', x+r*(1.55*ca-.5*sa), y+r*(1.55*sa+.5*ca),
           height+.4*r, .5*r,.5*r,.5*r,'#ffdc66',angle,.9);
       } else {
@@ -2603,7 +2605,7 @@ export class WorldRenderer3D {
       this.stamp('ring', bomb.x, bomb.y, 2, 34, 3, 34, '#f2af54');
     }
     const stages = g.map.gauntlet;
-    if (g.mode === 'raid' && stages) for (let i = 0; i < stages.length - 1; i++) {
+    if (g.mode !== 'demo' && stages) for (let i = 0; i < stages.length - 1; i++) {
       const { x, y } = stages[i].entrance;
       if (!visible(x, y)) continue;
       const open = i <= g.gauntletStage;
@@ -2615,7 +2617,7 @@ export class WorldRenderer3D {
       }
     }
     const entrance = stages?.[g.gauntletStage]?.entrance;
-    if (g.mode === 'raid' && entrance && visible(entrance.x, entrance.y)) {
+    if (g.mode !== 'demo' && entrance && visible(entrance.x, entrance.y)) {
       const { x, y } = entrance;
       const pulse = .74 + .18 * Math.sin(this.animT * 5);
       this.stamp('ring', x, y, 1.5, 50, 4, 50, '#ffd467', 0, pulse);
@@ -2635,7 +2637,7 @@ export class WorldRenderer3D {
     }
     for(const t of g.map.trees) {
       if(!visible(t.x,t.y,t.r*4))continue;
-      const clear=g.mode==='raid' && Math.abs(t.x-g.player.x)<t.r+12 && t.y>=g.player.y-t.r && t.y-g.player.y<3*t.r;
+      const clear=g.mode!=='demo' && Math.abs(t.x-g.player.x)<t.r+12 && t.y>=g.player.y-t.r && t.y-g.player.y<3*t.r;
       if (t.kind === 'mushroom') {
         const { x, y, r, v } = t;
         const angle = v * 1.7 + x * .01;
@@ -2845,10 +2847,11 @@ export class WorldRenderer3D {
       this.actorAlpha=1;
     }
     const p=g.player;
-    if(g.mode==='raid' && !p.dead && !g.activeVehicle) {
+    if(g.mode!=='demo' && !p.dead && !g.activeVehicle) {
       // 恢复三名角色的原版配色：小黄亮黄、铁头灰绿重甲、快羽淡蓝。
       const colors = p.character.id==='scout'?['#addee0','#496e73']:p.character.id==='tank'?['#c1c4ae','#58604b']:['#ffd453','#626f4e'];
-      this.bird(p.x,p.y,p.r,p.aim,colors[0],colors[1],!!p.weapons[p.cur],p.walk,false,false,p.flash>0,p.rollT>0,undefined,p.character.id,p.weapons[p.cur]?.def.id);
+      const held = p.weapons[p.cur];
+      this.bird(p.x,p.y,p.r,p.aim,colors[0],colors[1],!!held,p.walk,false,false,p.flash>0,p.rollT>0,undefined,p.character.id,held?.def.id,held?.mods);
       this.stamp('ring',p.x,p.y,1,p.r*2.45,5,p.r*2.45,'#fce999');
     }
     for(const e of g.enemies) {
@@ -2857,9 +2860,9 @@ export class WorldRenderer3D {
       if (!e.dead && signature && phase && visible(e.x, e.y, phase.range + 100)) {
         this.bossBurstWarning(e, phase.range, phase.windup);
       }
-      if(e.dead || (g.mode==='raid' && e.visA<.03) || !visible(e.x,e.y,420))continue;
+      if(e.dead || (g.mode!=='demo' && e.visA<.03) || !visible(e.x,e.y,420))continue;
       const colors=FEATHER_COLORS[e.type];
-      this.actorAlpha=g.mode==='raid'?e.visA:1;
+      this.actorAlpha=g.mode!=='demo'?e.visA:1;
       this.bird(e.x,e.y,e.r,e.aim,colors[0],colors[1],!!e.weapon,e.walk,!!e.def.boss,e.type==='chicken',e.flash>0,false,e.type,undefined,e.weapon?.id);
       this.actorAlpha=1;
       const range = phase?.range;

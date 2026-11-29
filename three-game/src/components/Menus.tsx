@@ -3,11 +3,15 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { cn } from '../utils/cn';
 import { KIT_STYLES, THROWABLE_IDS, THROWABLES, WEAPONS, budgetLoadout, findLoadout, RARITY_COLORS, RARITY_NAMES, RARITY_RGB, characterArmor, characterWeaponBonus, weaponCategory, fmtMoney, fmtTime, getCharacter, type CharacterId, type Loadout } from '../game/data';
 import { getRaidMap, type RaidMapId } from '../game/map';
-import { availableGear, gearDef, gearMods, gunWithMods, hasWarehouseLoadout, WAREHOUSE_KIT } from '../game/warehouse';
+import { availableGear, gearDef, gearMods, gunWithMods, hasWarehouseLoadout, WAREHOUSE_KIT, type GearItem } from '../game/warehouse';
 import type { ScoreEntry, SaveData } from '../game/storage';
 import type { RaidResult } from '../game/game';
+import type { Sfx } from '../game/audio';
 import Armory, { type WarehouseAction } from './Armory';
+import WeaponMuseum from './WeaponMuseum';
 import LevelPicker from './LevelPicker';
+import DoctrinePack from './DoctrinePack';
+import SelectionReel from './SelectionReel';
 import LobbyDialog from './LobbyDialog';
 import GearIcon from './GearIcon';
 import GunPreview3D from './GunPreview3D';
@@ -121,6 +125,7 @@ function Help() {
     [<><Key>E</Key></>, '搜索容器 / 尸体'],
     [<><Key>R</Key><Key>G</Key><Key>T</Key><Key>H</Key></>, '换弹 · 投掷 · 切雷 · 治疗'],
     [<><Key>Q</Key><Key>1</Key><Key>2</Key></>, '切换武器'],
+    [<Key>C</Key>, '轮换背包武器'],
     [<><Key>B</Key><Key>V</Key></>, '背包 · 丢弃最低价值'],
     [<><Key>Esc</Key><Key>M</Key></>, '暂停 · 静音'],
   ];
@@ -134,7 +139,7 @@ function Help() {
       </div>
       <div>
         <div className="mb-1 text-xs font-bold tracking-widest text-[#ffd23f]">触屏操作</div>
-        <p className="leading-relaxed">左半屏拖动移动；右半屏拖动瞄准并<b className="text-white">自动开火</b>（带吸附、预判和子弹微调）；右下按钮翻滚 / 换弹 / 投掷 / 切雷 / 背包 / 治疗 / 切枪；靠近容器点击「搜索」。</p>
+        <p className="leading-relaxed">左半屏拖动移动；右半屏拖动瞄准并<b className="text-white">自动开火</b>（带吸附、预判和子弹微调）；右下按钮翻滚 / 换弹 / 投掷 / 切雷 / 背包 / 治疗 / 切枪；靠近容器点击「搜索」。点「包枪」轮换背包武器。</p>
       </div>
       <div>
         <div className="mb-1 text-xs font-bold tracking-widest text-[#ffd23f]">规则</div>
@@ -150,11 +155,12 @@ function Help() {
   );
 }
 
-export function StartScreen({ save, kit: sel, mapId, onMap, onWarehouse, onUseWarehouse, onCharacter, onKit, onDeploy, onTraining, onDebugMode, muted, onMute }: {
+export function StartScreen({ save, kit: sel, mapId, onMap, onWarehouse, onUseWarehouse, onCharacter, onKit, onDeploy, onTraining, onRange, onDebugMode, muted, onMute, sfx }: {
   save: SaveData; kit: Loadout; mapId: RaidMapId; onMap: (id: RaidMapId) => void;
-  onWarehouse: (action: WarehouseAction) => void; onUseWarehouse: () => void;
+  onWarehouse: (action: WarehouseAction) => GearItem | undefined; onUseWarehouse: () => void;
   onCharacter: (id: CharacterId) => void; onKit: (k: string) => void;
-  onDeploy: () => void; onTraining: () => void; onDebugMode: (enabled: boolean) => void; muted: boolean; onMute: () => void;
+  onDeploy: () => void; onTraining: () => void; onRange: () => void; onDebugMode: (enabled: boolean) => void; muted: boolean; onMute: () => void;
+  sfx: Sfx;
 }) {
   const [step, setStep] = useState<'home' | 'character' | 'equipment' | 'map'>('home');
   const [direction, setDirection] = useState<'forward' | 'back'>('forward');
@@ -163,7 +169,7 @@ export function StartScreen({ save, kit: sel, mapId, onMap, onWarehouse, onUseWa
     setDirection(steps.indexOf(next) < steps.indexOf(step) ? 'back' : 'forward');
     setStep(next);
   };
-  const [panel, setPanel] = useState<'warehouse' | 'loadout' | 'settings' | 'rank' | 'help' | 'debug' | 'privacy' | null>(null);
+  const [panel, setPanel] = useState<'warehouse' | 'loadout' | 'museum' | 'settings' | 'rank' | 'help' | 'debug' | 'privacy' | null>(null);
   const [debugError, setDebugError] = useState(false);
   const [training, setTraining] = useState(false);
   const titleTaps = useRef({ count: 0, lastAt: 0 });
@@ -216,6 +222,8 @@ export function StartScreen({ save, kit: sel, mapId, onMap, onWarehouse, onUseWa
   const [budget, setBudget] = useState(() => Math.max(35000, sel.cost));
   const sliderMax = Math.min(Math.floor(save.stash / 500) * 500, budgetLoadout(kitStyle, Infinity).cost);
   const shownBudget = Math.min(sliderMax, budget);
+  const doctrines = [KIT_STYLES[1], KIT_STYLES[0], KIT_STYLES[2]];
+  const doctrine = doctrines.find((style) => style.id === kitStyle) ?? doctrines[1];
   const chooseBudget = (style: string, amount: number) => {
     setKitStyle(style);
     setBudget(amount);
@@ -263,6 +271,8 @@ export function StartScreen({ save, kit: sel, mapId, onMap, onWarehouse, onUseWa
               <button type="button" className="lobby-button" onClick={() => startPreparation(canStartRaid)}>
                 {canStartRaid ? (save.trainingCompleted ? '重玩新手行动' : '新手行动') : '正式行动'}
               </button>
+              <button type="button" className="lobby-button" onClick={onRange}>靶场</button>
+              <button type="button" className="lobby-button" aria-haspopup="dialog" onClick={() => setPanel('museum')}>武器博物馆</button>
             </div>
           </div>
         ) : (
@@ -278,7 +288,7 @@ export function StartScreen({ save, kit: sel, mapId, onMap, onWarehouse, onUseWa
                       <p className="kit-specialty">{weaponCategory(weaponId)} · {character.specialty.categories.includes(weaponCategory(weaponId)) ? character.specialty.description : character.trait.description}</p>
                       <div className="kit-weapon-stage">
                         <img className="kit-weapon-fallback" alt="" src={weaponIconDataUrl(weapon.id)} draggable={false} />
-                        <GunPreview3D weaponId={previewWeaponId} className="kit-weapon-3d" />
+                        <GunPreview3D weaponId={previewWeaponId} mods={previewWeaponId === weaponId && equippedWeapon ? gearMods(equippedWeapon) : undefined} className="kit-weapon-3d" />
                       </div>
                       <dl className="kit-stats">
                         <div><dt>单发伤害</dt><dd>{Math.round(previewWeapon.dmg * characterWeaponBonus(character, weaponId).damage)}</dd></div>
@@ -295,19 +305,25 @@ export function StartScreen({ save, kit: sel, mapId, onMap, onWarehouse, onUseWa
                       ))}
                     </ul>
                     <BudgetCrown amount={shownBudget} max={sliderMax} balance={save.stash}
+                      onDetent={() => { if (!muted) { sfx.unlock(); sfx.play('tick', undefined, undefined, .4); } }}
                       onChange={(amount) => chooseBudget(kitStyle, amount)} />
                   </section>
                   <section className="kit-options stagger-in" aria-label="选择配装">
-                    <div className="kit-doctrines" role="group" aria-label="配装风格">
-                      {[KIT_STYLES[1], KIT_STYLES[0], KIT_STYLES[2]].map((style) => (
-                        <button key={style.id} type="button" className="kit-doctrine"
-                          aria-pressed={sel.id !== WAREHOUSE_KIT && kitStyle === style.id}
-                          onClick={() => chooseBudget(style.id, shownBudget)}>
-                          <span className="lobby-pack" data-level={style.pack} aria-hidden="true" />
-                          <span className="kit-doctrine-copy"><strong>{style.name}</strong><small>{style.note}</small></span>
-                        </button>
-                      ))}
-                    </div>
+                    <SelectionReel label="配装风格" activeIndex={doctrines.indexOf(doctrine)} highlight={sel.id !== WAREHOUSE_KIT}
+                      onPick={(index) => chooseBudget(doctrines[index].id, shownBudget)}
+                      items={doctrines.map((style) => ({ id: style.id, content: <>
+                        <DoctrinePack level={style.pack} /><span><strong>{style.name}</strong><small>{style.note}</small></span>
+                      </> }))} />
+                    <section className="doctrine-intel glass-panel" aria-label="配装详情">
+                      <h3>{sel.id === WAREHOUSE_KIT ? sel.name : doctrine.name}</h3>
+                      <p>{sel.id === WAREHOUSE_KIT ? sel.desc : doctrine.note}</p>
+                      <dl>
+                        <div><dt>主武器</dt><dd>{weapon.name}</dd></div>
+                        <div><dt>护甲</dt><dd>{sel.armor ? characterArmor(character, sel.armor) : '无护甲'}</dd></div>
+                        <div><dt>出击预算</dt><dd>¥{fmtMoney(shownBudget)}</dd></div>
+                        <div><dt>携带补给</dt><dd>{supplies.filter(({ count }) => count > 0).map(({ name, count }) => `${name}×${count}`).join(' · ') || '无'}</dd></div>
+                      </dl>
+                    </section>
                     <div className="kit-custom">
                       <div className="kit-fee" aria-live="polite">
                         <span>实际装备费</span><strong>{kitCost}</strong>
@@ -346,6 +362,7 @@ export function StartScreen({ save, kit: sel, mapId, onMap, onWarehouse, onUseWa
       {(panel === 'warehouse' || panel === 'loadout') && (
         <Armory key={panel} mode={panel === 'loadout' ? 'loadout' : 'inventory'} save={save} onAction={onWarehouse} onClose={closePanel} />
       )}
+      {panel === 'museum' && <WeaponMuseum save={save} onClose={closePanel} onEdit={onWarehouse} sfx={sfx} />}
       {panel === 'settings' && (
         <LobbyDialog variant="sheet" title="设置" onClose={closePanel}>
           <div className="lobby-settings">
@@ -397,8 +414,8 @@ export function StartScreen({ save, kit: sel, mapId, onMap, onWarehouse, onUseWa
   );
 }
 
-export function PauseMenu({ training, stats, onResume, onRestart, onQuit, muted, onMute }: {
-  training: boolean; stats: { time: number; value: number; kills: number; items: number }; onResume: () => void; onRestart: () => void; onQuit: () => void; muted: boolean; onMute: () => void;
+export function PauseMenu({ training, range, stats, onResume, onRestart, onQuit, muted, onMute }: {
+  training: boolean; range: boolean; stats: { time: number; value: number; kills: number; items: number }; onResume: () => void; onRestart: () => void; onQuit: () => void; muted: boolean; onMute: () => void;
 }) {
   return (
     <div className="scroll-y absolute inset-0 z-20 bg-black/55 backdrop-blur-sm">
@@ -409,7 +426,7 @@ export function PauseMenu({ training, stats, onResume, onRestart, onQuit, muted,
           <MuteButton muted={muted} onMute={onMute} />
         </div>
         <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-          {[['剩余时间', fmtTime(stats.time)], ['背包价值', `¥${fmtMoney(stats.value)}`], ['击杀', `${stats.kills}`]].map(([k, v]) => (
+          {[['剩余时间', range ? '不限时' : fmtTime(stats.time)], ['背包价值', `¥${fmtMoney(stats.value)}`], ['击杀', `${stats.kills}`]].map(([k, v]) => (
             <div key={k} className="rounded-lg bg-white/5 py-2">
               <div className="text-[11px] text-white/45">{k}</div>
               <div className="font-num text-lg font-bold text-white">{v}</div>
@@ -418,10 +435,10 @@ export function PauseMenu({ training, stats, onResume, onRestart, onQuit, muted,
         </div>
         <div className="mt-5 space-y-2 short:mt-3">
           <button onClick={onResume} className="deploy-btn flex w-full items-center justify-between rounded-xl px-4 py-3 font-black text-[#1d1500] active:scale-[0.98]">继续行动 <Key>Esc</Key></button>
-          <button onClick={onRestart} className="flex w-full items-center justify-between rounded-xl border border-white/15 bg-white/5 px-4 py-3 font-bold text-white transition hover:bg-white/10 active:scale-[0.98]">{training ? '重开训练' : '重新部署'}</button>
+          <button onClick={onRestart} className="flex w-full items-center justify-between rounded-xl border border-white/15 bg-white/5 px-4 py-3 font-bold text-white transition hover:bg-white/10 active:scale-[0.98]">{range ? '重置靶场' : training ? '重开训练' : '重新部署'}</button>
           <button onClick={onQuit} className="flex w-full items-center justify-between rounded-xl border border-red-400/20 bg-red-500/10 px-4 py-3 font-bold text-red-200 transition hover:bg-red-500/20 active:scale-[0.98]">放弃行动 · 返回大厅</button>
         </div>
-        <p className="mt-3 text-center text-[11px] text-white/40 short:hidden">{training ? '新手行动免费，可以随时重开' : '放弃或重新部署将损失本局背包物资与出击装备'}</p>
+        <p className="mt-3 text-center text-[11px] text-white/40 short:hidden">{range ? '靶场练习免费，可以随时重置' : training ? '新手行动免费，可以随时重开' : '放弃或重新部署将损失本局背包物资与出击装备'}</p>
       </div>
       </div>
     </div>
@@ -437,6 +454,22 @@ export function GameOverScreen({ data, scores, onRetry, onMenu, canRetryKit }: {
   const ok = r.outcome === 'extract';
   const score = useCountUp(r.score, 1.3, 0.35);
   const value = useCountUp(r.value, 1.0, 0.2);
+  if (r.mode === 'range') {
+    return (
+      <div onClickCapture={tacticalClick} className="scroll-y absolute inset-0 z-20 bg-black/65 backdrop-blur-sm">
+        <div className="grid min-h-full place-items-center p-4">
+          <section className="anim-pop w-full max-w-md rounded-2xl border border-white/15 bg-[#121418] p-5">
+            <h2 className="title-font text-4xl text-[#ffd23f]">靶场练习结束</h2>
+            <p className="mt-3 text-sm text-white/75">练习 {fmtTime(r.time)} · 击杀 {r.kills} · 未计入战绩</p>
+            <div className="mt-5 flex flex-wrap gap-2">
+              <button onClick={onRetry} className="deploy-btn min-h-11 rounded-xl px-4 font-black text-[#1d1500]">重新进入靶场 <Key>Enter</Key></button>
+              <button onClick={onMenu} className="min-h-11 rounded-xl border border-white/20 px-4 font-bold text-white">返回大厅 <Key>Esc</Key></button>
+            </div>
+          </section>
+        </div>
+      </div>
+    );
+  }
   if (r.training) {
     const reward = data.stashAfter - data.stashBefore;
     return (

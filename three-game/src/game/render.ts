@@ -630,7 +630,7 @@ export class Renderer {
     ctx.fillRect(v.l, v.t, v.r - v.l, v.b - v.t);
     ctx.fillStyle = this.groundPatterns[g.mapId] ?? this.grass;
     ctx.fillRect(Math.max(0, v.l), Math.max(0, v.t), Math.min(g.map.w, v.r) - Math.max(0, v.l), Math.min(g.map.h, v.b) - Math.max(0, v.t));
-    const raid = g.mode === 'raid';
+    const raid = g.mode !== 'demo';
     this.drawPads(g);
     this.drawRoads(g);
     this.drawWater(g);
@@ -674,7 +674,7 @@ export class Renderer {
     const {ctx, W, H, dpr} = this;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
-    if (g.mode === 'raid' && mode !== 'menu') {
+    if (g.mode !== 'demo' && mode !== 'menu') {
       this.drawScreenFx(g, project);
       for (const zone of g.extracts) {
         const point = project(zone.x, zone.y - zone.r, 20);
@@ -1567,7 +1567,7 @@ export class Renderer {
 
   private drawEnemies(g: Game) {
     const ctx = this.ctx;
-    const raid = g.mode === 'raid';
+    const raid = g.mode !== 'demo';
     for (const e of g.enemies) {
       if (e.dead || (raid && e.visA < 0.03)) continue;
       ctx.globalAlpha = raid ? e.visA : 1;
@@ -1774,7 +1774,7 @@ export class Renderer {
     const ctx = this.ctx, p = g.player, t = g.realT;
     for (const tr of g.map.trees) {
       if (!this.inView(tr.x, tr.y, tr.r * 1.3)) continue;
-      const under = g.mode === 'raid' && Math.hypot(p.x - tr.x, p.y - tr.y) < tr.r * 0.95;
+      const under = g.mode !== 'demo' && Math.hypot(p.x - tr.x, p.y - tr.y) < tr.r * 0.95;
       ctx.globalAlpha = under ? 0.38 : 0.95;
       const s = tr.r * 2.3 + Math.sin(t * 1.3 + tr.x * 0.01) * 1.5;
       const canopy = g.mapId === 'outpost' ? this.snowBushCanopies[tr.v] : this.canopies[tr.v];
@@ -1975,7 +1975,7 @@ export class Renderer {
   }
 
   private drawWorldUI(g: Game, inp: Input) {
-    const ctx = this.ctx, t = g.realT, raid = g.mode === 'raid';
+    const ctx = this.ctx, t = g.realT, raid = g.mode !== 'demo';
     if (raid) {
       for (const e of g.enemies) {
         if (e.visA < 0.3 || !this.inView(e.x, e.y, 60)) continue;
@@ -2149,8 +2149,10 @@ export class Renderer {
       const v = g.activeVehicle;
       const def = v ? VEHICLES[v.kind] : undefined;
       const width = Math.min(320 * u, W - (touch ? 146 : 194) - 20);
+      ctx.save();
+      ctx.translate(0, 48);
       this.panel(12, 12, width, (v?.tank ? 138 : 126) * u);
-      this.txt(def?.name ?? '载具试验场', 24, 29 * u, 15 * u, '#ffdb78', 'left', 800);
+      this.txt(def?.name ?? '靶场', 24, 29 * u, 15 * u, '#ffdb78', 'left', 800);
       this.txt(def ? `${def.weapon}${def.movement === 'air' ? ` · 高度 ${Math.round(v!.altitude)}` : ''}` : '自由练习 · 不限时', 24, 51 * u, 13 * u, '#f3ead8', 'left', 700);
       const near = g.nearVehicle;
       const enter = near ? VEHICLES[near.kind].name : '';
@@ -2169,6 +2171,7 @@ export class Renderer {
         this.txt(`${v ? '载具耐久' : '驾驶员生命'} ${Math.ceil(hp)}/${maxHp}`, 24, 110 * u, 11 * u, '#f3ead8', 'left', 700);
         this.drawVehicleHealth(24, 119 * u, width - 24, 6 * u, hp / maxHp);
       }
+      ctx.restore();
       const mmW = touch ? L.mm : Math.round(176 * u), mmH = mmW * g.map.h / g.map.w;
       const mx = W - 12 - mmW, my = 12, sc = mmW / g.map.w;
       this.panel(mx - 4, my - 4, mmW + 8, mmH + 8, 8);
@@ -2178,6 +2181,7 @@ export class Renderer {
       ctx.fillStyle = '#ffdb68';
       ell(ctx, mx + p.x * sc, my + p.y * sc, 4, 4);
       const message = g.msgs.at(-1);
+      if (!v) this.drawWeapon(touch ? W / 2 - (W < 500 ? 24 * u : 0) : W - 20, H - 14, u, touch);
       if (g.ended && g.banner) {
         const center = H * .76;
         this.panel(W / 2 - 120 * u, center - 25 * u, 240 * u, 53 * u);
@@ -2185,7 +2189,7 @@ export class Renderer {
         this.txt(g.banner.sub, W / 2, center + 15 * u, 12 * u, '#eadcbc', 'center', 700);
       } else if (message) this.txt(message.text, W / 2, H * .76, 15 * u, message.color, 'center', 800);
       if (touch) this.drawTouch(g, inp, u);
-      else if (v && inp.mouseX >= 0) {
+      else if (inp.mouseX >= 0) {
         ctx.strokeStyle = '#ffe2a5';
         ctx.lineWidth = 1.6;
         ctx.beginPath(); ctx.arc(inp.mouseX, inp.mouseY, 9, 0, TAU); ctx.stroke();
@@ -2385,7 +2389,7 @@ export class Renderer {
       this.txt(def.movement === 'air' ? `${def.weapon} · 高度 ${Math.round(mounted.altitude)}` : def.weapon,
         x + 10 * u, y + 32 * u, 11 * u, '#f3ead8', 'left', 700);
     } else {
-      this.drawWeapon(touch ? W / 2 : W - 20, H - (touch ? 14 : 20), u, touch);
+      this.drawWeapon(touch ? W / 2 - (W < 500 ? 24 * u : 0) : W - 20, H - (touch ? 14 : 20), u, touch);
     }
 
     // --- loot panel
@@ -2659,9 +2663,10 @@ export class Renderer {
     if (!w) return;
     const other = p.weapons[p.cur === 0 ? 1 : 0];
     if (!touch) {
-      const pw = 230 * u, ph = 76 * u;
+      const pw = 254 * u, ph = 83 * u;
       this.panel(x - pw, y - ph, pw, ph);
-      this.txt(w.def.name, x - 14, y - ph + 16 * u, 13 * u, RARITY_COLORS[w.def.rarity], 'right', 800);
+      this.drawIcon(`gear:w_${w.def.id}`, x - pw + 36 * u, y - ph + 21 * u, 57 * u);
+      this.txt(w.def.name, x - 14, y - ph + 21 * u, 15 * u, RARITY_COLORS[w.def.rarity], 'right', 850);
       const ammoCol = w.ammo === 0 ? '#ff5a4a' : w.ammo <= w.def.mag * 0.25 ? '#ffb93b' : '#f2efe6';
       this.txt(`/${w.def.mag}`, x - 14, y - 26 * u, 16 * u, 'rgba(242,239,230,0.55)', 'right', 700, FONT_NUM);
       this.ctx.font = `700 ${16 * u}px ${FONT_NUM}`;
@@ -2676,13 +2681,16 @@ export class Renderer {
       } else if (other) {
         this.txt(`Q ⇄ ${other.def.short}`, x - pw + 14, y - 26 * u, 12 * u, 'rgba(242,239,230,0.55)', 'left', 700, FONT_NUM);
       }
+      if (w.reloadT <= 0) this.txt('C 背包武器', x - pw + 14, y - 10 * u, 10 * u, '#c2d5c4', 'left', 700);
       return;
     }
-    const s = `${w.def.short}  ${w.ammo}/${w.def.mag}`;
-    this.ctx.font = `700 ${15 * u}px ${FONT_NUM}`;
-    const tw = this.ctx.measureText(s).width + 26;
-    this.panel(x - tw / 2, y - 28 * u, tw, 26 * u, 13 * u);
-    this.txt(s, x, y - 15 * u + 1, 15 * u, w.ammo === 0 ? '#ff5a4a' : '#f2efe6', 'center', 700, FONT_NUM);
+    const tw = Math.min(200 * u, this.W * .41), tx = x - tw / 2;
+    this.panel(tx, y - 42 * u, tw, 40 * u, 8 * u);
+    this.drawIcon(`gear:w_${w.def.id}`, tx + 24 * u, y - 21 * u, 38 * u);
+    this.ctx.font = `800 ${12 * u}px sans-serif`;
+    const title = this.ctx.measureText(w.def.name).width <= tw - 48 * u ? w.def.name : w.def.short;
+    this.txt(title, tx + 45 * u, y - 30 * u, 12 * u, RARITY_COLORS[w.def.rarity], 'left', 800);
+    this.txt(`${w.ammo}/${w.def.mag}`, tx + 45 * u, y - 15 * u, 14 * u, w.ammo === 0 ? '#ff5a4a' : '#f2efe6', 'left', 700, FONT_NUM);
     if (w.reloadT > 0) {
       this.ctx.fillStyle = '#ffd23f';
       this.ctx.fillRect(x - tw / 2 + 10, y - 6 * u, (tw - 20) * (1 - w.reloadT / w.def.reload), 3 * u);

@@ -11,7 +11,7 @@ import type { Sfx } from './audio';
 import type { Input } from './input';
 import {
   WAREHOUSE_KIT, armorCombatStats, armorModsOf, gearDef, gearMods, modWeapon, normalizeConsumables, normalizeSupplies,
-  raidGearItems, warehouseLoadout, type ConsumableLoadout, type GearItem, type RaidGear,
+  raidGearItems, warehouseLoadout, type ConsumableLoadout, type GearItem, type RaidGear, type TuneType,
 } from './warehouse';
 
 export const TAU = Math.PI * 2;
@@ -19,8 +19,8 @@ export const P_SPARK = 0, P_FEATHER = 1, P_SMOKE = 2, P_FIRE = 3, P_DEBRIS = 4, 
 /** Airbase bosses stage these through the shared telegraph → resolve pipeline. */
 const AIRBASE_SKILLS = new Set<BossSkillKind>(['strafe', 'napalm', 'scan', 'icewall', 'mines']);
 
-export interface WeaponInst { def: WeaponDef; ammo: number; reloadT: number; cd: number }
-export interface LootItem { def: ItemDef; revealed: boolean; taken: boolean; at: number }
+export interface WeaponInst { def: WeaponDef; ammo: number; reloadT: number; cd: number; mods?: readonly TuneType[] }
+export interface LootItem { def: ItemDef; revealed: boolean; taken: boolean; at: number; storedWeapon?: WeaponInst }
 export interface Container {
   id: number; type: string; name: string; x: number; y: number; w: number; h: number;
   items: LootItem[]; revealed: number; body: boolean; etype?: EnemyType; angle: number; open: number; shake: number;
@@ -85,6 +85,7 @@ export interface ExtractZone { id: string; name: string; x: number; y: number; r
 export type Outcome = 'extract' | 'dead' | 'mia';
 export interface ResultItem { name: string; icon: string; rarity: number; value: number }
 export interface RaidResult {
+  mode: 'raid' | 'range';
   training: boolean; mapId: RaidMapId; characterId: CharacterId; outcome: Outcome; items: ResultItem[]; value: number; killScore: number; kills: number; killsBy: Record<string, number>;
   time: number; score: number; kit: string; kitCost: number; best: ResultItem | null;
   cashValue: number; foundGear: GearItem[]; usedGear: GearItem[];
@@ -146,7 +147,7 @@ export class Game {
   input: Input;
   /** Converts a canvas position in CSS pixels into simulation coordinates. */
   groundFromScreen?: (sx: number, sy: number) => { x: number; y: number };
-  mode: 'demo' | 'raid' = 'demo';
+  mode: 'demo' | 'raid' | 'range' = 'demo';
   t = 0;
   realT = 0;
   hitstop = 0;
@@ -248,8 +249,8 @@ export class Game {
   }
 
   // ---------------------------------------------------------------- setup
-  private selectMap(training: boolean, mapId: RaidMapId) {
-    if (training === this.training && mapId === this.mapId) return;
+  private selectMap(training: boolean, mapId: RaidMapId, rebuild = false) {
+    if (!rebuild && training === this.training && mapId === this.mapId) return;
     this.training = training;
     this.mapId = mapId;
     this.map = training ? buildTrainingMap() : getRaidMap(mapId).build();
@@ -320,6 +321,15 @@ export class Game {
     return { def, ammo: def.mag, reloadT: 0, cd: 0 };
   }
 
+  private tuneStartingWeapon(player: Player, gear?: GearItem) {
+    const weapon = player.weapons[player.cur];
+    const mods = gearMods(gear);
+    if (!weapon || !mods.length) return;
+    weapon.def = modWeapon(weapon.def, mods);
+    weapon.ammo = weapon.def.mag;
+    weapon.mods = mods;
+  }
+
   private upgrades: CharacterUpgrades = { capacity: 0, rollCd: 0, speed: 0 };
 
   private makePlayer(x: number, y: number, kit: Loadout, character = getCharacter(), armorTune = armorCombatStats([])): Player {
@@ -355,7 +365,56 @@ export class Game {
     this.extracts = this.map.extractions.map((e) => ({ ...e }));
   }
 
+  startRange(characterId?: CharacterId, gear?: GearItem) {
+    this.upgrades = { capacity: 0, rollCd: 0, speed: 0 };
+    this.selectMap(false, 'vehicleRange', true);
+    this.mode = 'range';
+    this.resetWorld();
+    this.kit = { ...LOADOUTS[1], id: 'range', name: '靶场配装', cost: 0,
+      primary: (gear && gearDef(gear.id)?.weapon) ?? LOADOUTS[1].primary };
+    const spawn = this.map.spawns[0];
+    const p = this.makePlayer(spawn.x, spawn.y, this.kit, getCharacter(characterId));
+    this.tuneStartingWeapon(p, gear);
+    this.player = p;
+    p.aim = -Math.PI / 2;
+    this.extracts = [];
+    this.hitmark.t = 0;
+    this.flash.t = 0;
+    this.rangeDrones = Array.from({ length: 3 }, (_, i) => ({ x: 2090 + 160 * i, y: 760, heading: 0, altitude: 102, reset: 0 }));
+    this.nav.compute(p.x, p.y);
+    this.navT = 0.3;
+    this.cam.x = p.x;
+    this.cam.y = p.y;
+    this.msg('靶场就绪 · 靠近载具按 E 进入', '#ffd23f');
+    this.sfx.play('deploy');
+  }
+
+  addRangeEnemies() {
+    if (this.mode !== 'range' || this.ended) return;
+    const pack: EnemyType[] = ['bandit', 'elite', 'chicken'];
+    const live = this.enemies.filter((enemy) => !enemy.dead);
+    if (live.length + pack.length > 24) {
+      this.msg('靶场敌人已满', '#ffd23f');
+      return;
+    }
+    this.enemies = live;
+    const p = this.player;
+    const positions = [];
+    for (let i = 0; i < 24 && positions.length < pack.length; i++) {
+      const angle = p.aim + (i % 2 === 0 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 12;
+      const radius = i < 12 ? 270 : 360;
+      const x = p.x + Math.cos(angle) * radius;
+      const y = p.y + Math.sin(angle) * radius;
+      if (x < 60 || y < 60 || x > this.map.w - 60 || y > this.map.h - 60 || !this.nav.isOpen(x, y)) continue;
+      if ([...live, ...positions, ...this.vehicles].some((entity) => Math.hypot(x - entity.x, y - entity.y) < 78)) continue;
+      positions.push({ x, y });
+    }
+    positions.forEach(({ x, y }, i) => this.spawnHunter(pack[i], x, y));
+    this.msg(positions.length ? `已增加 ${positions.length} 名敌人` : '附近没有空位，移动后再试', '#ffd23f');
+  }
+
   startRaid(kitId: string, training = false, mapId: RaidMapId = 'island', characterId?: CharacterId, gear?: RaidGear, upgrades?: CharacterUpgrades) {
+    if (!training && mapId === 'vehicleRange') { this.startRange(characterId, gear?.weapon); return; }
     this.upgrades = upgrades ?? { capacity: 0, rollCd: 0, speed: 0 };
     this.selectMap(training, training ? 'island' : mapId);
     this.mode = 'raid';
@@ -370,27 +429,11 @@ export class Game {
     const tunedArmor = this.warehouseGear?.armor;
     const armorTune = armorCombatStats(tunedArmor ? armorModsOf(tunedArmor) : []);
     const p = this.makePlayer(sp.x, sp.y, kit, getCharacter(characterId), armorTune);
-    const weapon = p.weapons[p.cur];
-    const tunedGear = this.warehouseGear?.weapon;
-    const tunedMods = tunedGear ? gearMods(tunedGear) : [];
-    if (weapon && tunedMods.length) {
-      // Every installed mod stacks — a two-slot gun gets both effects at once.
-      const base = WEAPONS[weapon.def.id] ?? weapon.def;
-      weapon.def = modWeapon(base, tunedMods);
-    }
+    this.tuneStartingWeapon(p, this.warehouseGear?.weapon);
     this.player = p;
     p.aim = Math.atan2(this.map.h / 2 - sp.y, this.map.w / 2 - sp.x);
     const startingVehicle = this.vehicles.find(v => v.startsOccupied);
     if (startingVehicle) this.enterVehicle(startingVehicle);
-    if (mapId === 'vehicleRange') {
-      this.extracts = [];
-      this.rangeDrones = Array.from({ length: 3 }, (_, i) => ({ x: 2090 + 160 * i, y: 760, heading: 0, altitude: 102, reset: 0 }));
-      this.cam.x = p.x;
-      this.cam.y = p.y;
-      this.banner = { text: '载具试验场', sub: '靠近载具按 E 进入 · 靶区会反击', color: '#ffd23f', t: 0, dur: 3.2 };
-      this.sfx.play('deploy');
-      return;
-    }
     if (training) {
       this.extracts = this.map.extractions.map((e) => ({ ...e }));
       // Starter chickens block the path to the armoury; they must be dealt with first.
@@ -734,9 +777,11 @@ export class Game {
       }
       this.updateHostileArmor(dt);
       if (this.training) this.checkTutorialProgress();
-      this.updateExtraction(dt);
-      if (!this.training && this.mapId !== 'vehicleRange') this.updateWaves();
-      if (this.mapId !== 'vehicleRange' && this.timeLimit - this.t <= 0) this.finish('mia');
+      if (this.mode !== 'range') {
+        this.updateExtraction(dt);
+        if (!this.training) this.updateWaves();
+        if (this.timeLimit - this.t <= 0) this.finish('mia');
+      }
     } else {
       this.endT += rawDt;
       p.vx *= 0.9; p.vy *= 0.9;
@@ -869,7 +914,7 @@ export class Game {
     v.hp = Math.max(0, v.hp - damage);
     if (v.hp > 0) return;
     const def = VEHICLES[v.kind], airborne = def.movement === 'air' && v.altitude > 1;
-    if (playerCredit && v.hostile && v !== this.activeVehicle && this.mode === 'raid' && !this.ended && this.mapId !== 'vehicleRange') {
+    if (playerCredit && v.hostile && v !== this.activeVehicle && this.mode === 'raid' && !this.ended) {
       const points = isMainBattleTank(v.kind) ? 10000 : def.movement === 'air' ? 12000 : def.movement === 'fixed' ? 6000 : 4500;
       this.stats.killScore += points;
       this.showCombatBanner('vehicle', '载具摧毁', def.name, points);
@@ -1219,6 +1264,11 @@ export class Game {
     if (inp.consume('swap')) this.swapWeapon(p.cur === 0 ? 1 : 0);
     if (inp.consume('slot1')) this.swapWeapon(0);
     if (inp.consume('slot2')) this.swapWeapon(1);
+    if (inp.consume('bagSwap') && !this.bagOpen) {
+      const index = p.backpack.findIndex(({ def }) => def.kind === 'weapon' && !!def.weapon);
+      if (index < 0) this.msg('背包里没有武器', '#ffd98a');
+      else this.equipFromBag(index, p.cur);
+    }
     const w = p.weapons[p.cur] ?? p.weapons[1]!;
     w.cd -= dt;
     if (w.reloadT > 0) {
@@ -1379,19 +1429,19 @@ export class Game {
   }
 
   /** Equip a weapon/armour item straight from the bag; the old gear goes back into the bag. */
-  private equipFromBag(index: number) {
-    if (this.mode !== 'raid' || this.ended) return;
+  private equipFromBag(index: number, activeSlot?: number) {
+    if (this.mode === 'demo' || this.ended) return;
     const p = this.player;
     const it = p.backpack[index];
     if (!it) return;
     const d = it.def;
     if (d.kind === 'weapon' && d.weapon) {
-      const slot = p.weapons[0] ? 0 : 1;
+      const slot = activeSlot ?? (p.weapons[0] ? 0 : 1);
       const old = p.weapons[slot];
-      p.weapons[slot] = this.makeWeapon(d.weapon);
+      p.weapons[slot] = it.storedWeapon ?? this.makeWeapon(d.weapon);
       p.cur = slot;
-      if (old) this.toBackpack(asLoot(weaponItem(old.def.id)));
       p.backpack.splice(index, 1);
+      if (old) p.backpack.push({ ...asLoot(weaponItem(old.def.id)), storedWeapon: old });
       this.sfx.play('swap');
       this.msg(`已装备 ${WEAPONS[d.weapon].name}`, '#ffd98a');
       return;
@@ -1725,7 +1775,7 @@ export class Game {
     this.stats.kills++;
     this.stats.killScore += e.def.score;
     this.stats.killsBy[e.type] = (this.stats.killsBy[e.type] || 0) + 1;
-    this.msg(`击杀 ${e.def.name}  +${e.def.score}`, '#ffd23f');
+    this.msg(this.mode === 'range' ? `击杀 ${e.def.name}` : `击杀 ${e.def.name}  +${e.def.score}`, '#ffd23f');
     if (this.training) {
       if (this.tutorialStage === 0 && e.type === 'chicken') this.tutorialChickenKilled(2);
       else if (this.tutorialStage === 2 && e.type === 'bandit') this.tutorialBanditKilled(2, 3);
@@ -1734,7 +1784,7 @@ export class Game {
     if (this.realT - this.lastKillT < 3) this.streak++; else this.streak = 1;
     this.lastKillT = this.realT;
     let streakBonus = 0;
-    if (this.streak >= 2 && this.mode === 'raid') {
+    if (this.streak >= 2 && this.mode !== 'demo') {
       const names = ['', '', '双杀', '三杀', '四杀', '五杀'];
       const nm = this.streak < names.length ? names[this.streak] : '暴走';
       streakBonus = 150 * this.streak;
@@ -1752,8 +1802,10 @@ export class Game {
     this.sfx.play('kill');
     this.hitstop = e.def.boss ? 0.22 : 0.045;
     this.addTrauma(e.def.boss ? 0.75 : 0.18);
-    const items = this.rollBody(e);
-    this.containers.push({ id: this.nextId++, type: 'body', name: `${e.def.name}的遗体`, x: e.x, y: e.y, w: e.r * 2, h: e.r * 2, items, revealed: 0, body: true, etype: e.type, angle: Math.atan2(ny, nx), open: 0, shake: 0 });
+    if (this.mode !== 'range') {
+      const items = this.rollBody(e);
+      this.containers.push({ id: this.nextId++, type: 'body', name: `${e.def.name}的遗体`, x: e.x, y: e.y, w: e.r * 2, h: e.r * 2, items, revealed: 0, body: true, etype: e.type, angle: Math.atan2(ny, nx), open: 0, shake: 0 });
+    }
     if (e.def.boss) {
       const stageMessage = this.advanceGauntlet(e);
       if (this.boss?.id === e.id) {
@@ -1816,7 +1868,7 @@ export class Game {
       this.slowT = 1.5; this.slowScale = 0.3;
       this.feathers(p.x, p.y, 45, p.character.feathers, 0, 0, 1.4);
       this.sfx.play('death');
-      this.banner = { text: '阵亡', sub: '背包物资全部丢失', color: '#ff4f4f', t: 0, dur: 3 };
+      this.banner = { text: '阵亡', sub: this.mode === 'range' ? '靶场练习结束' : '背包物资全部丢失', color: '#ff4f4f', t: 0, dur: 3 };
       this.addTrauma(0.8);
       this.flash = { t: 0.4, color: '255,40,40' };
     }
@@ -1866,12 +1918,12 @@ export class Game {
       .reduce((sum, it) => sum + it.def.value, 0);
     const cashValue = value - gear.reduce((sum, it) => sum + it.def.value, 0) - supplyValue;
     const extracted = this.outcome === 'extract';
-    const score = extracted ? value + this.stats.killScore : Math.floor(this.stats.killScore * 0.3);
+    const score = this.mode === 'range' ? 0 : extracted ? value + this.stats.killScore : Math.floor(this.stats.killScore * 0.3);
     const usedSupplies = this.warehouseGear ? normalizeConsumables({
       bandages: this.kit.bandages, medkits: this.kit.medkits, throwables: this.kit.throwables,
     }) : normalizeConsumables({});
     return {
-      training: this.training, mapId: this.mapId, characterId: p.character.id, outcome: this.outcome ?? 'dead', items, value, killScore: this.stats.killScore, kills: this.stats.kills,
+      mode: this.mode === 'range' ? 'range' : 'raid', training: this.training, mapId: this.mapId, characterId: p.character.id, outcome: this.outcome ?? 'dead', items, value, killScore: this.stats.killScore, kills: this.stats.kills,
       killsBy: { ...this.stats.killsBy }, time: this.t, score, kit: this.kit.id, kitCost: this.kit.cost, best: items[0] ?? null,
       cashValue, foundGear: gear.map((it) => ({ id: it.def.id, tuned: false })),
       usedGear: this.warehouseGear ? raidGearItems(this.warehouseGear) : [],
@@ -1988,7 +2040,7 @@ export class Game {
         if (!cur || wd.tier > cur.def.tier) {
           p.weapons[slot] = this.makeWeapon(wd.id);
           p.cur = slot;
-          if (cur) this.toBackpack(asLoot(weaponItem(cur.def.id)));
+          if (cur) this.toBackpack({ ...asLoot(weaponItem(cur.def.id)), storedWeapon: cur });
           note = `装备 ${wd.name}`;
           this.sfx.play('swap');
           this.msg(`获得新武器：${wd.name}`, RARITY_COLORS[wd.rarity]);
@@ -2242,7 +2294,7 @@ export class Game {
     // Egg-laying hen: lobs grenades on a timer whenever it can see the player.
     if (def.thrower) {
       e.nadeCd -= dt;
-      if (e.nadeCd <= 0 && e.canSee && dist < 560 && !p.dead && this.mode === 'raid') {
+      if (e.nadeCd <= 0 && e.canSee && dist < 560 && !p.dead && this.mode !== 'demo') {
         e.nadeCd = 3.2 + Math.random() * 1.8;
         this.enemyThrowEgg(e, p.x, p.y);
       }
@@ -2997,7 +3049,7 @@ export class Game {
           if (e.dead || Math.hypot(e.x - f.x, e.y - f.y) > f.r + e.r) continue;
           this.damageEnemy(e, dmg, e.x - f.x, e.y - f.y, false, e.x, e.y - 10, true);
         }
-        if (!p.dead && this.mode === 'raid' && Math.hypot(p.x - f.x, p.y - f.y) < f.r + p.r) {
+        if (!p.dead && this.mode !== 'demo' && Math.hypot(p.x - f.x, p.y - f.y) < f.r + p.r) {
           if (this.activeVehicle && this.activeVehicle.altitude <= 26) this.damageVehicle(this.activeVehicle, dmg * .45, false, f.x, f.y);
           else this.damagePlayer(dmg * (f.hostile ? 0.7 : 0.45), f.x, f.y);
         }
@@ -3021,7 +3073,7 @@ export class Game {
       const m = this.mines[i];
       m.t += dt;
       if (m.arm > 0) { m.arm -= dt; continue; }
-      if (!p.dead && this.mode === 'raid' && Math.hypot(p.x - m.x, p.y - m.y) < m.r) {
+      if (!p.dead && this.mode !== 'demo' && Math.hypot(p.x - m.x, p.y - m.y) < m.r) {
         this.mines.splice(i, 1);
         this.text(m.x, m.y - 40, '冰雷引爆！', '#9fe6ff', 18, true);
         this.explode(m.x, m.y, m.r, 34, true);
@@ -3097,7 +3149,7 @@ export class Game {
       const nd = d || 1;
       this.damageEnemy(e, dmg * (0.3 + 0.7 * f), dx / nd, dy / nd, false, e.x, e.y - 8, true);
     }
-    if (dmg > 0 && !p.dead && this.mode === 'raid' && !this.activeVehicle) {
+    if (dmg > 0 && !p.dead && this.mode !== 'demo' && !this.activeVehicle) {
       const dx = p.x - x, dy = p.y - y, d = Math.hypot(dx, dy);
       if (d < radius + p.r && this.grid.los(x, y, p.x, p.y, F_SIGHT)) {
         const f = 1 - Math.max(0, d - p.r) / radius;
@@ -3142,7 +3194,7 @@ export class Game {
     this.decals.push({ x, y, r: radius * 0.55, rot: Math.random() * TAU });
     if (this.decals.length > 30) this.decals.shift();
     const pd = Math.hypot(p.x - x, p.y - y);
-    if (this.mode === 'raid') {
+    if (this.mode !== 'demo') {
       this.addTrauma(Math.max(0, 0.85 - pd / 1100));
       this.cam.punch = Math.max(this.cam.punch, 0.05 * Math.max(0, 1 - pd / 900));
     }

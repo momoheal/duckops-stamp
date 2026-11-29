@@ -4,6 +4,7 @@
 // @ts-nocheck
 import * as THREE from 'three';
 import { WEAPONS } from './data';
+import type { TuneType } from './warehouse';
 
 export interface GunModel {
   group: THREE.Group;
@@ -96,6 +97,7 @@ const GUN_COLORS: Record<string, string> = {
          倾角不随匣长放大，长弹匣也不会看着斜插 */
       function magFwd(g, x, y, len, w, color, curve) {
         var grp = new THREE.Group(); grp.position.set(x, y, 0); grp.rotation.z = curve ? 0.05 : 0.03; g.add(grp);
+        grp.name = 'factory-magazine';
         reg(grp, 0.1, -1, 0);
         if (curve) {
           B(grp, w, len * 0.55, w * 1.15, color, 0, -len * 0.27, 0, {});
@@ -110,6 +112,7 @@ const GUN_COLORS: Record<string, string> = {
       }
       function scopeTube(g, x, y, len, r, color, ex) {
         var grp = new THREE.Group(); grp.position.set(x, y, 0); g.add(grp); reg(grp, 0, 1, 0);
+        grp.name = 'factory-optic';
         CY(grp, r, r, len, color, 0, 0, 0, { seg: 12 });
         CY(grp, r * 1.35, r * 1.35, len * 0.22, shade(color, 0.8), -len * 0.36, 0, 0, { seg: 12 });
         CY(grp, r * 1.2, r * 1.2, len * 0.16, shade(color, 0.8), len * 0.4, 0, 0, { seg: 12 });
@@ -119,10 +122,16 @@ const GUN_COLORS: Record<string, string> = {
         return grp;
       }
       function bipod(g, x, y, color) {
+        const up = new THREE.Vector3(0, 1, 0);
         [-1, 1].forEach(function (s) {
-          var leg = B(g, 0.05, 0.62, 0.05, color, x + 0.05, y - 0.3, s * 0.13, { rx: s * 0.28, rz: 0.12, ey: -0.6, ez: s * 0.5 });
-          leg.castShadow = true;
-          B(g, 0.12, 0.04, 0.09, shade(color, 0.8), x + 0.12, y - 0.6, s * 0.21, { ey: -0.6, ez: s * 0.5 });
+          const hinge = new THREE.Vector3(x, y - .01, s * .10);
+          const foot = new THREE.Vector3(x + .14, y - .65, s * .51);
+          const direction = hinge.clone().sub(foot);
+          const center = hinge.clone().lerp(foot, .5);
+          const leg = B(g, .062, direction.length(), .062, color, center.x, center.y, center.z, { ey: -.6, ez: s * .5 });
+          leg.name = 'bipod-leg';
+          leg.quaternion.setFromUnitVectors(up, direction.normalize());
+          B(g, .15, .045, .12, shade(color, .8), foot.x, foot.y - .01, foot.z, { ey: -.6, ez: s * .5 }).name = 'bipod-foot';
         });
         B(g, 0.12, 0.1, 0.3, shade(color, 0.8), x, y + 0.02, 0, { ey: -0.5 });
       }
@@ -148,7 +157,7 @@ const GUN_COLORS: Record<string, string> = {
         B(g, 0.1, 0.14, 0.12, dark, -0.66, 0.1, 0, { rz: 0.5, ex: -0.8, ey: 0.4 });      // 击锤
         grip(g, -0.52, -0.12, base, 0.62);
         B(g, 0.2, 0.66, 0.23, shade(base, 1.25), -0.585, -0.42, 0, { rz: -0.32, ey: -0.7 }); // 握把片
-        B(g, 0.24, 0.07, 0.22, dark, -0.68, -0.76, 0, { rz: -0.32, ey: -1 });           // 弹匣底托
+        B(g, 0.24, 0.07, 0.22, dark, -0.68, -0.76, 0, { rz: -0.32, ey: -1 }).name = 'factory-magazine-cap';
         triggerGuard(g, 0.22, -0.22, dark);
         B(g, 0.16, 0.06, 0.21, slide, -0.2, 0.03, 0, { ey: 0.5 });                      // 套筒后段
         return { g: g, muzzle: muzzleRef(g, 1.0, 0.13) };
@@ -175,6 +184,7 @@ const GUN_COLORS: Record<string, string> = {
         /* MP5 弧形弹匣：三段顺弧逐段加大前弯角，段与段交错搭接不断层，
            匣身越往下越向前弯，是 MP5 标志性的香蕉形弧线，不再套用通用弹匣 */
         var mag5 = new THREE.Group(); mag5.position.set(0.14, -0.24, 0); g.add(mag5); reg(mag5, 0.1, -1, 0);
+        mag5.name = 'factory-magazine';
         var segTilt = [0.05, 0.14, 0.23], stepX = 0, stepY = 0;
         for (var mi = 0; mi < 3; mi++) {
           var seg = new THREE.Group(); seg.position.set(stepX, stepY, 0); seg.rotation.z = segTilt[mi]; mag5.add(seg);
@@ -222,7 +232,7 @@ const GUN_COLORS: Record<string, string> = {
         var wood = "#6e4a2c", woodDark = "#54371f", metal = "#2c2c2e", dark = "#1e1e20";
         B(g, 1.05, 0.3, 0.22, metal, -0.15, 0.05, 0, { ey: 0.2 });                      // 机匣
         CY(g, 0.062, 0.062, 2.3, dark, 1.35, 0.14, 0, { seg: 10, ex: 0.8 });            // 枪管
-        CY(g, 0.055, 0.055, 1.95, shade(metal, 1.3), 1.15, -0.03, 0, { seg: 10, ex: 0.6 }); // 弹仓管
+        CY(g, 0.055, 0.055, 1.95, shade(metal, 1.3), 1.15, -0.03, 0, { seg: 10, ex: 0.6 }).name = 'factory-tube';
         var pump = new THREE.Group(); pump.position.set(0.95, -0.03, 0); g.add(pump); reg(pump, 0.5, -0.3, 0);
         B(pump, 0.58, 0.21, 0.27, wood, 0, 0, 0, {});                                   // 泵动护木
         [-0.16, 0, 0.16].forEach(function (dx) {
@@ -261,8 +271,8 @@ const GUN_COLORS: Record<string, string> = {
         B(g, 0.5, 0.2, 0.26, dark, -0.35, -0.06, 0, { ey: -0.2 });                      // 下机匣
         if (legend) {
           B(g, 1.25, 0.07, 0.14, dark, 0.1, 0.28, 0, { ey: 0.7 });                      // 平顶导轨
-          B(g, 0.24, 0.2, 0.22, DARKMETAL, 0.28, 0.42, 0, { ey: 0.9 });                 // 红点瞄具
-          CY(g, 0.045, 0.045, 0.05, "#ff5a4a", 0.28, 0.44, 0.12, { axis: "z", seg: 8, mat: mat("#ff5a4a", 0.3, 0, { emissive: 0x8a1408 }) });
+          B(g, 0.24, 0.2, 0.22, DARKMETAL, 0.28, 0.42, 0, { ey: 0.9 }).name = 'factory-optic';
+          CY(g, 0.045, 0.045, 0.05, "#ff5a4a", 0.28, 0.44, 0.12, { axis: "z", seg: 8, mat: mat("#ff5a4a", 0.3, 0, { emissive: 0x8a1408 }) }).name = 'factory-optic';
           B(g, 1.35, 0.3, 0.3, lite, 1.15, 0.05, 0, { ex: 0.7 });                       // 修长悬浮护木
           for (var i = 0; i < 4; i++) B(g, 0.07, 0.32, 0.32, gold, 0.68 + i * 0.3, 0.05, 0, { ex: 0.7, mat: mat(gold, 0.35, 0.85) });
           B(g, 0.12, 0.36, 0.13, dark, 0.72, -0.3, 0, { rz: 0.18, ey: -0.7 });          // 斜前握把
@@ -289,7 +299,7 @@ const GUN_COLORS: Record<string, string> = {
         return { g: g, muzzle: muzzleRef(g, 2.52, 0.08) };
       }
 
-      function buildAK(w) {
+      function buildAK(w, useCurvedMagazine = true) {
         var g = new THREE.Group();
         var wood = "#6b4426", woodLite = "#7d5230", metal = "#2e2a26", dark = "#201d1a";
         B(g, 1.35, 0.3, 0.22, metal, 0, 0.05, 0, { ey: 0.2 });                          // 机匣
@@ -303,7 +313,7 @@ const GUN_COLORS: Record<string, string> = {
         B(g, 0.05, 0.14, 0.16, dark, 2.32, 0.42, 0, { ey: 0.8 });                       // 准星护耳
         CY(g, 0.075, 0.075, 0.22, dark, 2.6, 0.1, 0, { seg: 8, ex: 1.2 });              // 枪口帽（与枪管同轴，不再斜切）
         B(g, 0.14, 0.1, 0.1, dark, -0.55, 0.24, 0, { ey: 0.7 });                        // 后瞄座
-        magFwd(g, 0.18, -0.12, 0.88, 0.15, "#7a4a26", true);                            // 香蕉弹匣（顺弧弯曲，近竖直下插）
+        if (useCurvedMagazine) magFwd(g, 0.18, -0.12, 0.88, 0.15, "#7a4a26", true);     // 香蕉弹匣（顺弧弯曲，近竖直下插）
         grip(g, -0.42, -0.12, wood, 0.52);
         triggerGuard(g, -0.08, -0.26, dark);
         B(g, 0.34, 0.06, 0.05, dark, -0.3, 0.24, 0.13, { rz: -0.15, ez: 0.6 });         // 拉机柄
@@ -384,6 +394,7 @@ const GUN_COLORS: Record<string, string> = {
         CY(g, 0.08, 0.08, 0.2, dark, 2.4, 0.12, 0, { seg: 8, ex: 1.2 });                // 枪口
         B(g, 0.06, 0.26, 0.06, dark, 2.1, 0.3, 0, { ey: 0.8 });                         // 准星
         var ammo = new THREE.Group(); ammo.position.set(0.28, -0.42, 0); g.add(ammo); reg(ammo, 0.2, -1, 0);
+        ammo.name = 'factory-side-feed';
         B(ammo, 0.66, 0.52, 0.38, "#3d4438", 0, 0, 0, {});                              // 弹链箱
         B(ammo, 0.68, 0.09, 0.4, dark, 0, 0.28, 0, {});                                 // 箱盖
         for (var i = 0; i < 4; i++) {
@@ -412,6 +423,7 @@ const GUN_COLORS: Record<string, string> = {
         CY(spin, 0.26, 0.26, 0.14, dark, 1.45, 0, 0, { seg: 14 });                      // 管束环（后）
         CY(spin, 0.07, 0.07, 1.75, shade(metal, 1.3), 0.85, 0, 0, { seg: 8 });          // 中心轴
         var drum = new THREE.Group(); drum.position.set(-0.35, -0.15, -0.48); g.add(drum); reg(drum, 0, -0.3, -1);
+        drum.name = 'factory-side-feed';
         CY(drum, 0.36, 0.36, 0.26, shade(brass, 1.1), 0, 0, 0, { axis: "z", seg: 16 }); // 侧弹鼓
         CY(drum, 0.14, 0.14, 0.3, dark, 0, 0, 0, { axis: "z", seg: 10 });
         B(g, 0.5, 0.18, 0.2, dark, -0.3, 0.12, -0.3, { ry: 0.5, ez: -0.7 });             // 输弹槽
@@ -451,6 +463,7 @@ const GUN_COLORS: Record<string, string> = {
           mat(redLite, 0.4, 0.3, { emissive: 0x4a0d0a }));
         star.position.set(-0.15, 0.08, 0.18); g.add(star); reg(star, 0, 0, 1);
         var ammoBox = new THREE.Group(); ammoBox.position.set(0.35, -0.1, -0.36); g.add(ammoBox); reg(ammoBox, 0, -0.4, -1);
+        ammoBox.name = 'factory-side-feed';
         B(ammoBox, 0.72, 0.42, 0.26, "#3a3d42", 0, 0, 0, {});                            // 侧弹箱
         B(ammoBox, 0.74, 0.08, 0.28, red, 0, 0.22, 0, {});                              // 箱盖红线
         for (var bIdx = 0; bIdx < 7; bIdx++) {
@@ -467,7 +480,7 @@ const GUN_COLORS: Record<string, string> = {
       function buildRPG(w) {
         var g = new THREE.Group();
         var olive = w.color, dark = shade(olive, 0.6), wood = "#7a5a34";
-        CY(g, 0.145, 0.145, 3.3, olive, -0.3, 0.1, 0, { seg: 12, ex: -0.2 });           // 发射筒
+        CY(g, 0.145, 0.145, 3.3, olive, -0.3, 0.1, 0, { seg: 12, ex: -0.2 }).name = 'factory-load-port';
         CY(g, 0.16, 0.16, 0.5, dark, -1.75, 0.1, 0, { seg: 12, ex: -0.6 });             // 筒身环
         CY(g, 0.15, 0.27, 0.55, dark, -2.2, 0.1, 0, { seg: 12, ex: -1 });               // 尾喷口（外张）
         B(g, 1.05, 0.35, 0.35, wood, -0.75, 0.08, 0, { ex: -0.3 });                     // 木质隔热段
@@ -507,8 +520,8 @@ function buildAA12(w) {
   const r = buildShotgun({ ...w, color: '#2d5a52' });
   const g = r.g;
   const steel = '#3f4a45', drumDark = '#1f2a27';
-  CY(g, 0.34, 0.34, 0.3, steel, 0.16, -0.34, 0, { axis: 'z', seg: 14 });       // 大弹鼓
-  CY(g, 0.14, 0.14, 0.34, drumDark, 0.16, -0.34, 0, { axis: 'z', seg: 12 });
+  CY(g, 0.34, 0.34, 0.3, steel, 0.16, -0.34, 0, { axis: 'z', seg: 14 }).name = 'factory-drum';
+  CY(g, 0.14, 0.14, 0.34, drumDark, 0.16, -0.34, 0, { axis: 'z', seg: 12 }).name = 'factory-drum';
   B(g, 0.9, 0.14, 0.28, '#24443f', 0.05, 0.32, 0, { ey: 0.7 });               // 顶部导轨
   B(g, 0.2, 0.16, 0.2, drumDark, 0.4, 0.44, 0, { ey: 0.9 });                  // 红点
   return r;
@@ -517,9 +530,9 @@ function buildHK416(w) {
   const r = buildM4({ ...w, color: '#37424e' }, false);
   const g = r.g;
   B(g, 1.3, 0.08, 0.15, '#20272f', 0.05, 0.33, 0, { ey: 0.7 });               // 加高平顶导轨
-  B(g, 0.22, 0.2, 0.22, '#1a1f24', 0.3, 0.47, 0, { ey: 0.9 });
+  B(g, 0.22, 0.2, 0.22, '#1a1f24', 0.3, 0.47, 0, { ey: 0.9 }).name = 'factory-optic';
   CY(g, 0.05, 0.05, 0.05, '#ff6a4a', 0.3, 0.49, 0.12,
-    { axis: 'z', seg: 8, mat: mat('#ff6a4a', 0.3, 0, { emissive: 0x8a1408 }) });
+    { axis: 'z', seg: 8, mat: mat('#ff6a4a', 0.3, 0, { emissive: 0x8a1408 }) }).name = 'factory-optic';
   B(g, 0.16, 0.38, 0.17, '#20272f', -0.5, -0.13, 0, { rz: 0.18, ey: -0.7 }); // 斜前握把
   return r;
 }
@@ -546,15 +559,15 @@ BUILDERS.m1911 = (w) => {
 BUILDERS.revolver = (w) => {
   const g = new THREE.Group(), steel = shade(w.color, 1.4);
   B(g, 0.85, 0.28, 0.24, w.color, -0.25, 0.12, 0, {});
-  CY(g, 0.24, 0.24, 0.45, steel, 0.01, 0.04, 0, { seg: 10 });
+  CY(g, 0.24, 0.24, 0.45, steel, 0.01, 0.04, 0, { seg: 10 }).name = 'factory-cylinder';
   CY(g, 0.09, 0.09, 0.92, steel, 0.65, 0.15, 0, { seg: 10 });
   grip(g, -0.49, -0.08, '#7c5434', 0.55);
   triggerGuard(g, 0.01, -0.22, w.color);
   return { g, muzzle: muzzleRef(g, 1.12, 0.15) };
 };
 BUILDERS.s12k = (w) => {
-  const model = buildAK(w);
-  B(model.g, 0.44, 0.68, 0.25, '#323d35', 0.03, -0.36, 0, { rz: -0.1 });
+  const model = buildAK(w, false);
+  magFwd(model.g, .23, -.10, .54, .30, '#323d35', false);
   B(model.g, 0.88, 0.31, 0.28, w.color, 0.94, 0.11, 0, {});
   return model;
 };
@@ -566,19 +579,19 @@ BUILDERS.mini14 = (w) => {
 };
 BUILDERS.sr25 = (w) => {
   const model = buildM4(w, false);
-  CY(model.g, 0.115, 0.115, 0.86, '#263235', 0.05, 0.44, 0, { seg: 10 });
+  CY(model.g, 0.115, 0.115, 0.86, '#263235', 0.05, 0.44, 0, { seg: 10 }).name = 'factory-optic';
   B(model.g, 0.68, 0.1, 0.32, '#5a635f', 1.2, -0.11, 0, {});
   return model;
 };
 function buildGrenadeLauncher(color: string, rotary: boolean) {
   const g = new THREE.Group(), dark = shade(color, 0.6);
   B(g, 0.86, 0.32, 0.31, rotary ? dark : '#856145', -0.92, 0.02, 0, { rz: 0.15 });
-  B(g, 0.66, 0.32, 0.34, color, -0.21, 0.12, 0, {});
+  B(g, 0.66, 0.32, 0.34, color, -0.21, 0.12, 0, {}).name = 'factory-load-port';
   CY(g, 0.15, 0.15, rotary ? 0.86 : 1.36, color, rotary ? 0.93 : 0.61, 0.16, 0, { seg: 12 });
   CY(g, 0.18, 0.18, 0.16, dark, 1.36, 0.16, 0, { seg: 12 });
   if (rotary) {
-    CY(g, 0.38, 0.38, 0.58, dark, 0.32, -0.08, 0, { seg: 12 });
-    CY(g, 0.28, 0.28, 0.62, color, 0.32, -0.08, 0, { seg: 12 });
+    CY(g, 0.38, 0.38, 0.58, dark, 0.32, -0.08, 0, { seg: 12 }).name = 'factory-cylinder';
+    CY(g, 0.28, 0.28, 0.62, color, 0.32, -0.08, 0, { seg: 12 }).name = 'factory-cylinder';
   }
   grip(g, -0.32, -0.1, dark, 0.49);
   triggerGuard(g, -0.01, -0.16, dark);
@@ -588,13 +601,210 @@ function buildGrenadeLauncher(color: string, rotary: boolean) {
 BUILDERS.m79 = (w) => buildGrenadeLauncher(w.color, false);
 BUILDERS.m32 = (w) => buildGrenadeLauncher(w.color, true);
 
+export const GUN_MOD_PARTS: Partial<Record<TuneType, string>> = {
+  scope: '镜筒与双环座',
+  drum: '宽体弹鼓',
+  belt: '外露弹链',
+  choke: '阶梯枪口套',
+  stable: '防滑前握把',
+  heavy: '加厚开槽护套',
+  mag: '扩容供弹组件',
+  match: '延长枪管与金色端环',
+  quick: '快拔拉环',
+};
+
+const TUNE_STEEL = '#718d93';
+const TUNE_FRAME = '#374950';
+const TUNE_BRASS = '#ca9d54';
+
+function removeParts(group: THREE.Group, names: string[]) {
+  for (const part of [...group.children]) {
+    if (!names.includes(part.name)) continue;
+    part.traverse((child) => { if (child instanceof THREE.Mesh) child.geometry.dispose(); });
+    group.remove(part);
+  }
+}
+
+function partColor(part: THREE.Object3D | undefined, fallback: string) {
+  let color: string | undefined;
+  part?.traverse((node) => {
+    if (!color && node instanceof THREE.Mesh && node.material instanceof THREE.MeshStandardMaterial) {
+      color = '#' + node.material.color.getHexString();
+    }
+  });
+  return color ?? fallback;
+}
+
+function addQuickRing(id: string, g: THREE.Group, part: THREE.Group) {
+  const boxFeed = g.getObjectByName('factory-magazine');
+  const drum = g.getObjectByName('tuning:drum') ?? g.getObjectByName('factory-drum');
+  const side = g.getObjectByName('belt-tray') ?? g.getObjectByName('factory-side-feed');
+  const cylinder = g.getObjectByName('factory-cylinder');
+  const tube = g.getObjectByName('factory-tube');
+  const port = g.getObjectByName('factory-load-port');
+  const cap = g.getObjectByName('factory-magazine-cap');
+  const feed = drum ?? side ?? boxFeed ?? cylinder ?? tube ?? port ?? cap;
+  if (!feed) return;
+
+  const bounds = new THREE.Box3().setFromObject(feed);
+  const size = bounds.getSize(new THREE.Vector3());
+  const anchor = bounds.getCenter(new THREE.Vector3());
+  const profile = id === 'minigun' || drum ? 'round' : side || cylinder || port ? 'side' : 'base';
+  anchor.y = bounds.min.y;
+  if (boxFeed === feed) {
+    const tip = new THREE.Box3().setFromObject(boxFeed.children.at(-1) ?? boxFeed);
+    anchor.x = tip.getCenter(new THREE.Vector3()).x;
+  }
+  if (profile === 'side') anchor.z = feed.position.z < 0 ? bounds.min.z : bounds.max.z;
+  if (tube === feed) {
+    anchor.x = bounds.max.x - .18;
+    if (g.getObjectByName('tuning:mag')) anchor.x += .43;
+  }
+  if (id === 'rpg' && port === feed) { anchor.x = 1.08; anchor.z = bounds.max.z; }
+
+  const tone = partColor(feed, GUN_COLORS[id] ?? TUNE_FRAME);
+  const radius = THREE.MathUtils.clamp(Math.max(size.z * .31, size.x * .15), .068, .14);
+  const handle = new THREE.Group();
+  handle.name = 'quick-draw-ring';
+  handle.position.copy(anchor);
+  part.add(handle);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(radius, radius * .23, 5, profile === 'round' ? 12 : 8),
+    mat(shade(tone, 1.85), .45, .42));
+  ring.position.y = -radius * .88;
+  ring.scale.set(profile === 'round' ? 1 : .88, profile === 'side' ? .76 : 1.1, 1);
+  if (profile === 'side') ring.rotation.y = Math.PI / 3;
+  handle.add(ring);
+}
+
+function addTunings(id: string, gun: GunModel, mods: readonly TuneType[]) {
+  const { group: g, muzzle } = gun;
+  const x = muzzle?.position.x ?? 1.5;
+  const y = muzzle?.position.y ?? 0.1;
+  const magazine = g.getObjectByName('factory-magazine');
+  const extended = mods.includes('mag');
+  const anchorX = magazine?.position.x ?? 0.16;
+  const anchorY = magazine?.position.y ?? -0.17;
+
+  for (const mod of Object.keys(GUN_MOD_PARTS) as TuneType[]) {
+    if (!mods.includes(mod) || (mod === 'mag' && (mods.includes('drum') || mods.includes('belt')))) continue;
+    const part = new THREE.Group();
+    part.name = `tuning:${mod}`;
+    g.add(part);
+    switch (mod) {
+      case 'scope': {
+        const former = g.getObjectByName('factory-optic');
+        const height = Math.max(.64, (former?.position.y ?? .4) + .18);
+        const center = former?.position.x ?? .04;
+        removeParts(g, ['factory-optic']);
+        scopeTube(part, center, height, 1.24, .15, TUNE_FRAME);
+        for (const offset of [-.28, .28]) {
+          CY(part, .17, .17, .07, TUNE_STEEL, center + offset, height, 0, { seg: 12 });
+          B(part, .14, height - .36, .22, TUNE_FRAME, center + offset, (.25 + height - .11) * .5, 0, {});
+        }
+        break;
+      }
+      case 'drum': {
+        removeParts(g, ['factory-magazine', 'factory-tube', 'factory-drum']);
+        const radius = extended ? .51 : .43;
+        const depth = extended ? .56 : .42;
+        const center = anchorY - .29;
+        B(part, .27, .29, .27, TUNE_FRAME, anchorX, anchorY - .07, 0, {});
+        CY(part, radius, radius, depth, TUNE_FRAME, anchorX, center, 0, { axis: 'z', seg: 16 });
+        for (const side of [-1, 1]) {
+          CY(part, radius * .87, radius * .87, .05, TUNE_STEEL, anchorX, center, side * depth / 2, { axis: 'z', seg: 16 });
+          CY(part, .16, .16, .06, TUNE_BRASS, anchorX, center, side * (depth / 2 + .03), { axis: 'z', seg: 10 });
+        }
+        break;
+      }
+      case 'belt': {
+        removeParts(g, ['factory-magazine']);
+        const width = extended ? .60 : .43;
+        const length = extended ? 10 : 8;
+        B(part, .54, .16, width, TUNE_FRAME, .20, -.28, .48, { ry: -.12 }).name = 'belt-tray';
+        for (let i = 0; i < length; i++) {
+          const f = i / (length - 1);
+          const z = .18 + f * (extended ? .84 : .67);
+          const height = .27 - f * .54 + Math.sin(f * Math.PI) * .06;
+          CY(part, .043, .043, .25, TUNE_BRASS, .22 - f * .18, height, z, { seg: 8 });
+          B(part, .09, .094, .10, TUNE_FRAME, .17 - f * .18, height, z, {});
+        }
+        break;
+      }
+      case 'choke':
+        CY(part, .13, .13, .28, TUNE_FRAME, x - .03, y, 0, { seg: 12 });
+        CY(part, .11, .11, .13, TUNE_STEEL, x + .14, y, 0, { seg: 12 });
+        CY(part, .115, .115, .04, TUNE_BRASS, x + .205, y, 0, { seg: 12 });
+        break;
+      case 'stable': {
+        const front = x * (id === 'minigun' ? .24 : .52);
+        const height = id === 'minigun' ? -.36 : -.22;
+        B(part, .34, .10, .34, TUNE_STEEL, front, height + .02, 0, {});
+        B(part, .21, .43, .24, TUNE_FRAME, front - .05, height - .22, 0, { rz: -.23 });
+        for (const dy of [-.10, -.20, -.30]) {
+          B(part, .22, .043, .27, TUNE_STEEL, front + dy * .26, height + dy, 0, { rz: -.23 });
+        }
+        break;
+      }
+      case 'heavy': {
+        const front = id === 'rpg' ? .92 : x - .35;
+        const radius = id === 'rpg' ? .24 : .22;
+        CY(part, radius - .035, radius - .035, .80, TUNE_FRAME, front, y, 0, { seg: 12 });
+        for (const dx of [-.38, .38]) CY(part, radius + .035, radius + .035, .08, TUNE_STEEL, front + dx, y, 0, { seg: 12 });
+        for (let i = 0; i < 8; i++) {
+          const angle = i * Math.PI / 4;
+          B(part, .70, .064, .06, TUNE_STEEL, front, y + Math.cos(angle) * radius,
+            Math.sin(angle) * radius, { rx: angle });
+        }
+        break;
+      }
+      case 'mag': {
+        const sideFeed = g.getObjectByName('factory-side-feed');
+        const cylinders = g.children.filter((node) => node.name === 'factory-cylinder' || node.name === 'factory-drum');
+        const cap = g.getObjectByName('factory-magazine-cap');
+        if (magazine) {
+          magazine.scale.y = 1.32;
+        } else if (sideFeed) {
+          sideFeed.scale.set(1.16, id === 'minigun' ? 1.16 : 1.28, 1.18);
+        } else if (cylinders.length) {
+          for (const node of cylinders) node.scale.multiplyScalar(1.16);
+        } else if (id === 'shotgun') {
+          const tone = partColor(g.getObjectByName('factory-tube'), DARKMETAL);
+          CY(part, .056, .056, .49, tone, x - .26, y - .17, 0, { seg: 10 });
+          CY(part, .066, .066, .05, shade(tone, .8), x - .02, y - .17, 0, { seg: 10 });
+        } else if (id === 'rpg' || id === 'm79') {
+          const tone = partColor(g.getObjectByName('factory-load-port'), DARKMETAL);
+          CY(part, .10, .10, .54, tone, -.12, .09, .28, { seg: 10 });
+          for (const dx of [-.16, .16]) CY(part, .117, .117, .06, shade(tone, .7), -.12 + dx, .09, .28, { seg: 10 });
+        } else if (cap) {
+          cap.scale.y = 3.2;
+          cap.position.x -= .026;
+          cap.position.y -= .072;
+        }
+        break;
+      }
+      case 'quick':
+        addQuickRing(id, g, part);
+        break;
+      case 'match':
+        CY(part, .086, .086, .65, TUNE_STEEL, x + .21, y, 0, { seg: 12 });
+        CY(part, .105, .105, .058, TUNE_BRASS, x + .46, y, 0, { seg: 12 });
+        CY(part, .084, .084, .085, TUNE_FRAME, x + .535, y, 0, { seg: 12 });
+        break;
+    }
+  }
+  if (muzzle && mods.includes('match')) muzzle.position.x += .58;
+  else if (muzzle && mods.includes('choke')) muzzle.position.x += .23;
+}
+
 /** 统一入口：按武器 id 构建一把可独立放入场景的枪。 */
-export function buildGunModel(id: string, colorOverride?: string): GunModel {
+export function buildGunModel(id: string, mods: readonly TuneType[] = [], colorOverride?: string): GunModel {
   const def = { color: colorOverride || GUN_COLORS[id] || WEAPONS[id]?.color || GUN_COLORS.rifle };
   const build = BUILDERS[id] || BUILDERS.rifle;
   const built = build(def);
   // 展厅原函数返回 { g, muzzle, spin }；统一为对外接口 { group, ... }。
-  return { group: built.g ?? built.group, muzzle: built.muzzle, spin: built.spin };
+  const gun: GunModel = { group: built.g ?? built.group, muzzle: built.muzzle, spin: built.spin };
+  if (mods.length) addTunings(id, gun, mods);
+  return gun;
 }
 
 /** 该 id 是否有专属模型。 */

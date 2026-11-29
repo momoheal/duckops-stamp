@@ -24,6 +24,9 @@ export interface GearItem {
   armorMods?: ArmorTuneType[];
 }
 export interface GearStack extends GearItem { count: number }
+export type WeaponTuneAction =
+  | { type: 'tune' | 'untune'; gear: GearItem; mod: TuneType }
+  | { type: 'resetTunes'; gear: GearItem };
 export interface ConsumableLoadout {
   bandages: number;
   medkits: number;
@@ -258,8 +261,22 @@ function listKey(list: readonly string[] | undefined): string {
   return [...(list ?? [])].sort().join('+');
 }
 
-export function modsKey(mods: TuneType[] | undefined): string {
+export function modsKey(mods: readonly TuneType[] | undefined): string {
   return listKey(mods);
+}
+
+export function changeWeaponMods(source: GearItem, action: WeaponTuneAction): GearItem | undefined {
+  if (gearDef(source.id)?.kind !== 'weapon') return;
+  const installed = gearMods(source);
+  let mods: TuneType[];
+  if (action.type === 'tune') {
+    if (!tunesForWeapon(source.id).includes(action.mod) || installed.includes(action.mod) || installed.length >= modSlots(source.id)) return;
+    mods = [...installed, action.mod];
+  } else {
+    mods = action.type === 'resetTunes' ? [] : installed.filter((mod) => mod !== action.mod);
+    if (mods.length === installed.length) return;
+  }
+  return { id: source.id, tuned: mods.length > 0, ...(mods.length ? { mods } : {}) };
 }
 
 export function gearLabel(item: GearItem | undefined): string {

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import GameView, { type GameHandle, type Screen } from './components/GameView';
 import { GameOverScreen, PauseMenu, StartScreen, type GameOverData } from './components/Menus';
+import RangeControls from './components/RangeControls';
 import { Sfx } from './game/audio';
 import { Music } from './game/music';
 import { LOADOUTS, findLoadout, THROWABLE_IDS, UPGRADE_MAX, upgradePrice } from './game/data';
@@ -9,9 +10,9 @@ import { getRaidMap, type RaidMapId } from './game/map';
 import { insertScore, loadSave, writeSave, type SaveData, type ScoreEntry } from './game/storage';
 import {
   ARMOR_TUNE_TYPES, WAREHOUSE_KIT, availableGear, armorModSlots, armorModsOf, changeStock, changeSupply,
-  clampCarryToStock, emptyConsumables, gearDef, gearMods, gearSellPrice, hasWarehouseLoadout, modSlots,
+  clampCarryToStock, emptyConsumables, gearDef, gearMods, gearSellPrice, hasWarehouseLoadout, changeWeaponMods,
   moveSupplies, normalizeConsumables, normalizeSupplies, raidGearItems, sameGear, stockOf, supplyDef,
-  supplySellPrice, tuningPrice, tunesForWeapon, warehouseLoadout, type RaidGear, type SupplyKey, type SupplyStock,
+  supplySellPrice, tuningPrice, warehouseLoadout, type RaidGear, type SupplyKey, type SupplyStock,
 } from './game/warehouse';
 import type { WarehouseAction } from './components/Armory';
 import loadingArt from './assets/loading-airfield.webp';
@@ -37,7 +38,7 @@ export default function App() {
   const [pauseStats, setPauseStats] = useState({ time: 0, value: 0, kills: 0, items: 0 });
   const gameRef = useRef<GameHandle>(null);
   const overAt = useRef(0);
-  const trainingRef = useRef(false);
+  const sessionMode = useRef<'raid' | 'training' | 'range'>('raid');
 
   useEffect(() => {
     if (!loadingArtReady) return;
@@ -167,16 +168,16 @@ export default function App() {
       apply(next, changeStock(changeStock(items, source, -1), tuned, 1), stock, s.stash - cost);
       return;
     }
-    const base = gearDef(action.gear.id);
-    if (!base || base.kind !== 'weapon' || !tunesForWeapon(action.gear.id).includes(action.mod)) return;
-    const mods = gearMods(action.gear);
-    if (mods.includes(action.mod) || mods.length >= modSlots(action.gear.id)) return;
-    const cost = tuningPrice(base);
     const source = items.find((item) => sameGear(action.gear, item));
-    if (s.stash < cost || !source) return;
-    const tuned = { id: source.id, tuned: true, mods: [...mods, action.mod] };
+    if (!source) return;
+    const base = gearDef(source.id);
+    if (!base || base.kind !== 'weapon') return;
+    const tuned = changeWeaponMods(source, action);
+    const cost = action.type === 'tune' ? tuningPrice(base) : 0;
+    if (!tuned || s.stash < cost) return;
     const next = sameGear(selected.weapon, source) ? { ...selected, weapon: tuned } : selected;
     apply(next, changeStock(changeStock(items, source, -1), tuned, 1), stock, s.stash - cost);
+    return tuned;
   };
 
   const deploy = useCallback((kitId: string, training = false) => {
@@ -194,17 +195,16 @@ export default function App() {
       const nav = navigator as Navigator & { wakeLock?: { request: (t: 'screen') => Promise<unknown> } };
       if (nav.wakeLock) void nav.wakeLock.request('screen').catch(() => {});
     } catch { /* wake lock unsupported */ }
-    const range = !training && mapId === 'vehicleRange';
-    let gear = !training && !range && kitId === WAREHOUSE_KIT ? availableGear(s.warehouse) : {};
-    let k = range ? LOADOUTS[0] : hasWarehouseLoadout(gear) ? warehouseLoadout(gear) : affordableLoadout(kitId, s.stash);
+    let gear = !training && kitId === WAREHOUSE_KIT ? availableGear(s.warehouse) : {};
+    let k = hasWarehouseLoadout(gear) ? warehouseLoadout(gear) : affordableLoadout(kitId, s.stash);
     if (k.cost > s.stash) {
       // Custom supplies must never drive the stash negative — fall back to a free run.
       gear = {};
       k = LOADOUTS[0];
     }
     const equipped = raidGearItems(gear);
-    trainingRef.current = training;
-    if (!training && !range) {
+    sessionMode.current = training ? 'training' : 'raid';
+    if (!training) {
       const items = equipped.reduce((stock, item) => changeStock(stock, item, -1), s.warehouse.items);
       const supplies = moveSupplies(normalizeSupplies(s.warehouse.supplies), gear.consumables ?? emptyConsumables(), -1);
       commit({ ...s, stash: s.stash - k.cost, kit: k.id, raids: s.raids + 1, firstRun: false, warehouse: { ...s.warehouse, items, supplies } });
@@ -214,6 +214,19 @@ export default function App() {
     game.startRaid(k.id, training, mapId, s.characterId, gear, s.upgrades);
     transition('playing');
   }, [commit, mapId, sfx, music, transition]);
+
+  const startRange = useCallback(() => {
+    const game = gameRef.current;
+    if (!game || (screenRef.current === 'playing' && sessionMode.current !== 'range')) return;
+    const current = saveRef.current;
+    sfx.unlock();
+    music.unlock();
+    music.setPaused(false);
+    sessionMode.current = 'range';
+    setOver(null);
+    game.startRange(current.characterId, availableGear(current.warehouse).weapon);
+    transition('playing');
+  }, [music, sfx, transition]);
 
   const pause = useCallback(() => {
     if (screenRef.current !== 'playing') return;
@@ -242,7 +255,7 @@ export default function App() {
     if (screenRef.current === 'gameover') return;
     transition('gameover');
     const s = saveRef.current;
-    if (r.mapId === 'vehicleRange') {
+    if (r.mode === 'range') {
       setOver({ r, rank: -1, stashBefore: s.stash, stashAfter: s.stash });
       overAt.current = performance.now();
       return;
@@ -277,6 +290,11 @@ export default function App() {
     overAt.current = performance.now();
   }, [commit, transition]);
 
+  const retry = useCallback(() => {
+    if (over?.r.mode === 'range') startRange();
+    else deploy(kit, !!over?.r.training && over.r.outcome !== 'extract');
+  }, [deploy, kit, over, startRange]);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat || e.defaultPrevented || document.activeElement?.closest('dialog[open]')) return;
@@ -289,13 +307,13 @@ export default function App() {
         if (c === 'Escape' || c === 'KeyP' || c === 'Enter') { e.preventDefault(); resume(); }
       } else if (current === 'gameover') {
         if (performance.now() - overAt.current < 700) return;
-        if (c === 'Enter' || c === 'Space' || c === 'KeyR') { e.preventDefault(); deploy(kit, !!over?.r.training && over.r.outcome !== 'extract'); }
+        if (c === 'Enter' || c === 'Space' || c === 'KeyR') { e.preventDefault(); retry(); }
         else if (c === 'Escape') toMenu();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [kit, deploy, pause, resume, toMenu, over]);
+  }, [pause, resume, retry, toMenu]);
 
   const gear = availableGear(save.warehouse);
   const kitObj = kit === WAREHOUSE_KIT && hasWarehouseLoadout(gear) ? warehouseLoadout(gear) : affordableLoadout(kit, save.stash);
@@ -315,6 +333,7 @@ export default function App() {
       {worldReady && screen === 'menu' && (
         <StartScreen
           save={save}
+          sfx={sfx}
           kit={kitObj}
           mapId={mapId}
           onMap={setMapId}
@@ -324,6 +343,7 @@ export default function App() {
           onKit={(k) => { sfx.unlock(); sfx.play('ui'); setKit(k); commit({ ...saveRef.current, kit: k }); }}
           onDeploy={() => deploy(kit)}
           onTraining={() => deploy(kit, true)}
+          onRange={startRange}
           onDebugMode={(enabled) => {
             const current = saveRef.current;
             commit({ ...current, debugMode: enabled });
@@ -333,25 +353,30 @@ export default function App() {
           onMute={toggleMute}
         />
       )}
+      {screen === 'playing' && sessionMode.current === 'range' && (
+        <RangeControls onReset={startRange} onAddEnemies={() => gameRef.current?.addRangeEnemies()} />
+      )}
       {screen === 'paused' && (
         <PauseMenu
           stats={pauseStats}
           onResume={resume}
-          training={trainingRef.current}
+          training={sessionMode.current === 'training'}
+          range={sessionMode.current === 'range'}
           onRestart={() => {
-            if (trainingRef.current || mapId === 'vehicleRange' || window.confirm('重新部署会放弃本局，并扣除下一局的装备费（如有）。确定重开？')) {
-              deploy(kit, trainingRef.current);
+            if (sessionMode.current === 'range') startRange();
+            else if (sessionMode.current === 'training' || window.confirm('重新部署会放弃本局，并扣除下一局的装备费（如有）。确定重开？')) {
+              deploy(kit, sessionMode.current === 'training');
             }
           }}
           onQuit={() => {
-            if (trainingRef.current || mapId === 'vehicleRange' || window.confirm('返回大厅会放弃本局物资和出击装备。确定放弃？')) toMenu();
+            if (sessionMode.current !== 'raid' || window.confirm('返回大厅会放弃本局物资和出击装备。确定放弃？')) toMenu();
           }}
           muted={save.muted}
           onMute={toggleMute}
         />
       )}
       {screen === 'gameover' && over && (
-        <GameOverScreen data={over} scores={save.scores} onRetry={() => deploy(kit, over.r.training && over.r.outcome !== 'extract')} onMenu={toMenu} canRetryKit={kitObj.id === kit} />
+        <GameOverScreen data={over} scores={save.scores} onRetry={retry} onMenu={toMenu} canRetryKit={kitObj.id === kit} />
       )}
     </div>
   );

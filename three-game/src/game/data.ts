@@ -569,13 +569,13 @@ export interface CharacterDef {
 
 export const CHARACTERS: readonly CharacterDef[] = [
   { id: 'duck', name: '小黄', role: '均衡', speed: 240, armorScale: 1, armorBonus: 0, minArmor: 25, feathers: ['#ffd43b', '#fff1a8', '#ffffff', '#f2c12e'],
-    specialty: { categories: ['突击步枪'], damageBonus: 0.12, description: '突击步枪伤害 +12%' },
+    specialty: { categories: ['突击步枪', '冲锋枪'], damageBonus: 0.12, description: '突击步枪与冲锋枪伤害 +12%' },
     trait: { type: 'reloadSpeed', value: 0.08, description: '换弹时间 −8%' } },
   { id: 'tank', name: '铁头', role: '重甲', speed: 192, armorScale: 1, armorBonus: 45, minArmor: 0, feathers: ['#b0bca1', '#728573', '#d8dbb9'],
     specialty: { categories: ['霰弹枪', '发射器'], damageBonus: 0.12, blastRadiusBonus: 0.10, description: '霰弹近距伤害 +12% · 发射器爆炸半径 +10%' },
     trait: { type: 'explosionResistance', value: 0.12, description: '受到爆炸伤害 −12%' } },
   { id: 'scout', name: '快羽', role: '侦察', speed: 288, armorScale: 0.55, armorBonus: 0, minArmor: 15, feathers: ['#a2e1ea', '#63aec1', '#d8f3f3'],
-    specialty: { categories: ['冲锋枪', '狙击枪'], damageBonus: 0.12, description: '冲锋枪与狙击枪伤害 +12%' },
+    specialty: { categories: ['手枪', '狙击枪'], damageBonus: 0.12, description: '手枪与狙击枪伤害 +12%' },
     trait: { type: 'moveSpeed', value: 0.04, description: '移动速度 +4%' } },
 ];
 

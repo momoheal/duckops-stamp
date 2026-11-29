@@ -11,12 +11,14 @@ import {
   TUNE_DESCS, TUNE_LABELS, TUNE_TAGS, armorModsOf, armorModSlots, armorValue, consumableCount,
   gearDef, gearLabel, gearMods, gearSellPrice, gunWithMods, modSlots, modsKey, normalizeConsumables,
   normalizeSupplies, RISKY_TUNES, sameGear, supplySellPrice, tuningPrice, tunesForWeapon, weaponCombo,
-  type ArmorTuneType, type GearItem, type SupplyKey, type TuneType,
+  type ArmorTuneType, type GearItem, type SupplyKey, type TuneType, type WeaponTuneAction,
 } from '../game/warehouse';
 import LobbyDialog from './LobbyDialog';
 import { cn } from '../utils/cn';
 import GearIcon from './GearIcon';
 import GunPreview3D from './GunPreview3D';
+import ArmorPreview3D from './ArmorPreview3D';
+import SelectionReel from './SelectionReel';
 import { supplyIcon } from '../game/supply-icons';
 
 export type WarehouseAction =
@@ -24,7 +26,7 @@ export type WarehouseAction =
   | { type: 'consumable'; key: SupplyKey; delta: number }
   | { type: 'buy'; id: string }
   | { type: 'sell'; target: { kind: 'gear'; gear: GearItem } | { kind: 'supply'; key: SupplyKey } }
-  | { type: 'tune'; gear: GearItem; mod: TuneType }
+  | WeaponTuneAction
   | { type: 'tuneArmor'; gear: GearItem; mod: ArmorTuneType }
   | { type: 'upgrade'; key: UpgradeKey };
 
@@ -40,7 +42,7 @@ const CATEGORIES = ['全部', '手枪', '冲锋枪', '霰弹枪', '突击步枪'
 const SHOP_FILTERS = ['全部', '武器', '护甲'];
 
 /** Compact stat grid; values changed by a mod are highlighted. */
-function WeaponStats({ base, tuned }: { base: WeaponDef; tuned: WeaponDef }) {
+export function WeaponStats({ base, tuned }: { base: WeaponDef; tuned: WeaponDef }) {
   const cells: { label: string; value: string; changed: boolean }[] = [
     { label: '伤害', value: `${Math.round(tuned.dmg)}`, changed: tuned.dmg !== base.dmg },
     { label: '射速', value: `${Math.round(tuned.rate * 60)} RPM`, changed: tuned.rate !== base.rate },
@@ -72,7 +74,7 @@ export default function Armory({ save, onAction, onClose, mode }: {
   const [category, setCategory] = useState('全部');
   const [shopFilter, setShopFilter] = useState('全部');
   const [sort, setSort] = useState<SortBy>('value');
-  const [previewWeapon, setPreviewWeapon] = useState<string | null>(null);
+  const [shopSelection, setShopSelection] = useState<string | null>(null);
   const editing = mode === 'loadout';
   const body = useRef<HTMLDivElement>(null);
   const { items, selected } = save.warehouse;
@@ -122,6 +124,10 @@ export default function Armory({ save, onAction, onClose, mode }: {
     if (shopFilter === '全部') return true;
     return shopFilter === '护甲' ? def.kind === 'armor' : def.kind !== 'armor';
   });
+  const shopItem = shopRows.find((row) => row.id === shopSelection) ?? shopRows[0];
+  const shopWeapon = shopItem?.weapon ? WEAPONS[shopItem.weapon] : undefined;
+  const ownedCount = (id: string) => items.reduce((count, item) => count + (item.id === id ? item.count : 0), 0);
+
 
   function openTab(next: Tab) {
     if (next === tab) return;
@@ -205,33 +211,33 @@ export default function Armory({ save, onAction, onClose, mode }: {
             </ul>
           </div>
         ) : tab === 'shop' ? (
-          <div className="space-y-2">
-            <ul className="armory-shop-list">
-              {shopRows.map((def) => {
-                const wid = def.weapon;
-                const w = wid ? WEAPONS[wid] : undefined;
-                const owned = items.reduce((count, item) => count + (item.id === def.id ? item.count : 0), 0);
-                return (
-                  <li key={def.id} className="armory-shop-row">
-                    <button type="button" className="flex min-w-0 items-center gap-2 text-start" aria-label={`3D 预览 ${def.name}`}
-                      disabled={!wid} onClick={() => wid && setPreviewWeapon(previewWeapon === wid ? null : wid)}>
-                      <GearIcon id={def.id} className="size-10 shrink-0" />
-                      <span>
-                        <span className="block text-sm font-bold" style={{ color: RARITY_COLORS[def.rarity] }}>{def.name}</span>
-                        <span className="block text-xs text-white/65">
-                          {RARITY_NAMES[def.rarity]} · {w ? `伤 ${w.dmg} · ${Math.round(w.rate * 60)}RPM · 弹匣 ${w.mag}` : `护甲 ${def.armor}`} · 在库 {owned}
-                        </span>
-                      </span>
-                      {wid && <span className="armory-preview-hint">3D ↗</span>}
-                    </button>
-                    <div className="armory-shop-purchase">
-                      <strong className="font-num">¥{fmtMoney(def.value)}</strong>
-                      <button type="button" aria-label={`购买 ${def.name} ¥${fmtMoney(def.value)}`} className="armory-primary" disabled={save.stash < def.value} onClick={() => onAction({ type: 'buy', id: def.id })}>{save.stash < def.value ? '余额不足' : '购买'}</button>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
+          <div className="shop-browser">
+            <SelectionReel label="商店商品" activeIndex={shopRows.indexOf(shopItem)}
+              onPick={(index) => setShopSelection(shopRows[index].id)}
+              items={shopRows.map((def) => ({ id: def.id, content: <>
+                <GearIcon id={def.id} className="size-10 shrink-0" />
+                <span><strong>{def.name}</strong><small>{RARITY_NAMES[def.rarity]} · ¥{fmtMoney(def.value)} · 在库 {ownedCount(def.id)}</small></span>
+              </> }))} />
+            {shopItem && <section className="shop-detail glass-panel" aria-label="商品详情">
+              <div className="shop-exhibit">
+                {shopWeapon
+                  ? <GunPreview3D weaponId={shopWeapon.id} className="museum-gun" wideFraming />
+                  : <ArmorPreview3D armorId={shopItem.id} className="museum-gun" />}
+                <GearIcon id={shopItem.id} label={shopItem.name} className="exhibit-badge" />
+              </div>
+              <div className="shop-intel">
+                <h3>{shopItem.name}</h3>
+                <p style={{ color: RARITY_COLORS[shopItem.rarity] }}>{RARITY_NAMES[shopItem.rarity]} · 在库 {ownedCount(shopItem.id)}</p>
+                {shopWeapon ? <WeaponStats base={shopWeapon} tuned={shopWeapon} /> : <p>护甲 {shopItem.armor}</p>}
+                <div className="shop-purchase">
+                  <strong>¥{fmtMoney(shopItem.value)}</strong>
+                  <button type="button" className="armory-primary" aria-label={`购买 ${shopItem.name} ¥${fmtMoney(shopItem.value)}`}
+                    disabled={save.stash < shopItem.value} onClick={() => onAction({ type: 'buy', id: shopItem.id })}>
+                    {save.stash < shopItem.value ? '余额不足' : '购买'}
+                  </button>
+                </div>
+              </div>
+            </section>}
           </div>
         ) : tab === 'upgrade' ? (
           <div className="space-y-2">
@@ -385,19 +391,6 @@ export default function Armory({ save, onAction, onClose, mode }: {
           </div>
         )}
       </div>
-      {previewWeapon && (
-        <div className="armory-3d-overlay" role="dialog" aria-label={`${WEAPONS[previewWeapon]?.name ?? '武器'} 3D 预览`}
-          onClick={() => setPreviewWeapon(null)}>
-          <div className="armory-3d-panel" onClick={(event) => event.stopPropagation()}>
-            <div className="armory-3d-head">
-              <strong>{WEAPONS[previewWeapon]?.name ?? '武器'}</strong>
-              <button type="button" aria-label="关闭 3D 预览" onClick={() => setPreviewWeapon(null)}>✕</button>
-            </div>
-            <GunPreview3D weaponId={previewWeapon} className="armory-3d-stage" />
-            <p className="armory-3d-tip">拖动旋转查看 · 点击空白处关闭</p>
-          </div>
-        </div>
-      )}
     </LobbyDialog>
   );
 }

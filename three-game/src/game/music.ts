@@ -33,7 +33,7 @@ export class Music {
 
 /** Choose the music for the current game state. */
 export function trackFor(
-  mode: 'demo' | 'raid',
+  mode: 'demo' | 'raid' | 'range',
   mapId: RaidMapId,
   bossType: string | null,
   fighting: boolean,

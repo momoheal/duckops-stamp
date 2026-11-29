@@ -1,4 +1,4 @@
-export type Action = 'reload' | 'interact' | 'grenade' | 'throwableNext' | 'heal' | 'swap' | 'roll' | 'slot1' | 'slot2' | 'bag' | 'dropLowest';
+export type Action = 'reload' | 'interact' | 'grenade' | 'throwableNext' | 'heal' | 'swap' | 'bagSwap' | 'roll' | 'slot1' | 'slot2' | 'bag' | 'dropLowest';
 
 export interface Btn { id: string; x: number; y: number; r: number; label: string }
 
@@ -64,6 +64,7 @@ export function touchLayout(W: number, H: number): TouchLayout {
       button('grenade', '投掷', 170, 148, 20), // right column, mid — clear of aim stick
       button('throwableNext', '切雷', 170, 108, 17), // above throw button — cycle among carried types
       button('swap', '切枪', 170, 220, 20),    // right column, high
+      button('bagSwap', '包枪', 170, 268, 21),
       button('bag', 'Bag', 96, 268, 21),      // top, far from firing thumb; short label fits the circle
     ],
     interact: button('interact', '搜索', 214, 78, 25),
@@ -167,6 +168,7 @@ export class Input {
         case 'KeyT': this.press('throwableNext'); break;
         case 'KeyH': case 'KeyX': this.press('heal'); break;
         case 'KeyQ': this.press('swap'); break;
+        case 'KeyC': if (!e.ctrlKey && !e.metaKey && !e.altKey && !this.bagOpen) this.press('bagSwap'); break;
         case 'KeyB': this.press('bag'); break;
         case 'KeyV': this.press('dropLowest'); break;
         case 'Digit1': this.press('slot1'); break;

@@ -3,16 +3,18 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildGunModel, hasGunModel } from './gun-models';
+import { modsKey, type TuneType } from './warehouse';
 
 const cache = new Map<string, THREE.BufferGeometry>();
 const white = new THREE.Color('#ffffff');
 
 /** 合并某把枪的全部零件：烘焙世界变换与材质颜色到顶点色。 */
-export function gunGeometry(id: string): THREE.BufferGeometry {
-  const hit = cache.get(id);
+export function gunGeometry(id: string, mods: readonly TuneType[] = []): THREE.BufferGeometry {
+  const key = `${id}|${modsKey(mods)}`;
+  const hit = cache.get(key);
   if (hit) return hit;
   const useId = hasGunModel(id) ? id : 'rifle';
-  const model = buildGunModel(useId);
+  const model = buildGunModel(useId, mods);
   model.group.updateMatrixWorld(true);
   const parts: THREE.BufferGeometry[] = [];
   model.group.traverse((obj) => {
@@ -42,7 +44,7 @@ export function gunGeometry(id: string): THREE.BufferGeometry {
     if (mesh.isMesh && mesh.geometry) mesh.geometry.dispose();
   });
   const geometry = merged ?? new THREE.BufferGeometry();
-  cache.set(id, geometry);
+  cache.set(key, geometry);
   return geometry;
 }
 

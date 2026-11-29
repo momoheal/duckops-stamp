@@ -1,15 +1,13 @@
-import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from 'react';
 import { CHARACTERS, characterArmor, characterMoveSpeed, fmtMoney, type CharacterDef, type CharacterId } from '../game/data';
+import { motionReduced } from '../utils/motion';
+import ThermalKnob from './ThermalKnob';
 
 const operatorArt: Record<CharacterId, string> = {
   duck: new URL('../assets/operator-duck.webp', import.meta.url).href,
   tank: new URL('../assets/operator-tank.webp', import.meta.url).href,
   scout: new URL('../assets/operator-scout.webp', import.meta.url).href,
 };
-
-function motionReduced() {
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
 
 function vibrate(ms: number) {
   if (!navigator.userActivation || navigator.userActivation.hasBeenActive) navigator.vibrate?.(ms);
@@ -129,12 +127,11 @@ export function OperatorCarousel({ character, onSelect }: { character: Character
   );
 }
 
-export function BudgetCrown({ amount, max, balance, onChange }: {
-  amount: number; max: number; balance: number; onChange: (amount: number) => void;
+export function BudgetCrown({ amount, max, balance, onChange, onDetent }: {
+  amount: number; max: number; balance: number; onChange: (amount: number) => void; onDetent?: () => void;
 }) {
   const [displayed, setDisplayed] = useState(amount);
   const number = useRef(amount);
-  const pointer = useRef<{ x: number; amount: number } | null>(null);
   const detent = useRef<number | null>(null);
 
   useEffect(() => {
@@ -158,25 +155,18 @@ export function BudgetCrown({ amount, max, balance, onChange }: {
 
   return (
     <div className="kit-budget">
-      <div className="watch-dial-shell" aria-hidden="true"
-        onPointerDown={(event) => {
-          if (!max || !event.isPrimary || event.button !== 0) return;
-          pointer.current = { x: event.clientX, amount };
-          event.currentTarget.setPointerCapture(event.pointerId);
-        }}
-        onPointerMove={(event) => {
-          const start = pointer.current;
-          if (!start) return;
-          const value = start.amount + (event.clientX - start.x) / 160 * max;
-          update(Math.max(0, Math.min(max, Math.round(value / 500) * 500)));
-        }}
-        onLostPointerCapture={() => { pointer.current = null; }}>
-        <span className="watch-dial-ticks" style={{ rotate: `${max ? amount / max * 270 : 0}deg` }} />
-      </div>
+      <ThermalKnob amount={amount} max={max} onChange={update} onDetent={onDetent} />
       <div className="budget-readout">
         <label htmlFor="raid-budget">出击预算 <output htmlFor="raid-budget" aria-live="off">¥{fmtMoney(displayed)}</output></label>
-        <input id="raid-budget" type="range" min={0} max={max} step={500} disabled={!max}
-          value={amount} onChange={(event) => update(Number(event.currentTarget.value))} />
+        <div className="budget-heat" data-hot={max > 0 && amount / max >= .75}
+          style={{ '--budget-fill': `${max ? amount / max * 100 : 0}%` } as CSSProperties}>
+          <div className="budget-heat-track" aria-hidden="true">
+            <span className="budget-heat-fill" />
+            <span className="budget-heat-sparks"><i /><i /><i /></span>
+          </div>
+          <input id="raid-budget" type="range" min={0} max={max} step={500} disabled={!max}
+            value={amount} onChange={(event) => update(Number(event.currentTarget.value))} />
+        </div>
         <span>可用余额 ¥{fmtMoney(balance)}</span>
       </div>
     </div>

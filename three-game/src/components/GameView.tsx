@@ -14,6 +14,8 @@ export type Screen = 'menu' | 'playing' | 'paused' | 'gameover';
 
 export interface GameHandle {
   startRaid(kit: string, training: boolean, mapId: RaidMapId, characterId: CharacterId, gear: RaidGear, upgrades: CharacterUpgrades): void;
+  startRange(characterId: CharacterId, weapon?: RaidGear['weapon']): void;
+  addRangeEnemies(): void;
   toMenu(): void;
   stats(): { time: number; value: number; kills: number; items: number };
 }
@@ -172,6 +174,11 @@ const GameView = forwardRef<GameHandle, Props>(function GameView(props, ref) {
       inputRef.current?.reset();
       gameRef.current?.startRaid(kit, training, mapId, characterId, gear, upgrades);
     },
+    startRange: (characterId, weapon) => {
+      inputRef.current?.reset();
+      gameRef.current?.startRange(characterId, weapon);
+    },
+    addRangeEnemies: () => gameRef.current?.addRangeEnemies(),
     toMenu: () => gameRef.current?.startDemo(),
     stats: () => {
       const g = gameRef.current;
