@@ -2,6 +2,9 @@ import * as THREE from 'three';
 import type { BossBurst, FireZone, Game } from './game';
 import { FEATHER_COLORS, P_DUST, P_FIRE, P_MUZZLE, P_RING, P_SMOKE, P_SPARK, TAU } from './game';
 import type { Floor, RaidMapId, SceneryProp, Solid } from './map';
+import { FIELD_INSET, fieldRows } from './map';
+import { americanTruck } from './truck-scenery';
+import { PROJECTILES, PROJECTILE_CORE, PROJECTILE_EDGE, PROJECTILE_INNER, projectileFrame, type ProjectileShape, type ProjectileVisual } from './projectiles';
 import type { Enemy } from './game';
 import { createTerrain } from './terrain3d';
 import { gunGeometry, gunMaterial } from './gun-instances';
@@ -242,7 +245,18 @@ function flutedColumnGeometry() {
   return column;
 }
 
+function projectileGeometry(): Record<ProjectileShape, THREE.BufferGeometry> {
+  const shapes = {} as Record<ProjectileShape, THREE.BufferGeometry>;
+  for (const shape of Object.keys(PROJECTILES) as ProjectileShape[]) {
+    shapes[shape] = shape === 'sphere' || shape === 'oval'
+      ? new THREE.SphereGeometry(.5, 14, 10)
+      : aircraftPanel(PROJECTILES[shape].outline, 1);
+  }
+  return shapes;
+}
+
 const geometry = () => ({
+  ...projectileGeometry(),
   block: new THREE.BoxGeometry(1,1,1),
   round: new THREE.SphereGeometry(.5,12,8),
   drum: new THREE.CylinderGeometry(.5,.5,1,12),
@@ -261,11 +275,11 @@ const geometry = () => ({
   tankArmor: tankArmorGeometry(),
   tankTrack: tankTrackGeometry(),
   tankWheel: new THREE.CylinderGeometry(.5, .5, 1, 10).rotateX(Math.PI / 2),
+  truckTire: new THREE.CylinderGeometry(.5, .5, 1, 12).rotateZ(Math.PI / 2),
   tankBarrel: new THREE.CylinderGeometry(.5, .5, 1, 8).rotateZ(Math.PI / 2),
   aavHull: amphibiousHullGeometry(.93, .15),
   btrHull: amphibiousHullGeometry(.64, .23),
   ring: new THREE.TorusGeometry(.5,.012,5,56).rotateX(-Math.PI/2),
-  projectile: new THREE.IcosahedronGeometry(.5,1),
   flame: flameGeometry(),
   groundPatch: groundPatchGeometry(),
   chestLid: chestLidGeometry(),
@@ -695,6 +709,13 @@ export class WorldRenderer3D {
         originY + scale * (localX * sinAssembly + localY * cosAssembly),
         z * scale + altitude, w * scale, h * scale, d * scale, color, assembly, this.actorAlpha * opacity, pitch, roll);
     };
+    const truck = prop.americanRig ? americanTruck(kind) : undefined;
+    if (truck) {
+      part('round', 2, 5, .35, truck.footprint[0] * 2, .5, truck.footprint[1] * 2, '#30392c', 0, .25);
+      for (const [dx, dy, z, w, h, d, color, shape = 'block'] of truck.parts)
+        part(shape, dx, dy, z, w, h, d, color);
+      return;
+    }
     switch (kind) {
       case 'drive_f150':
       case 'drive_silverado': {
@@ -1732,8 +1753,14 @@ export class WorldRenderer3D {
       return;
     }
     if(kind==='hay_bale') {
-      for(let i=0;i<3;i++)this.stamp('drum',x+(i-1)*23*scale,y,12+(i===1?20:0),24*scale,23*scale,29*scale,'#c2a455',Math.PI/2);
-      for(let i=0;i<3;i++)block((i-1)*23,0,28,2,20,31,'#e1c46e');
+      part('block', 0, 0, 11, 72, 22, 36, '#b18b3f');
+      part('block', 0, 0, 23, 69, 4, 34, '#d5ae58');
+      for (const dx of [-16, 16]) {
+        part('block', dx, 0, 25, 2.4, 2, 36, '#74603a');
+        for (const side of [-1, 1]) part('block', dx, side * 18, 12, 2.4, 24, 1.5, '#74603a');
+      }
+      for (let straw = 0; straw < 6; straw++)
+        part('block', (straw % 3 - 1) * 21, (straw < 3 ? -.6 : .5) * 18, 25.2, 12, .7, 1.2, '#ecce7d');
       return;
     }
     if(kind==='wood_table'||kind==='wood_bench'||kind==='metal_workbench') {
@@ -2551,6 +2578,20 @@ export class WorldRenderer3D {
     }
   }
 
+  private drawProjectile(b: ProjectileVisual, zoom: number) {
+    const { angle, length, width, trail } = projectileFrame(b, zoom);
+    const z = b.z ?? 17;
+    const depth = width * (b.shape === 'sphere' || b.shape === 'oval' ? .88 : .24);
+    if (trail > 1) {
+      const offset = (length * .7 + trail) / 2;
+      this.stamp('spindle', b.x - Math.cos(angle) * offset, b.y - Math.sin(angle) * offset, z,
+        trail + length * .2, depth * .4, width * .28, PROJECTILE_EDGE, angle, .55);
+    }
+    this.stamp(b.shape, b.x, b.y, z, length, depth, width, PROJECTILE_EDGE, angle);
+    this.stampGlow(b.shape, b.x, b.y, z + depth * .22 + .4,
+      length * PROJECTILE_INNER, depth * PROJECTILE_INNER, width * PROJECTILE_INNER, PROJECTILE_CORE, angle, .94);
+  }
+
   render(g: Game) {
     if(g.map!==this.map) {
       this.removeTerrain(); this.map=g.map; this.terrain=createTerrain(g); this.scene.add(this.terrain);
@@ -2571,9 +2612,12 @@ export class WorldRenderer3D {
     for(const floor of g.map.floors)if(visible(floor.x+floor.w/2,floor.y+floor.h/2,Math.max(floor.w,floor.h)))this.house(floor,g);
     for (const prop of g.map.props) {
       const arch = prop.kind === 'triumphal_arch';
-      if (!visible(prop.x, prop.y, arch ? 240 : 120)) continue;
-      this.actorAlpha = this.behindPlayer(g, prop.x, prop.y, (arch ? 252 : 100) * prop.scale,
-        (arch ? 76 : 100) * prop.scale, arch ? 221 : 70) ? .22 : 1;
+      const truck = prop.americanRig ? americanTruck(prop.kind) : undefined;
+      const halfW = truck ? Math.abs(Math.cos(prop.rot)) * truck.footprint[0] + Math.abs(Math.sin(prop.rot)) * truck.footprint[1] : 0;
+      const halfH = truck ? Math.abs(Math.sin(prop.rot)) * truck.footprint[0] + Math.abs(Math.cos(prop.rot)) * truck.footprint[1] : 0;
+      if (!visible(prop.x, prop.y, truck ? Math.max(halfW, halfH) * prop.scale + 70 : arch ? 240 : 120)) continue;
+      this.actorAlpha = this.behindPlayer(g, prop.x, prop.y, (truck ? halfW * 2 : arch ? 252 : 100) * prop.scale,
+        (truck ? halfH * 2 : arch ? 76 : 100) * prop.scale, arch ? 221 : 70) ? .22 : 1;
       this.lowPolyProp(prop);
       this.actorAlpha = 1;
     }
@@ -2600,9 +2644,10 @@ export class WorldRenderer3D {
       this.stampGlow('round', drone.x, drone.y, drone.altitude + 3, 7, 4, 7, '#ffdd83', 0, .9);
     }
     for (const bomb of g.rangeBombs) {
-      if (!visible(bomb.x, bomb.y, 155)) continue;
-      this.stamp('round', bomb.x, bomb.y, bomb.z, 10, 17, 10, '#4f5550');
-      this.stamp('ring', bomb.x, bomb.y, 2, 34, 3, 34, '#f2af54');
+      if (visible(bomb.x, bomb.y - bomb.z, 155))
+        this.drawProjectile({ ...bomb, w: 4, shape: 'bomb' }, g.cam.zoom);
+      if (visible(bomb.x, bomb.y, 155))
+        this.stamp('ring', bomb.x, bomb.y, 2, 34, 3, 34, PROJECTILE_CORE);
     }
     const stages = g.map.gauntlet;
     if (g.mode !== 'demo' && stages) for (let i = 0; i < stages.length - 1; i++) {
@@ -2625,15 +2670,17 @@ export class WorldRenderer3D {
         this.stamp('block', x + side * 6, y, 3, 17, 2, 4, '#fff0aa', side * Math.PI / 4, pulse);
       }
     }
-    for(const pad of g.map.pads)if(pad.type==='field'&&visible(pad.x,pad.y,Math.max(pad.w,pad.h))) {
-      for(let row=0;row<Math.floor(pad.h/32);row++) {
-        const y=pad.y-pad.h/2+18+row*32;
-        this.stamp('block',pad.x,y,2,pad.w-12,3,7,row%2?'#80643d':'#705939');
-        for(let column=0;column<Math.floor(pad.w/30);column++) {
-          const x=pad.x-pad.w/2+18+column*30;
-          this.stamp('crown',x,y,11+(column%3)*2,10,18+(column%2)*5,10,column%4===0?'#8f9a48':'#a3a64c');
-        }
-      }
+    for (const pad of g.map.pads) {
+      const x = pad.x + pad.w / 2, y = pad.y + pad.h / 2;
+      if (pad.type !== 'field' || !visible(x, y, Math.max(pad.w, pad.h) / 2)) continue;
+      for (const row of fieldRows(pad))
+        this.stamp('block', x, row, 1.8, pad.w - FIELD_INSET * 2, 3.6, 9, '#785837');
+    }
+    for (const crop of g.map.decor) {
+      if (crop.t !== 4 || !visible(crop.x, crop.y, 14)) continue;
+      const { x, y, s, c, rot } = crop;
+      this.stamp('crown', x, y, s * 1.1 + 3, s * 1.8, s * 2.25, s * 1.45, c % 2 ? '#75974c' : '#9ba751', rot);
+      this.stamp('crown', x, y, s * 1.85 + 3, s * .9, s * 1.5, s * .85, c === 3 ? '#d1af59' : '#aab563', rot + .7);
     }
     for(const t of g.map.trees) {
       if(!visible(t.x,t.y,t.r*4))continue;
@@ -2880,21 +2927,8 @@ export class WorldRenderer3D {
       if (burst.kind === 'frost') this.frostBurst(burst);
       else this.coinBurst(burst);
     }
-    for(const b of g.bullets) {
-      if (!visible(b.x,b.y,80)) continue;
-      const speed = Math.hypot(b.vx,b.vy);
-      if (speed === 0) continue;
-      const [edge, core] = b.chill ? ['#487b99','#c8f1ff'] : b.explosive ? ['#a74b24','#ffe2a6']
-        : b.from ? ['#a6412b','#ffb18b'] : ['#a16726','#fff0ad'];
-      const angle = Math.atan2(b.vy,b.vx);
-      const width = Math.min(13, Math.max(6.6 / Math.max(.5, g.cam.zoom), b.w * 2.45));
-      const head = width * 1.38;
-      const trail = Math.min(Math.hypot(b.x - b.ox, b.y - b.oy), 22, speed * .018);
-      const at = (offset: number) => [b.x - b.vx/speed*offset, b.y - b.vy/speed*offset] as const;
-      const z = b.z ?? 17;
-      if (trail > 1) this.stamp('projectile', ...at((head + trail) / 2), z, trail, width * .54, width * .54, edge, angle, .50);
-      this.stamp('projectile', ...at(0), z, head, width * 1.23, width * 1.23, edge, angle, .86);
-      this.stampGlow('projectile', ...at(-width * .12), z + .4, head * .83, width * .76, width * .76, core, angle, .89);
+    for (const b of g.bullets) {
+      if (visible(b.x, b.y - (b.z ?? 17), 80)) this.drawProjectile(b, g.cam.zoom);
     }
     for (const n of g.grenades) {
       if (n.kind === 'fire') {

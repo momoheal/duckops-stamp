@@ -30,9 +30,9 @@ export type WarehouseAction =
   | { type: 'tuneArmor'; gear: GearItem; mod: ArmorTuneType }
   | { type: 'upgrade'; key: UpgradeKey };
 
-// The iron warden's signature gun is a boss trophy, not a shop item.
+// Red-tier guns are boss trophies and never appear in the shop.
 const shopCatalog: ItemDef[] = [
-  ...Object.keys(WEAPONS).filter((id) => id !== 'ironbreaker').map(weaponItem),
+  ...Object.keys(WEAPONS).filter((id) => WEAPONS[id].rarity < 5).map(weaponItem),
   ...ARMORS,
 ].sort((a, b) => a.value - b.value);
 type Tab = 'owned' | 'supplies' | 'shop' | 'upgrade';

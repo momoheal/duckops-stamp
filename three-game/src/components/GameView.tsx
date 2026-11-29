@@ -10,7 +10,7 @@ import type { RaidMapId } from '../game/map';
 import type { RaidGear } from '../game/warehouse';
 import { VEHICLES } from '../game/vehicles';
 
-export type Screen = 'menu' | 'playing' | 'paused' | 'gameover';
+export type Screen = 'menu' | 'deploying' | 'playing' | 'paused' | 'gameover';
 
 export interface GameHandle {
   startRaid(kit: string, training: boolean, mapId: RaidMapId, characterId: CharacterId, gear: RaidGear, upgrades: CharacterUpgrades): void;
@@ -28,6 +28,7 @@ interface Props {
   onPause: () => void;
   onMute: () => void;
   onReady: () => void;
+  onDeployFrame: () => void;
 }
 
 const GameView = forwardRef<GameHandle, Props>(function GameView(props, ref) {
@@ -36,6 +37,7 @@ const GameView = forwardRef<GameHandle, Props>(function GameView(props, ref) {
   const [worldError, setWorldError] = useState(false);
   const gameRef = useRef<Game | null>(null);
   const inputRef = useRef<Input | null>(null);
+  const needsDeployFrame = useRef(false);
   const screenRef = useRef<Screen>(props.screen);
   const propsRef = useRef(props);
 
@@ -101,6 +103,16 @@ const GameView = forwardRef<GameHandle, Props>(function GameView(props, ref) {
       if (dt > 0.25) dt = 0.25;
       if (dt <= 0) dt = 0.001;
       const scr = screenRef.current;
+      if (scr === 'deploying') {
+        // Prepaint the prepared map once, leaving the splash free to animate.
+        if (needsDeployFrame.current) {
+          needsDeployFrame.current = false;
+          world.render(game);
+          renderer.renderOverlay(game, input, 'menu', dt, project);
+          propsRef.current.onDeployFrame();
+        }
+        return;
+      }
       const step = Math.min(dt, 1 / 30);
       const t0 = performance.now();
       if (scr === 'playing' || scr === 'gameover') game.update(step);
@@ -173,6 +185,7 @@ const GameView = forwardRef<GameHandle, Props>(function GameView(props, ref) {
     startRaid: (kit: string, training: boolean, mapId: RaidMapId, characterId: CharacterId, gear: RaidGear, upgrades: CharacterUpgrades) => {
       inputRef.current?.reset();
       gameRef.current?.startRaid(kit, training, mapId, characterId, gear, upgrades);
+      needsDeployFrame.current = true;
     },
     startRange: (characterId, weapon) => {
       inputRef.current?.reset();

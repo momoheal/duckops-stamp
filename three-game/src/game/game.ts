@@ -1,7 +1,7 @@
 import { WEAPON_CACHE_LOOT } from './warehouse';
 import {
   ARMORS, CHILL_WEAPONS, CONTAINER_DEFS, ENEMIES, EXPLOSIVE_WEAPONS, EXTRACT_TIME, ITEM_BANDAGE, ITEM_FIRE, ITEM_FLASH, ITEM_GRENADE, ITEM_MEDKIT, ITEM_SMOKE, VENDING_LOOT,
-  LOADOUTS, findLoadout, LOOT, LOOT_BY_RARITY, RAID_TIME, RARITY_COLORS, RARITY_NAMES, SEARCH_TIME, SHOTGUN_CLOSE_BONUS, SHOTGUN_CLOSE_RANGE, SHOTGUN_FAR_FALLOFF, SHOTGUN_FAR_RANGE, SNIPER_CRIT_MULT, THROWABLE_IDS, THROWABLES, WEAPONS, armorById, characterArmor, characterMoveSpeed, characterWeaponBonus, fmtMoney, getCharacter, weaponCategory, weaponItem, weaponPassive,
+  LOADOUTS, findLoadout, LOOT, LOOT_BY_RARITY, RAID_TIME, RARITY_COLORS, RARITY_NAMES, SEARCH_TIME, SHOTGUN_CLOSE_BONUS, SHOTGUN_CLOSE_RANGE, SHOTGUN_FAR_FALLOFF, SHOTGUN_FAR_RANGE, SNIPER_CRIT_MULT, SNIPER_CRIT_RATE, THROWABLE_IDS, THROWABLES, WEAPONS, armorById, characterArmor, characterMoveSpeed, characterWeaponBonus, fmtMoney, getCharacter, weaponCategory, weaponItem, weaponPassive, weaponProjectile,
   type BossSkillKind, type CharacterDef, type CharacterId, type CharacterUpgrades, type EnemyDef, type EnemyType, type ItemDef, type Loadout, type ThrowableId, type WeaponDef,
 } from './data';
 import { buildTrainingMap, getRaidMap, F_BULLET, F_MOVE, F_SIGHT, F_VEHICLE_BANK, type GameMap, type RaidMapId, type Solid } from './map';
@@ -9,6 +9,7 @@ import { isMainBattleTank, tankPartAt, VEHICLES, type RangeDrone, type Vehicle, 
 import { Grid, Nav, segCircle, type Hit } from './physics';
 import type { Sfx } from './audio';
 import type { Input } from './input';
+import { PROJECTILE_CORE, PROJECTILE_EDGE, type ProjectileVisual } from './projectiles';
 import {
   WAREHOUSE_KIT, armorCombatStats, armorModsOf, gearDef, gearMods, modWeapon, normalizeConsumables, normalizeSupplies,
   raidGearItems, warehouseLoadout, type ConsumableLoadout, type GearItem, type RaidGear, type TuneType,
@@ -52,7 +53,7 @@ export interface Enemy {
   lines: BossLine[]; marks: BossMark[]; scanA: number; scanR: number;
   dead: boolean; kick: number; hurtT: number; chillT: number; suppressT: number; stunT: number;
 }
-export interface Bullet { x: number; y: number; ox: number; oy: number; vx: number; vy: number; dmg: number; life: number; from: 0 | 1; pierce: number; hitIds?: number[]; src: Enemy | null; w: number; crit: boolean; chill?: boolean; explosive?: boolean; blastR?: number; blastDmg?: number; antiArmor?: number; shotgun?: boolean; closeDamage?: number; suppress?: boolean; combo?: string; z?: number; vz?: number; antiAir?: boolean; vehicle?: Vehicle }
+export interface Bullet extends ProjectileVisual { ox: number; oy: number; dmg: number; life: number; from: 0 | 1; pierce: number; hitIds?: number[]; src: Enemy | null; crit: boolean; chill?: boolean; explosive?: boolean; blastR?: number; blastDmg?: number; antiArmor?: number; shotgun?: boolean; closeDamage?: number; suppress?: boolean; combo?: string; vz?: number; antiAir?: boolean; vehicle?: Vehicle }
 interface VehicleBomb { x: number; y: number; z: number; vx: number; vy: number; napalm?: { damage: number; duration: number } }
 export interface Particle { x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; max: number; size: number; color: string; type: number; rot: number; vr: number; drag: number; grow: number }
 export interface FText { x: number; y: number; text: string; color: string; life: number; max: number; size: number; vy: number }
@@ -306,7 +307,7 @@ export class Game {
           : [{ def: LOOT.find((item) => item.id === 'battery')!, revealed: false, taken: false, at: 0 }];
       } else if (spot.fixedItem) {
         const fixed = WEAPONS[spot.fixedItem]
-          ? weaponItem(spot.fixedItem)
+          ? (WEAPONS[spot.fixedItem].rarity < 5 ? weaponItem(spot.fixedItem) : undefined)
           : LOOT.find((item) => item.id === spot.fixedItem);
         items = fixed
           ? [{ def: fixed, revealed: false, taken: false, at: 0 }, ...this.rollItems(spot.type)]
@@ -535,7 +536,8 @@ export class Game {
     const out: ItemDef[] = [];
     if (d.special === 'weapon') {
       const bonus = getRaidMap(this.mapId).weaponCacheBonus ?? [];
-      const opts = WEAPON_CACHE_LOOT.map(([id, weight]) => [id, bonus.includes(id) ? weight * 2 : weight] as const);
+      const opts = WEAPON_CACHE_LOOT.filter(([id]) => WEAPONS[id]?.rarity !== 5)
+        .map(([id, weight]) => [id, bonus.includes(id) ? weight * 2 : weight] as const);
       out.push(weaponItem(opts[pickIndex(opts.map((option) => option[1]))][0]));
       const r = Math.random();
       if (r < 0.4) out.push(armorById(Math.random() < 0.65 ? 'armor1' : 'armor2')!);
@@ -576,7 +578,7 @@ export class Game {
       case 'bandit': {
         const n = randInt(1, 3);
         for (let i = 0; i < n; i++) out.push(this.rollLoot([40, 34, 18, 6, 1.6, 0.25]));
-        if (e.weapon && Math.random() < 0.35) out.push(weaponItem(e.weapon.id));
+        if (e.weapon && WEAPONS[e.weapon.id].rarity < 5 && Math.random() < 0.35) out.push(weaponItem(e.weapon.id));
         if (Math.random() < 0.3) out.push(ITEM_BANDAGE);
         if (Math.random() < 0.12) out.push(this.rollThrowable());
         break;
@@ -584,7 +586,7 @@ export class Game {
       case 'shield': {
         const n = randInt(1, 2);
         for (let i = 0; i < n; i++) out.push(this.rollLoot([18, 34, 28, 14, 5, 1]));
-        if (e.weapon && Math.random() < 0.5) out.push(weaponItem(e.weapon.id));
+        if (e.weapon && WEAPONS[e.weapon.id].rarity < 5 && Math.random() < 0.5) out.push(weaponItem(e.weapon.id));
         if (Math.random() < 0.5) out.push(armorById(Math.random() < 0.6 ? 'armor2' : 'armor3')!);
         break;
       }
@@ -597,7 +599,7 @@ export class Game {
       case 'elite': {
         const n = randInt(2, 3);
         for (let i = 0; i < n; i++) out.push(this.rollLoot([14, 30, 30, 18, 6.5, 1.2]));
-        if (e.weapon && Math.random() < 0.55) out.push(weaponItem(e.weapon.id));
+        if (e.weapon && WEAPONS[e.weapon.id].rarity < 5 && Math.random() < 0.55) out.push(weaponItem(e.weapon.id));
         if (Math.random() < 0.4) out.push(armorById(Math.random() < 0.6 ? 'armor2' : 'armor3')!);
         if (Math.random() < 0.3) out.push(ITEM_MEDKIT);
         break;
@@ -898,7 +900,8 @@ export class Game {
     const muzzle = airborne ? 16 : 28;
     this.bullets.push({ x: source.x + vx / speed * muzzle, y: source.y + vy / speed * muzzle, ox: source.x, oy: source.y,
       vx, vy, z, vz: airborne ? (v.altitude + 16 - z) / (distance / speed) : 0, antiAir: airborne,
-      dmg: airborne ? 40 : 56, life: distance / speed + .15, from: 1, src: null, pierce: 0, crit: false, w: 3.9 });
+      dmg: airborne ? 40 : 56, life: distance / speed + .15, from: 1, src: null, pierce: 0, crit: false, w: 3.9,
+      shape: airborne ? 'needle' : 'shell' });
     this.sfx.play('eshot', source.x, source.y);
   }
 
@@ -1123,7 +1126,8 @@ export class Game {
     this.bullets.push({ x: v.x + dx * def.muzzle, y: v.y + dy * def.muzzle, ox: v.x, oy: v.y,
       vx: dx * speed, vy: dy * speed, z, vz: aa ? 130 : v.kind === 'fighter' ? -340 : 0, antiAir: aa, vehicle: v,
       dmg: shell ? 85 : 22, life: aa ? .94 : shell ? 1.05 : .7, from: 0, src: null, pierce: 0, crit: false,
-      w: shell ? 4.5 : 2.5, explosive: shell, blastR: shell ? 112 : undefined, blastDmg: shell ? 92 : undefined });
+      w: shell ? 4.5 : 2.5, shape: shell ? 'shell' : aa ? 'needle' : 'spindle',
+      explosive: shell, blastR: shell ? 112 : undefined, blastDmg: shell ? 92 : undefined });
     const flash = this.P(P_MUZZLE, v.x + dx * def.muzzle, v.y + dy * def.muzzle, 0, 0, .14, shell ? 16 : 9, '#ffbf64');
     if (flash) flash.z = z;
     this.stats.shots++;
@@ -1174,6 +1178,7 @@ export class Game {
         antiAir: aa && airborne, vehicle: v, from: 1, src: null, pierce: 0, crit: false,
         dmg: aa ? (airborne ? 22 : 11) : artillery ? 21 : armoredCar ? 8 : 14,
         life: aa ? 1.4 : artillery ? 1.55 : armoredCar ? .88 : 1.35, w: aa || armoredCar ? 2.7 : 4.3,
+        shape: aa ? 'needle' : armoredCar ? 'spindle' : 'shell',
         explosive: !aa && !armoredCar, blastR: artillery ? 100 : 75, blastDmg: artillery ? 16 : 8 });
       const flash = this.P(P_MUZZLE, x, y, 0, 0, .12, aa ? 9 : 14, '#ffab64');
       if (flash) flash.z = z;
@@ -1214,7 +1219,7 @@ export class Game {
         if (strafe) {
           this.booms.push({ x, y, t: delay, r: 53, dmg: attack.damage, hostile: true });
           this.bullets.push({ x: v.x, y: v.y, ox: v.x, oy: v.y, z: v.altitude, vz: -v.altitude / delay,
-            vx, vy, life: delay, dmg: 0, from: 1, src: null, pierce: 0, crit: false, w: 2.7, vehicle: v });
+            vx, vy, life: delay, dmg: 0, from: 1, src: null, pierce: 0, crit: false, w: 2.7, shape: 'spindle', vehicle: v });
         } else this.rangeBombs.push({ x: v.x, y: v.y, z: v.altitude, vx, vy, napalm: attack });
       }
     }
@@ -1585,6 +1590,8 @@ export class Game {
     w.cd = 1 / d.rate;
     const passive = weaponPassive(d.id);
     const bonus = characterWeaponBonus(p.character, d.id);
+    const shape = weaponProjectile(d.id);
+    const critRate = passive === 'sniper' ? SNIPER_CRIT_RATE : .10;
     const critMul = passive === 'sniper' ? SNIPER_CRIT_MULT : 1.8;
     const moving = Math.hypot(p.vx, p.vy) > 60;
     const spread = d.spread * (moving ? 1.3 : 1) + p.bloom;
@@ -1599,11 +1606,11 @@ export class Game {
     for (let i = 0; i < d.pellets; i++) {
       const a = p.aim + (Math.random() + Math.random() - 1) * spread;
       const sp = d.speed * (d.pellets > 1 ? 0.85 + Math.random() * 0.3 : 1);
-      const crit = Math.random() < 0.1;
+      const crit = Math.random() < critRate;
       this.bullets.push({
         x: p.x, y: p.y, ox: p.x, oy: p.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
         dmg: d.dmg * bonus.damage * (crit ? critMul : 1), life: d.range / sp, from: 0, pierce: d.pierce,
-        src: null, w: EXPLOSIVE_WEAPONS.has(d.id) ? 5 : d.pellets > 1 ? 1.7 : d.id === 'sniper' ? 3.4 : 2.3, crit,
+        src: null, w: EXPLOSIVE_WEAPONS.has(d.id) ? 5 : d.pellets > 1 ? 1.7 : passive === 'sniper' ? 3.4 : 2.3, crit, shape,
         chill: CHILL_WEAPONS.has(d.id), explosive: EXPLOSIVE_WEAPONS.has(d.id),
         blastR: d.blast ? d.blast.radius * bonus.blastRadius : undefined, blastDmg: d.blast ? d.blast.dmg * (crit ? critMul : 1) : undefined,
         antiArmor: d.antiArmor,
@@ -1651,6 +1658,13 @@ export class Game {
   }
 
   // ---------------------------------------------------------------- damage & death
+  private criticalImpact(x: number, y: number, damage: number, angle: number) {
+    this.text(x, y - 10, `暴击 ${Math.round(damage)}`, PROJECTILE_CORE, 25, true);
+    const ring = this.P(P_RING, x, y, 0, 0, .23, 10, PROJECTILE_EDGE);
+    if (ring) ring.grow = 115;
+    this.sparks(x, y, 7, PROJECTILE_CORE, angle, TAU, 270);
+  }
+
   damageEnemy(e: Enemy, dmg: number, nx: number, ny: number, crit: boolean, hx: number, hy: number, explosive = false, antiArmor = 0) {
     if (e.dead) return;
     if (e.special === 'stun') dmg *= 1.5;
@@ -1681,7 +1695,8 @@ export class Game {
     e.hurtT = 2.5;
     const kb = ((explosive ? 3 : 1) * Math.min(260, dmg * 7)) / (e.def.boss ? 5 : 1);
     e.kvx += nx * kb; e.kvy += ny * kb;
-    this.text(hx, hy - 10, Math.round(dmg).toString(), crit ? '#ffd23f' : armorHit ? '#9cc8ff' : '#ffffff', crit ? 24 : 16);
+    if (crit) this.criticalImpact(hx, hy, dmg, Math.atan2(ny, nx));
+    else this.text(hx, hy - 10, String(Math.round(dmg)), armorHit ? '#9cc8ff' : '#ffffff');
     this.feathers(hx, hy, crit ? 5 : 3, FEATHER_COLORS[e.type], nx, ny, 0.8);
     if (armorHit) this.sparks(hx, hy, 3, '#9cc8ff', Math.atan2(-ny, -nx), 2, 200);
     this.hitmark.t = 0.14;
@@ -2548,7 +2563,7 @@ export class Game {
             this.bullets.push({
               x: e.x, y: e.y, ox: e.x, oy: e.y,
               vx: Math.cos(shootA) * sp, vy: Math.sin(shootA) * sp,
-              dmg: dmg * 1.3, life: 1100 / sp, from: 1, pierce: 0, src: e, w: 3.4, crit: false, chill: true,
+              dmg: dmg * 1.3, life: 1100 / sp, from: 1, pierce: 0, src: e, w: 3.4, shape: 'needle', crit: false, chill: true,
             });
           }
           this.sfx.play('sniper', e.x, e.y, 1);
@@ -2748,9 +2763,11 @@ export class Game {
     if (this.grid.raycast(e.x, e.y, mx, my, F_BULLET, this.hit)) return;
     const acc = e.def.accuracy * (Math.hypot(p.vx, p.vy) > 100 ? 1.25 : 1);
     const sp = e.def.bulletSpeed * (w.id === 'sniper' ? 1.6 : 1);
+    const shape = weaponProjectile(w.id);
     for (let i = 0; i < w.pellets; i++) {
       const a = e.aim + gauss() * acc + (w.pellets > 1 ? (Math.random() - 0.5) * w.spread * 2 : 0);
-      this.bullets.push({ x: mx, y: my, ox: mx, oy: my, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, dmg: w.dmg * e.def.dmgMul, life: (w.range * 0.95) / sp, from: 1, pierce: 0, src: e, w: 2.4, crit: false, chill: e.type === 'frostMarshal' });
+      this.bullets.push({ x: mx, y: my, ox: mx, oy: my, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, dmg: w.dmg * e.def.dmgMul,
+        life: (w.range * 0.95) / sp, from: 1, pierce: 0, src: e, w: w.pellets > 1 ? 1.7 : 2.4, shape, crit: false, chill: e.type === 'frostMarshal' });
     }
     e.kick = w.kick * 0.8;
     if (e.visA > 0.05 || dist < 900) {
@@ -2778,7 +2795,9 @@ export class Game {
     const flash = this.P(P_SPARK, x, y, 0, 0, .18, 11, '#ffbc76');
     if (flash) flash.z = b.z ?? 18;
     const z = z0 + ((b.z ?? z0) - z0) * before;
-    this.damageVehicle(hit, b.dmg * (1 + (b.antiArmor ?? 0) * .5), b.from === 0, x, y, z);
+    const damage = b.dmg * (1 + (b.antiArmor ?? 0) * .5);
+    if (b.crit && !this.vehicleLocked(hit)) this.criticalImpact(x, y, damage, Math.atan2(b.vy, b.vx));
+    this.damageVehicle(hit, damage, b.from === 0, x, y, z);
     if (b.from === 0 && this.mapId === 'vehicleRange') this.rangeHits++;
     if (b.explosive) this.booms.push({ x, y, t: .02, r: b.blastR ?? 112, dmg: b.blastDmg ?? 92, hostile: b.from === 1 });
     return true;

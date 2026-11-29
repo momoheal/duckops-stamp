@@ -1,5 +1,6 @@
 import { CONTAINER_DEFS, ENEMIES, MAP_H, MAP_W, type EnemyType } from './data';
 import type { VehicleSpot } from './vehicles';
+import { americanTruck } from './truck-scenery';
 
 export const F_MOVE = 1;
 export const F_BULLET = 2;
@@ -44,7 +45,13 @@ interface GauntletStage {
   guards: readonly GauntletUnit[];
   reinforcements: Partial<Record<EnemyType, readonly GauntletUnit[]>>;
 }
+/** Ground pads use a top-left world origin, like floors and rectangular solids. */
 export interface Pad { type: string; x: number; y: number; w: number; h: number }
+export const FIELD_INSET = 14;
+export function fieldRows(pad: Pad): number[] {
+  const count = Math.floor((pad.h - FIELD_INSET * 2) / 26) + 1;
+  return Array.from({ length: count }, (_, row) => pad.y + pad.h / 2 + (row - (count - 1) / 2) * 26);
+}
 export interface Zone { name: string; x: number; y: number; w: number; h: number }
 
 /** 俯视角场景道具：由程序化 Canvas 绘制，车头/船头默认朝上，rot 为顺时针旋转弧度。 */
@@ -80,6 +87,8 @@ export interface SceneryProp {
   width?: number;
   /** Optional body paint for modular assets such as rail cars. */
   paint?: string;
+  /** Use the island's American rig art and its matching static footprint. */
+  americanRig?: true;
   /** Explicit opt-out for scenery that must never become cover. */
   solid?: false;
 }
@@ -128,11 +137,13 @@ function withDriveableVehicles(map: GameMap, spots: readonly VehicleSpot[]): Gam
   return { ...map, vehicleSpots: [...(map.vehicleSpots ?? []), ...spots] };
 }
 
+const ISLAND_VEHICLES: readonly VehicleSpot[] = [
+  { kind: 'pickupF150', x: 1000, y: 1000, heading: 0, paint: '#456276' },
+  { kind: 'sedanCrownVic', x: 2025, y: 675, heading: Math.PI, paint: '#c8cbc4' },
+];
+
 export const RAID_MAPS: readonly RaidMapDef[] = [
-  { id: 'island', name: '鸭鸭岛', requiredExtracts: 0, theme: '农场与军事基地', loot: '通用补给、军械和保险箱', boss: 'goose', weaponCacheBonus: ['m1911', 'revolver'], difficulty: '入门', build: () => withDriveableVehicles(buildMap(), [
-    { kind: 'pickupF150', x: 1000, y: 1000, heading: 0, paint: '#456276' },
-    { kind: 'sedanCrownVic', x: 2025, y: 675, heading: Math.PI, paint: '#c8cbc4' },
-  ]) },
+  { id: 'island', name: '鸭鸭岛', requiredExtracts: 0, theme: '农场与军事基地', loot: '通用补给、军械和保险箱', boss: 'goose', weaponCacheBonus: ['m1911', 'revolver'], difficulty: '入门', build: () => withDriveableVehicles(buildMap(), ISLAND_VEHICLES) },
   { id: 'harbor', name: '盐雾货港', requiredExtracts: 1, theme: '水道、装卸场与集装箱', loot: '码头补给、武器箱和船长航海日志', boss: 'harborBoss', weaponCacheBonus: ['s12k'], difficulty: '普通', build: () => withDriveableVehicles(buildHarbor(), [
     { kind: 'pickupSilverado', x: 675, y: 675, heading: -Math.PI / 2, paint: '#a69a7c' },
     { kind: 'sedanCharger', x: 525, y: 1525, heading: Math.PI, paint: '#5d4142' },
@@ -159,7 +170,7 @@ export const RAID_MAPS: readonly RaidMapDef[] = [
     { kind: 'howitzer', x: 2060, y: 1450, heading: -3 * Math.PI / 4, paint: '#92a9a1' },
     { kind: 'howitzer', x: 2135, y: 1075, heading: -3 * Math.PI / 4, hostile: true },
   ]) },
-  { id: 'airbase', name: '冰火空军基地', requiredExtracts: 10, theme: '熔岩焦土、冰霜雪原与中央跑道', loot: '机库军械、双传说保险箱与 RPG', boss: 'flameAce', bosses: ['flameAce', 'radarWarden'], weaponCacheBonus: ['m79', 'm32'], difficulty: '噩梦 · 冰火双首领', build: () => withDriveableVehicles(buildAirbase(), [
+  { id: 'airbase', name: '冰火空军基地', requiredExtracts: 10, theme: '熔岩焦土、冰霜雪原与中央跑道', loot: '机库军械、重火力箱与双首领战利品', boss: 'flameAce', bosses: ['flameAce', 'radarWarden'], weaponCacheBonus: ['m79', 'm32'], difficulty: '噩梦 · 冰火双首领', build: () => withDriveableVehicles(buildAirbase(), [
     { kind: 'pickupSilverado', x: 840, y: 120, heading: 0, paint: '#59634f' },
     { kind: 'sedanCharger', x: 1880, y: 120, heading: Math.PI, paint: '#46575a' },
   ]) },
@@ -312,7 +323,7 @@ const PROP_FOOTPRINT: Partial<Record<SceneryProp['kind'], [number, number]>> = {
   bedside_cabinet: [30, 32], potted_flower: [30, 36], egg_nest: [30, 28], ice_beacon: [28, 52],
   wood_table: [54, 48], wood_bench: [52, 40], bar_stool: [34, 30], metal_workbench: [50, 44],
   stone_steps: [56, 50], wood_steps: [56, 50], duck_throne: [50, 46], nest_cluster: [58, 40],
-  berry_bush: [52, 40], thorn_bush: [52, 40], crate_stack: [50, 46], hay_bale: [50, 36],
+  berry_bush: [52, 40], thorn_bush: [52, 40], crate_stack: [50, 46], hay_bale: [36, 19],
   ice_block: [30, 34], ice_crystal: [28, 42], fighter_jet: [56, 56],
   lava_pool: [70, 53], lava_fissure: [61, 28], basalt_spires: [32, 26], steam_vent: [21, 18], king_vault_gate: [52, 42],
   hangar: [70, 44], fighter_jet_parked: [56, 56], furnace_vent: [26, 26], frost_pylon: [26, 40],
@@ -325,9 +336,9 @@ const PROP_FOOTPRINT: Partial<Record<SceneryProp['kind'], [number, number]>> = {
 };
 
 function propBox(p: SceneryProp) {
-  const f = p.kind === 'wood_bridge' || p.kind === 'castle_steps' || (p.kind === 'stone_bridge' && p.len !== undefined)
+  const f = (p.americanRig ? americanTruck(p.kind)?.footprint : undefined) ?? (p.kind === 'wood_bridge' || p.kind === 'castle_steps' || (p.kind === 'stone_bridge' && p.len !== undefined)
     ? [(p.len ?? 180) / 2, (p.width ?? 70) / 2]
-    : PROP_FOOTPRINT[p.kind] ?? [50, 50];
+    : PROP_FOOTPRINT[p.kind] ?? [50, 50]);
   const c = Math.abs(Math.cos(p.rot)), s = Math.abs(Math.sin(p.rot));
   return {
     x: p.x, y: p.y,
@@ -437,7 +448,7 @@ function withAssetCollisions(map: GameMap): GameMap {
   ];
   const props = map.props.flatMap((prop) => {
     if (prop.solid === false) return [prop];
-    const footprint = PROP_COLLISION_FOOTPRINT[prop.kind];
+    const footprint = (prop.americanRig ? americanTruck(prop.kind)?.footprint : undefined) ?? PROP_COLLISION_FOOTPRINT[prop.kind];
     if (!footprint) return [prop];
     const onRail = prop.kind === 'freight_boxcar' || prop.kind === 'freight_flatcar';
     // The container already supplies collision and interaction for the vending machine.
@@ -1185,7 +1196,7 @@ function buildHarbor(): GameMap {
       { type: 'medbox', x: 1246, y: 1103 }, { type: 'weaponcase', x: 1570, y: 754 }, { type: 'safe', x: 1640, y: 924 },
       { type: 'crate', x: 2090, y: 547 }, { type: 'duffel', x: 2050, y: 1330 }, { type: 'toolbox', x: 1480, y: 1380 },
       { type: 'crate', x: 380, y: 280 }, { type: 'toolbox', x: 1050, y: 240, fixedItem: 'dmr' }, { type: 'duffel', x: 1840, y: 260, fixedItem: 'ak' },
-      { type: 'crate', x: 420, y: 1560 }, { type: 'weaponcase', x: 1480, y: 1530, fixedItem: 'awmlegend' }, { type: 'safe', x: 1880, y: 1550, fixedItem: 'm4legend' },
+      { type: 'crate', x: 420, y: 1560 }, { type: 'weaponcase', x: 1480, y: 1530, fixedItem: 'sniper' }, { type: 'safe', x: 1880, y: 1550, fixedItem: 'ak' },
       { type: 'vending', x: 430, y: 480 }, { type: 'treasure_chest', x: 1480, y: 1460 }, { type: 'coin_pile', x: 400, y: 1450 },
     ],
     spawns: [
@@ -1308,8 +1319,8 @@ function buildFoundry(): GameMap {
       { type: 'medbox', x: 312, y: 515 }, { type: 'crate', x: 379, y: 1197 },
       { type: 'weaponcase', x: 958, y: 1060 }, { type: 'medbox', x: 1250, y: 710 }, { type: 'safe', x: 1560, y: 1040 },
       { type: 'weaponcase', x: 2160, y: 850 }, { type: 'crate', x: 2060, y: 1440 }, { type: 'duffel', x: 1780, y: 1400 },
-      { type: 'crate', x: 780, y: 250, fixedItem: 'ak' }, { type: 'toolbox', x: 1400, y: 220, fixedItem: 'dmr' }, { type: 'medbox', x: 2200, y: 230, fixedItem: 'minigun' },
-      { type: 'crate', x: 560, y: 1580 }, { type: 'weaponcase', x: 1480, y: 1580, fixedItem: 'awmlegend' }, { type: 'safe', x: 2050, y: 1590, fixedItem: 'm4legend' },
+      { type: 'crate', x: 780, y: 250, fixedItem: 'ak' }, { type: 'toolbox', x: 1400, y: 220, fixedItem: 'dmr' }, { type: 'medbox', x: 2200, y: 230, fixedItem: 'lmg' },
+      { type: 'crate', x: 560, y: 1580 }, { type: 'weaponcase', x: 1480, y: 1580, fixedItem: 'sniper' }, { type: 'safe', x: 2050, y: 1590, fixedItem: 'ak' },
       { type: 'vending', x: 2160, y: 1080 }, { type: 'treasure_chest', x: 900, y: 1540 }, { type: 'coin_pile', x: 1870, y: 1570 },
     ],
     spawns: [
@@ -1439,11 +1450,11 @@ function buildHatchery(): GameMap {
     containers: [
       ...rooms.containers,
       { type: 'crate', x: 780, y: 900 }, { type: 'medbox', x: 1120, y: 1060 }, { type: 'duffel', x: 1680, y: 1340 },
-      { type: 'crate', x: 1000, y: 400, fixedItem: 'minigun' },
-      { type: 'crate', x: 1280, y: 1300, fixedItem: 'rpg' },
+      { type: 'crate', x: 1000, y: 400, fixedItem: 'lmg' },
+      { type: 'crate', x: 1280, y: 1300, fixedItem: 'm79' },
       { type: 'treasure_chest', x: 1435, y: 960 },
       { type: 'vending', x: 1260, y: 390 },       { type: 'treasure_chest', x: 900, y: 1460 }, { type: 'coin_pile', x: 1900, y: 1450 },
-      { type: 'weaponcase', x: 1560, y: 330, fixedItem: 'rpg' }, { type: 'medbox', x: 760, y: 1500 },
+      { type: 'weaponcase', x: 1560, y: 330, fixedItem: 'm79' }, { type: 'medbox', x: 760, y: 1500 },
       { type: 'treasure_chest', x: 1040, y: 1520 },
     ],
     spawns: [
@@ -1584,11 +1595,11 @@ function buildOutpost(): GameMap {
     containers: [
       ...rooms.containers,
       { type: 'crate', x: 760, y: 1050 }, { type: 'medbox', x: 1300, y: 1400 }, { type: 'duffel', x: 2200, y: 1000 },
-      { type: 'weaponcase', x: 1360, y: 420, fixedItem: 'awmlegend' },
-      { type: 'safe', x: 2100, y: 1270, fixedItem: 'm4legend' },
-      { type: 'crate', x: 500, y: 1200, fixedItem: 'rpg' },
+      { type: 'weaponcase', x: 1360, y: 420, fixedItem: 'sniper' },
+      { type: 'safe', x: 2100, y: 1270, fixedItem: 'ak' },
+      { type: 'crate', x: 500, y: 1200, fixedItem: 'm79' },
       { type: 'vending', x: 1780, y: 1450 }, { type: 'treasure_chest', x: 1220, y: 1450 }, { type: 'coin_pile', x: 900, y: 1460 },
-      { type: 'weaponcase', x: 1600, y: 280, fixedItem: 'rpg' }, { type: 'medbox', x: 950, y: 1560 },
+      { type: 'weaponcase', x: 1600, y: 280, fixedItem: 'm79' }, { type: 'medbox', x: 950, y: 1560 },
       { type: 'treasure_chest', x: 1100, y: 1600 },
     ],
     spawns: [
@@ -1735,9 +1746,9 @@ function buildAirbase(): GameMap {
     ],
     containers: [
       ...rooms.containers,
-      { type: 'weaponcase', x: 1350, y: 640, fixedItem: 'rpg' },
-      { type: 'safe', x: 460, y: 1660, fixedItem: 'm4legend' },
-      { type: 'safe', x: 2240, y: 1660, fixedItem: 'awmlegend' },
+      { type: 'weaponcase', x: 1350, y: 640, fixedItem: 'm79' },
+      { type: 'safe', x: 460, y: 1660, fixedItem: 'ak' },
+      { type: 'safe', x: 2240, y: 1660, fixedItem: 'sniper' },
       { type: 'crate', x: 900, y: 560 }, { type: 'crate', x: 1800, y: 560 },
       { type: 'medbox', x: 1350, y: 980 },
       { type: 'treasure_chest', x: 200, y: 1300 }, { type: 'treasure_chest', x: 2500, y: 1300 },
@@ -1988,8 +1999,8 @@ function buildMausoleum(): GameMap {
       { type: 'medbox', x: 1190, y: 2205 }, { type: 'medbox', x: 2210, y: 2205 },
       { type: 'medbox', x: 1170, y: 1600 }, { type: 'medbox', x: 2220, y: 1540 },
       { type: 'weaponcase', x: 1700, y: 1560, fixedItem: 'lmg' },
-      { type: 'safe', x: 450, y: 285, fixedItem: 'awmlegend' },
-      { type: 'weaponcase', x: 2946, y: 293, fixedItem: 'm4legend' },
+      { type: 'safe', x: 450, y: 285, fixedItem: 'sniper' },
+      { type: 'weaponcase', x: 2946, y: 293, fixedItem: 'ak' },
     ],
     spawns: [{ ...entry, chick: [entry.x, entry.y] }],
     extractions: [{ id: 'A', name: '西侧塌墙', x: 102, y: 1979, r: 67 },
@@ -2160,7 +2171,7 @@ export function buildMap(): GameMap {
 
   // Sandbags
   for (const s of [[1330, 960, 80, 22], [1900, 960, 22, 80], [1330, 1480, 22, 80], [1880, 1500, 80, 22], [1560, 1420, 110, 22], [1350, 1200, 22, 90], [1930, 1250, 22, 90], [2900, 2120, 80, 22], [260, 2120, 22, 70]]) addRect(s[0], s[1], s[2], s[3], LOW, 'sandbag');
-  // 车辆与油桶已改为 scenery props 的纯视觉资产，不再生成简易 car/pump 碰撞体
+  // 车辆与油桶由 scenery prop 和对应的资产碰撞体组成。
   // Shipping containers & train cars (tall, block sight)
   addRect(2780, 960, 170, 64, WALL, 'cargo', 0);
   addRect(2870, 1080, 64, 170, WALL, 'cargo', 1);
@@ -2168,8 +2179,6 @@ export function buildMap(): GameMap {
   addRect(1960, 1880, 150, 60, WALL, 'cargo', 1);
   addRect(1000, 1780, 64, 150, WALL, 'cargo', 0);
   for (const tc of [[700, 2040, 280, 50], [1060, 2040, 280, 50], [1900, 2120, 300, 50], [2280, 2040, 260, 50]]) addRect(tc[0], tc[1], tc[2], tc[3], WALL, 'train', Math.floor(rnd() * 3));
-  // Hay
-  for (const hs of [[1300, 560, 24], [1420, 660, 22], [1880, 590, 24], [1720, 690, 22]]) addCircle(hs[0], hs[1], hs[2], LOW, 'hay');
   // Explosive barrels
   for (const b of [[2470, 618], [2800, 640], [2640, 470], [1460, 960], [1960, 1540], [2760, 1272], [2470, 1262], [1180, 1960], [830, 1330], [1990, 470]]) addCircle(b[0], b[1], 14, LOW, 'barrel', 20);
   // Water
@@ -2197,7 +2206,6 @@ export function buildMap(): GameMap {
     { type: 'base', x: 1248, y: 868, w: 804, h: 744 },
     { type: 'canopy', x: 2380, y: 490, w: 380, h: 110 },
     { type: 'parking', x: 2290, y: 630, w: 200, h: 100 },
-    { type: 'field', x: 1262, y: 492, w: 680, h: 222 },
     { type: 'platform', x: 2860, y: 2150, w: 260, h: 120 },
     { type: 'helipad', x: 2990 - 75, y: 190 - 75, w: 150, h: 150 },
     { type: 'dock', x: 150, y: 260, w: 180, h: 34 },
@@ -2281,6 +2289,7 @@ export function buildMap(): GameMap {
   while (trees.length < 125 && tries < 6000) {
     tries++;
     const x = R(40, MAP_W - 40), y = R(40, MAP_H - 40);
+    // The open farmyard stays free of randomly placed trees.
     if (x > 1262 && x < 1942 && y > 492 && y < 714) continue;
     if (!isFree(x, y, 30)) continue;
     let ok = true;
@@ -2342,25 +2351,19 @@ export function buildMap(): GameMap {
   addDecor(1100, 0, -4, 3, 7); // tufts
   addDecor(260, 1, -4, 2, 3.5); // flowers
   addDecor(170, 2, -2, 2, 5); // pebbles
-  // crops
-  for (let yy = 510; yy < 705; yy += 26) {
-    for (let xx = 1280; xx < 1930; xx += 19) {
-      let ok = true;
-      for (const s of solids) if (s.t === 1 && s.kind === 'hay' && Math.hypot(xx - s.x, yy - s.y) < s.r + 14) ok = false;
-      if (ok) decor.push({ x: xx + R(-2, 2), y: yy + R(-2, 2), t: 4, s: R(5, 7.5), c: Math.floor(rnd() * 3), rot: R(0, 6.28) });
-    }
-  }
 
   const props: SceneryProp[] = [
     { kind: 'freight_boxcar', x: 720, y: 2140, rot: 0, scale: 1 },
     { kind: 'freight_flatcar', x: 910, y: 2140, rot: 0, scale: 1 },
     { kind: 'freight_boxcar', x: 2550, y: 2140, rot: 0, scale: 1 },
-    // 加油站区：原车辆/油泵点位，换成程序化载具与油桶
-    { kind: 'delivery_truck', x: 2390, y: 678, rot: Math.PI / 2, scale: 1.05 },
-    { kind: 'pickup_truck', x: 2908, y: 530, rot: 0, scale: 1.05 },
+    // 车位中的美式装饰载具，独立于可驾驶车辆。
+    { kind: 'delivery_truck', x: 2390, y: 685, rot: Math.PI / 2, scale: .76, americanRig: true },
+    { kind: 'pickup_truck', x: 2870, y: 530, rot: Math.PI / 2, scale: 1.05, americanRig: true },
     { kind: 'barrels', x: 2560, y: 542, scale: 1.0, rot: 0 },
     { kind: 'barrels', x: 2700, y: 542, scale: 1.0, rot: 0 },
-    { kind: 'flatbed', x: 555, y: 1316, rot: Math.PI / 2, scale: 1.0 },
+    { kind: 'flatbed', x: 1010, y: 1585, rot: Math.PI / 2, scale: .88, americanRig: true },
+    { kind: 'dump_truck', x: 3045, y: 1020, rot: Math.PI / 2, scale: 1, americanRig: true },
+    { kind: 'container_truck', x: 2845, y: 1860, rot: Math.PI * 1.5, scale: .92, americanRig: true },
     // 农场区：湖畔小木船（水塘边，装饰）
     { kind: 'rowboat', x: 540, y: 400, rot: 0, scale: 0.9 },
     { kind: 'fountain', x: 1080, y: 1150, rot: 0, scale: 0.9 },
@@ -2370,11 +2373,10 @@ export function buildMap(): GameMap {
     { kind: 'table_map_cup', x: 1830, y: 290, rot: 0, scale: 0.85 },
     { kind: 'wood_chair', x: 1830, y: 355, rot: 0, scale: 0.75 },
     { kind: 'potted_flower', x: 1070, y: 280, rot: 0, scale: 0.75 },
-    // 农舍外的院子：餐桌、长凳、草捆与浆果丛，补足生活气息
+    // 农舍院子保留家具与浆果丛，草捆随田块放置。
     { kind: 'wood_table', x: 1862, y: 476, rot: 0, scale: 0.92 },
     { kind: 'wood_bench', x: 1782, y: 546, rot: 0, scale: 0.86 },
     { kind: 'berry_bush', x: 1650, y: 500, rot: 0, scale: 0.95 },
-    { kind: 'hay_bale', x: 2050, y: 480, rot: Math.PI / 2, scale: 0.9 },
     { kind: 'crate_stack', x: 1210, y: 640, rot: 0, scale: 0.95 },
     { kind: 'nest_cluster', x: 1120, y: 780, rot: 0, scale: 0.9 },
     // 鸭岛道路设施：公交站与指路牌，沿两条主干道分布
@@ -2400,5 +2402,94 @@ export function buildMap(): GameMap {
   clearDoorCover(map);
   clearCoverFromRoads(map);
   separateContainersFromProps(map);
-  return withAssetCollisions(map);
+  const settled = withAssetCollisions(map);
+  for (const prop of settled.props) {
+    if (!prop.americanRig) continue;
+    const { x, y, hw, hh } = propBox(prop);
+    clearIslandTrees(settled, { x: x - hw, y: y - hh - 60 * prop.scale, w: 2 * hw, h: 2 * hh + 60 * prop.scale });
+  }
+  addIslandFields(settled);
+  return settled;
+}
+
+function clearIslandTrees(map: GameMap, area: Pick<Pad, 'x' | 'y' | 'w' | 'h'>) {
+  // The camera is 45° from above: a canopy's height moves its screen footprint north.
+  const cleared = map.trees.filter(tree => tree.solid &&
+    tree.x + tree.r * 1.25 >= area.x && tree.x - tree.r * 1.25 <= area.x + area.w &&
+    tree.y + tree.r * .4 >= area.y && tree.y - tree.r * 3.2 <= area.y + area.h);
+  map.trees = map.trees.filter(tree => !cleared.includes(tree));
+  map.solids = map.solids.filter(solid =>
+    !(solid.kind === 'tree' && cleared.some(tree => solid.x === tree.x && solid.y === tree.y)));
+}
+
+function addIslandFields(map: GameMap) {
+  const fields: Pad[] = [
+    { type: 'field', x: 1270, y: 500, w: 165, h: 245 }, // 谷仓南
+    { type: 'field', x: 1935, y: 505, w: 165, h: 100 }, // 农舍东，门前道路外
+    { type: 'field', x: 790, y: 565, w: 275, h: 145 }, // 湖畔东南
+    { type: 'field', x: 2240, y: 65, w: 200, h: 115 }, // 加油站北，避开便利店屋顶投影
+    { type: 'field', x: 950, y: 1205, w: 145, h: 235 }, // 村东
+    { type: 'field', x: 2240, y: 1785, w: 290, h: 165 }, // 铁路以北
+  ];
+  const clearance = ROAD_EDGE_WIDTH / 2 + 10;
+  const rnd = mulberry32(20251119);
+  const points = [
+    ...map.spawns.map(({ x, y }) => ({ x, y, r: 70 })),
+    ...map.spawns.map(({ chick: [x, y] }) => ({ x, y, r: 45 })),
+    ...map.extractions.map(({ x, y, r }) => ({ x, y, r: r + 15 })),
+    ...map.enemySpots.map(({ x, y }) => ({ x, y, r: 60 })),
+    ...map.reinforce.map(({ x, y }) => ({ x, y, r: 50 })),
+    ...ISLAND_VEHICLES.map(({ x, y }) => ({ x, y, r: 65 })),
+  ];
+  let nextId = map.solids.reduce((max, solid) => Math.max(max, solid.id), -1) + 1;
+
+  for (const field of fields) {
+    const { x, y, w, h } = field;
+    const right = x + w, bottom = y + h;
+    const touchesRect = (r: { x: number; y: number; w: number; h: number }, gap: number) =>
+      x <= r.x + r.w + gap && right >= r.x - gap && y <= r.y + r.h + gap && bottom >= r.y - gap;
+    const touchesCircle = (cx: number, cy: number, radius: number) =>
+      Math.hypot(cx - Math.max(x, Math.min(cx, right)), cy - Math.max(y, Math.min(cy, bottom))) <= radius;
+    const touchesRoad = map.roads.some(road => {
+      for (let i = 0; i + 3 < road.length; i += 2)
+        if (segmentIntersectsRect(road[i], road[i + 1], road[i + 2], road[i + 3],
+          x - clearance, y - clearance, right + clearance, bottom + clearance)) return true;
+      return false;
+    });
+    if (x < 30 || y < 30 || right > map.w - 30 || bottom > map.h - 30 ||
+      touchesRoad || map.tracks.some(track => y <= track + 68 && bottom >= track - 68) ||
+      points.some(point => touchesCircle(point.x, point.y, point.r)) ||
+      map.floors.some(floor => touchesRect(floor, clearance) ||
+        (floor.roofed && touchesRect({ x: floor.x - 30, y: floor.y - 195, w: floor.w + 60, h: floor.h + 221 }, 0))) ||
+      map.pads.some(pad => touchesRect(pad, 12)) ||
+      map.props.some(prop => {
+        const box = propBox(prop);
+        return touchesRect({ x: box.x - box.hw, y: box.y - box.hh, w: box.hw * 2, h: box.hh * 2 }, 12);
+      }) ||
+      map.solids.some(solid => {
+        if (solid.kind === 'tree' || solid.kind === 'rock') return false;
+        if (solid.t === 0) return touchesRect(solid, solid.kind === 'fence' ? clearance : 14);
+        return touchesCircle(solid.x, solid.y, solid.r + (solid.kind === 'water' ? 30 : 14));
+      })) continue;
+
+    map.pads.push(field);
+    clearIslandTrees(map, field);
+    map.solids = map.solids.filter(solid =>
+      !(solid.kind === 'rock' && touchesCircle(solid.x, solid.y, solid.r + 8)));
+    map.decor = map.decor.filter(decor => !touchesCircle(decor.x, decor.y, decor.s * 1.6));
+
+    const bale: SceneryProp = { kind: 'hay_bale', x: x + 30, y: y + 29, rot: 0, scale: .56 };
+    map.props.push(bale);
+    const [hw, hh] = PROP_COLLISION_FOOTPRINT.hay_bale!.map(size => size * bale.scale);
+    map.solids.push({ id: nextId++, t: 0, x: bale.x - hw, y: bale.y - hh, w: hw * 2, h: hh * 2,
+      r: 0, f: F_MOVE | F_BULLET, kind: 'asset', v: 0, stamp: 0, dead: false, hp: 0 });
+    const baleBounds = propBox(bale);
+    for (const row of fieldRows(field)) {
+      for (let px = x + FIELD_INSET + 4; px <= right - FIELD_INSET - 4; px += 19) {
+        if (Math.abs(px - bale.x) < baleBounds.hw + 10 && Math.abs(row - bale.y) < baleBounds.hh + 10) continue;
+        map.decor.push({ x: px + rnd() * 3 - 1.5, y: row, t: 4, s: 5 + rnd() * 2.5,
+          c: Math.floor(rnd() * 4), rot: rnd() * TAU_STATIC });
+      }
+    }
+  }
 }

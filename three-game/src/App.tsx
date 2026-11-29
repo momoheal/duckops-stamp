@@ -16,6 +16,11 @@ import {
 } from './game/warehouse';
 import type { WarehouseAction } from './components/Armory';
 import loadingArt from './assets/loading-airfield.webp';
+import deployArt from './assets/deploy-drop.webp';
+import deployPortraitArt from './assets/deploy-drop-portrait.webp';
+
+const DEPLOY_DURATION_MS = 1900;
+const DEPLOY_PORTRAIT_MEDIA = '(orientation: portrait)';
 
 function affordableLoadout(id: string, stash: number) {
   const kit = findLoadout(id);
@@ -31,12 +36,16 @@ export default function App() {
   const [loadingArtReady, setLoadingArtReady] = useState(false);
   const [mountWorld, setMountWorld] = useState(false);
   const [worldReady, setWorldReady] = useState(false);
+  const [deployArtReady, setDeployArtReady] = useState(false);
+  const [deployPortraitFailed, setDeployPortraitFailed] = useState(false);
   const screenRef = useRef<Screen>('menu');
   const [kit, setKit] = useState(() => save.kit === WAREHOUSE_KIT ? save.kit : affordableLoadout(save.kit, save.stash).id);
   const [mapId, setMapId] = useState<RaidMapId>('island');
   const [over, setOver] = useState<GameOverData | null>(null);
   const [pauseStats, setPauseStats] = useState({ time: 0, value: 0, kills: 0, items: 0 });
   const gameRef = useRef<GameHandle>(null);
+  const pendingRaid = useRef<(() => void) | null>(null);
+  const deployFrameReady = useRef<(() => void) | null>(null);
   const overAt = useRef(0);
   const sessionMode = useRef<'raid' | 'training' | 'range'>('raid');
 
@@ -53,6 +62,45 @@ export default function App() {
     screenRef.current = next;
     setScreen(next);
   }, []);
+
+  useEffect(() => {
+    if (!worldReady) return;
+    const image = new Image();
+    image.src = window.matchMedia(DEPLOY_PORTRAIT_MEDIA).matches ? deployPortraitArt : deployArt;
+    void image.decode().catch(() => {});
+  }, [worldReady]);
+
+  useEffect(() => {
+    if (screen !== 'deploying' || !deployArtReady) return;
+    let mapPainted = false;
+    let delayElapsed = false;
+    const reveal = () => {
+      if (!mapPainted || !delayElapsed) return;
+      music.setPaused(false);
+      transition('playing');
+    };
+    deployFrameReady.current = () => {
+      mapPainted = true;
+      reveal();
+    };
+    const timer = window.setTimeout(() => {
+      delayElapsed = true;
+      reveal();
+    }, DEPLOY_DURATION_MS);
+    let frame = requestAnimationFrame(() => {
+      // Paint the decoded splash before the synchronous raid setup.
+      frame = requestAnimationFrame(() => {
+        const start = pendingRaid.current;
+        pendingRaid.current = null;
+        start?.();
+      });
+    });
+    return () => {
+      deployFrameReady.current = null;
+      cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+    };
+  }, [deployArtReady, music, screen, transition]);
 
   const commit = useCallback((s: SaveData) => {
     saveRef.current = s;
@@ -182,9 +230,12 @@ export default function App() {
 
   const deploy = useCallback((kitId: string, training = false) => {
     const game = gameRef.current;
-    if (!game || screenRef.current === 'playing') return;
+    if (!game || screenRef.current === 'playing' || screenRef.current === 'deploying') return;
     const s = saveRef.current;
     if (!training && (mapId === 'vehicleRange' || (!s.debugMode && getRaidMap(mapId).requiredExtracts > s.extracts))) return;
+    transition('deploying');
+    setDeployArtReady(false);
+    setDeployPortraitFailed(false);
     sfx.unlock();
     music.unlock();
     try {
@@ -203,21 +254,22 @@ export default function App() {
       k = LOADOUTS[0];
     }
     const equipped = raidGearItems(gear);
-    sessionMode.current = training ? 'training' : 'raid';
-    if (!training) {
-      const items = equipped.reduce((stock, item) => changeStock(stock, item, -1), s.warehouse.items);
-      const supplies = moveSupplies(normalizeSupplies(s.warehouse.supplies), gear.consumables ?? emptyConsumables(), -1);
-      commit({ ...s, stash: s.stash - k.cost, kit: k.id, raids: s.raids + 1, firstRun: false, warehouse: { ...s.warehouse, items, supplies } });
-      setKit(k.id);
-    }
-    setOver(null);
-    game.startRaid(k.id, training, mapId, s.characterId, gear, s.upgrades);
-    transition('playing');
+    pendingRaid.current = () => {
+      sessionMode.current = training ? 'training' : 'raid';
+      if (!training) {
+        const items = equipped.reduce((stock, item) => changeStock(stock, item, -1), s.warehouse.items);
+        const supplies = moveSupplies(normalizeSupplies(s.warehouse.supplies), gear.consumables ?? emptyConsumables(), -1);
+        commit({ ...s, stash: s.stash - k.cost, kit: k.id, raids: s.raids + 1, firstRun: false, warehouse: { ...s.warehouse, items, supplies } });
+        setKit(k.id);
+      }
+      setOver(null);
+      game.startRaid(k.id, training, mapId, s.characterId, gear, s.upgrades);
+    };
   }, [commit, mapId, sfx, music, transition]);
 
   const startRange = useCallback(() => {
     const game = gameRef.current;
-    if (!game || (screenRef.current === 'playing' && sessionMode.current !== 'range')) return;
+    if (!game || screenRef.current === 'deploying' || (screenRef.current === 'playing' && sessionMode.current !== 'range')) return;
     const current = saveRef.current;
     sfx.unlock();
     music.unlock();
@@ -320,7 +372,8 @@ export default function App() {
 
   return (
     <div className="fixed inset-0 overflow-hidden bg-[#0d0f12] text-white">
-      {mountWorld && <GameView ref={gameRef} screen={screen} sfx={sfx} music={music} onGameOver={onGameOver} onPause={pause} onMute={toggleMute} onReady={() => setWorldReady(true)} />}
+      {mountWorld && <GameView ref={gameRef} screen={screen} sfx={sfx} music={music} onGameOver={onGameOver} onPause={pause} onMute={toggleMute}
+        onReady={() => setWorldReady(true)} onDeployFrame={() => deployFrameReady.current?.()} />}
       {!worldReady && (
         <div className="game-loading" role="status">
           <div className="game-loading-art">
@@ -328,6 +381,31 @@ export default function App() {
             <span className="game-loading-wordmark" lang="en">DUCKOPS</span>
           </div>
           <div className="game-loading-label">正在载入行动</div>
+        </div>
+      )}
+      {screen === 'deploying' && (
+        <div className="deploy-loading" role="status" data-art-ready={deployArtReady}>
+          <picture key={deployPortraitFailed ? 'fallback' : 'responsive'}>
+            {!deployPortraitFailed && <source media={DEPLOY_PORTRAIT_MEDIA} srcSet={deployPortraitArt} />}
+            <img className="deploy-loading-image" src={deployArt} alt="" data-landscape-fallback={deployPortraitFailed}
+              onLoad={() => setDeployArtReady(true)}
+              onError={({ currentTarget: { currentSrc } }) => {
+                const portraitSrc = new URL(deployPortraitArt, document.baseURI).href;
+                if (!deployPortraitFailed && (currentSrc === portraitSrc ||
+                  (!currentSrc && window.matchMedia(DEPLOY_PORTRAIT_MEDIA).matches))) {
+                  setDeployPortraitFailed(true);
+                } else {
+                  setDeployArtReady(true);
+                }
+              }} />
+          </picture>
+          <span className="game-loading-wordmark deploy-loading-wordmark" lang="en">DUCKOPS</span>
+          <div className="deploy-loading-status">
+            <span>正在空降战区</span>
+            <div className="deploy-loading-track" aria-hidden="true">
+              <span style={{ animationDuration: `${DEPLOY_DURATION_MS}ms` }} />
+            </div>
+          </div>
         </div>
       )}
       {worldReady && screen === 'menu' && (

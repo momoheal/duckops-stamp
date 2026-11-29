@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Game } from './game';
-import { ROAD_EDGE_WIDTH, ROYAL_PLAZA_BORDER_WIDTH } from './map';
+import { FIELD_INSET, ROAD_EDGE_WIDTH, ROYAL_PLAZA_BORDER_WIDTH, fieldRows } from './map';
 
 const biome = {
   island: ['#75885a', '#bbab80'], harbor: ['#71827e', '#a7a99b'],
@@ -116,7 +116,16 @@ export function createTerrain(game: Game) {
       }
       continue;
     }
-    c.fillStyle = p.type === 'field' ? '#93764d' : p.type === 'dock' ? '#a18a67' : '#9f9c8b';
+    if (p.type === 'field') {
+      c.fillStyle = '#8c714d'; c.fillRect(p.x, p.y, p.w, p.h);
+      c.fillStyle = '#a07b51'; c.fillRect(p.x + 4, p.y + 4, p.w - 8, p.h - 8);
+      for (const y of fieldRows(p)) {
+        c.fillStyle = '#886342'; c.fillRect(p.x + FIELD_INSET - 3, y - 7, p.w - 2 * FIELD_INSET + 6, 15);
+        c.fillStyle = '#b2895a'; c.fillRect(p.x + FIELD_INSET, y + 7, p.w - 2 * FIELD_INSET, 2);
+      }
+      continue;
+    }
+    c.fillStyle = p.type === 'dock' ? '#a18a67' : '#9f9c8b';
     c.fillRect(p.x,p.y,p.w,p.h);
   }
   // Airbase: charred lava ground SW, packed snow SE, then the runway on top.

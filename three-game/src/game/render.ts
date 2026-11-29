@@ -6,6 +6,8 @@ import { FEATHER_COLORS, P_CASING, P_DEBRIS, P_DUST, P_FEATHER, P_FIRE, P_MUZZLE
 import { drawScenery } from './scenery';
 import { weaponIconDataUrl } from './gear-icons';
 import { VEHICLES, type TankCondition, type TankPart, type Vehicle } from './vehicles';
+import { PROJECTILES, PROJECTILE_CORE, PROJECTILE_EDGE, PROJECTILE_INNER, projectileFrame, type ProjectileVisual } from './projectiles';
+import { translate } from '../i18n';
 
 const armorIconAtlasUrl = new URL('../assets/armor-icons.webp', import.meta.url).href;
 
@@ -1863,6 +1865,35 @@ export class Renderer {
     }
   }
 
+  private drawProjectile(b: ProjectileVisual, zoom: number) {
+    const ctx = this.ctx;
+    const { angle, length, width, trail } = projectileFrame(b, zoom);
+    const outline = PROJECTILES[b.shape].outline;
+    ctx.save();
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.translate(b.x, b.y - (b.z ?? 0));
+    ctx.rotate(angle);
+    if (trail > 1) {
+      ctx.globalAlpha = .55;
+      ctx.strokeStyle = PROJECTILE_EDGE;
+      ctx.lineWidth = width * .28;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-length * .45 - trail, 0);
+      ctx.lineTo(-length * .25, 0);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    for (const [scale, color] of [[1, PROJECTILE_EDGE], [PROJECTILE_INNER, PROJECTILE_CORE]] as const) {
+      ctx.beginPath();
+      for (const [x, y] of outline) ctx.lineTo(x * length * scale, y * width * scale);
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   private drawAdditive(g: Game) {
     const ctx = this.ctx;
     ctx.globalCompositeOperation = 'lighter';
@@ -1888,26 +1919,12 @@ export class Renderer {
       ctx.drawImage(this.glow(b.color), b.x - 90, b.y - 90, 180, 180);
     }
     ctx.globalAlpha = 1;
-    // bullets
-    ctx.lineCap = 'round';
-    for (let pass = 0; pass < 2; pass++) {
-      for (const from of [0, 1]) {
-        ctx.strokeStyle = from === 0 ? (pass === 0 ? 'rgba(255,220,140,0.25)' : '#fff6cf') : (pass === 0 ? 'rgba(255,110,60,0.3)' : '#ffb08a');
-        for (const b of g.bullets) {
-          if (b.from !== from) continue;
-          if (!this.inView(b.x, b.y, 60)) continue;
-          if (b.chill) ctx.strokeStyle = pass === 0 ? 'rgba(120,210,255,0.35)' : '#bff0ff';
-          else if (b.explosive) ctx.strokeStyle = pass === 0 ? 'rgba(255,120,50,0.35)' : '#ffd08a';
-          else ctx.strokeStyle = from === 0 ? (pass === 0 ? 'rgba(255,220,140,0.25)' : '#fff6cf') : (pass === 0 ? 'rgba(255,110,60,0.3)' : '#ffb08a');
-          const sp = Math.hypot(b.vx, b.vy) || 1;
-          const tail = Math.min(Math.hypot(b.x - b.ox, b.y - b.oy), sp * (from === 0 ? 0.034 : 0.032));
-          ctx.lineWidth = pass === 0 ? b.w * 3 : b.w;
-          ctx.beginPath();
-          ctx.moveTo(b.x - (b.vx / sp) * tail, b.y - (b.vy / sp) * tail);
-          ctx.lineTo(b.x, b.y);
-          ctx.stroke();
-        }
-      }
+    for (const b of g.bullets) {
+      if (this.inView(b.x, b.y - (b.z ?? 0), 80)) this.drawProjectile(b, g.cam.zoom);
+    }
+    for (const bomb of g.rangeBombs) {
+      if (this.inView(bomb.x, bomb.y - bomb.z, 80))
+        this.drawProjectile({ ...bomb, w: 4, shape: 'bomb' }, g.cam.zoom);
     }
     for (const q of g.particles) {
       if (q.type !== P_SPARK && q.type !== P_FIRE && q.type !== P_MUZZLE && q.type !== P_STAR) continue;
@@ -2129,13 +2146,14 @@ export class Renderer {
     ctx.stroke();
   }
 
-  private txt(s: string, x: number, y: number, size: number, color: string, align: CanvasTextAlign = 'left', weight = 700, font = FONT_CN) {
+  private txt(s: string, x: number, y: number, size: number, color: string, align: CanvasTextAlign = 'left', weight = 700, font = FONT_CN, maxWidth?: number) {
     const ctx = this.ctx;
     ctx.font = `${weight} ${size}px ${font}`;
     ctx.textAlign = align;
     ctx.textBaseline = 'middle';
     ctx.fillStyle = color;
-    ctx.fillText(s, x, y);
+    if (maxWidth === undefined) ctx.fillText(s, x, y);
+    else ctx.fillText(s, x, y, maxWidth);
   }
 
   private drawHUD(g: Game, inp: Input, mode: string) {
@@ -2883,7 +2901,13 @@ export class Renderer {
       }
       if (b.id === 'heal') this.drawIcon(p.bandages ? 'bandages' : 'medkits', b.x, b.y, b.r * 1.6);
       else if (b.id === 'grenade' && label !== '投弹') this.drawIcon(p.selectedThrowable, b.x, b.y, b.r * 1.6);
-      else this.txt(label, b.x, b.y + 1, (b.id === 'swap' ? 10 : 12) * u, '#f2efe6', 'center', 800);
+      else {
+        const words = b.id === 'bagSwap' ? translate(label).split(' ') : [label];
+        const size = (words.length > 1 ? 9.5 : b.id === 'swap' ? 10 : 12) * u;
+        for (const [line, word] of words.entries())
+          this.txt(word, b.x, b.y + 1 + (line - (words.length - 1) / 2) * size, size,
+            '#f2efe6', 'center', 800, FONT_CN, b.r * 1.8);
+      }
       if (badge) {
         ctx.fillStyle = '#ffd23f';
         ctx.beginPath(); ctx.arc(b.x + b.r * 0.72, b.y - b.r * 0.72, 8 * u, 0, TAU); ctx.fill();

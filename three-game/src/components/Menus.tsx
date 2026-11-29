@@ -139,7 +139,7 @@ function Help() {
       </div>
       <div>
         <div className="mb-1 text-xs font-bold tracking-widest text-[#ffd23f]">触屏操作</div>
-        <p className="leading-relaxed">左半屏拖动移动；右半屏拖动瞄准并<b className="text-white">自动开火</b>（带吸附、预判和子弹微调）；右下按钮翻滚 / 换弹 / 投掷 / 切雷 / 背包 / 治疗 / 切枪；靠近容器点击「搜索」。点「包枪」轮换背包武器。</p>
+        <p className="leading-relaxed">左半屏拖动移动；右半屏拖动瞄准并<b className="text-white">自动开火</b>（带吸附、预判和子弹微调）；右下按钮翻滚 / 换弹 / 投掷 / 切雷 / 背包 / 治疗；靠近容器点击「搜索」。点另一把武器的名称切换已装备武器。点「切枪」轮换背包武器。</p>
       </div>
       <div>
         <div className="mb-1 text-xs font-bold tracking-widest text-[#ffd23f]">规则</div>

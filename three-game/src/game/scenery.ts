@@ -5,6 +5,7 @@
  * 纯 Canvas 2D 基础 API，兼容网页版与微信小游戏，无需外部图片资源。
  */
 import type { SceneryProp } from './map';
+import { americanTruck } from './truck-scenery';
 
 const TAU = Math.PI * 2;
 
@@ -57,8 +58,16 @@ function ln(ctx: CanvasRenderingContext2D, pts: number[][], fill: string | Canva
   ctx.strokeStyle = fill; ctx.lineWidth = width; ctx.lineCap = 'round'; ctx.stroke();
 }
 
-/** 把逻辑坐标 0..128 的资产画到以 (0,0) 为中心、边长 128 的局部空间。 */
-function drawAsset(ctx: CanvasRenderingContext2D, kind: SceneryProp['kind']) {
+/** 将旧资产的 128×128 图标或新模型的俯视投影画在道具中心。 */
+function drawAsset(ctx: CanvasRenderingContext2D, kind: SceneryProp['kind'], truck: ReturnType<typeof americanTruck>) {
+  if (truck) {
+    for (const [x, y, , w, , d, color, shape] of truck.parts) {
+      const radius = shape === 'truckTire' ? 1.9 : shape === 'drum' ? w / 2 : 1.2;
+      if (w >= 6 && d >= 6) rr(ctx, x - w / 2, y - d / 2, w, d, radius, color, 'rgba(44,39,28,.35)', .85);
+      else rc(ctx, x - w / 2, y - d / 2, w, d, color);
+    }
+    return;
+  }
   ctx.translate(-64, -64);
   switch (kind) {
     case 'delivery_truck': {
@@ -543,20 +552,15 @@ function drawAsset(ctx: CanvasRenderingContext2D, kind: SceneryProp['kind']) {
       break;
     }
     case 'hay_bale': {
-      // Round-cornered straw bale with binder straps and cut-straw texture.
-      rr(ctx, 16, 30, 96, 70, 16, '#7d6430', '#4e3f1f', 2);
-      rr(ctx, 20, 34, 88, 62, 14, '#b8923f', '#8a6c31', 1.5);
-      rr(ctx, 24, 38, 80, 54, 12, '#d0aa4e');
+      // Rectangular straw bale with two binder twines, matching the 3D stamp.
+      rr(ctx, 28, 46, 72, 36, 5, '#a3813e', '#695430', 1.5);
+      rr(ctx, 30, 48, 68, 31, 4, '#d0aa57');
       ctx.strokeStyle = 'rgba(150,116,44,0.5)'; ctx.lineWidth = 1.2; ctx.lineCap = 'round';
       for (let i = 0; i < 16; i++) {
-        const y = 42 + (i % 8) * 6.4, x = 28 + (i % 4) * 18;
+        const y = 50 + (i % 8) * 3.6, x = 34 + (i % 4) * 15;
         ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 12, y + (i % 3) - 1); ctx.stroke();
       }
-      for (const x of [44, 76]) {
-        rr(ctx, x, 31, 8, 68, 2, '#6d5a2f', '#4a3d20', 1);
-        rr(ctx, x + 2, 33, 3, 64, 1.5, 'rgba(240,220,170,0.22)');
-      }
-      el(ctx, 64, 66, 24, 12, 'rgba(90,70,30,0.14)');
+      for (const x of [48, 80]) rr(ctx, x - 1.2, 46, 2.4, 36, 1, '#74603a');
       break;
     }
     case 'ice_block': {
@@ -675,6 +679,14 @@ export function drawScenery(ctx: CanvasRenderingContext2D, p: SceneryProp) {
   ctx.translate(p.x, p.y);
   ctx.rotate(p.rot);
   ctx.scale(p.scale, p.scale);
+  const truck = p.americanRig ? americanTruck(p.kind) : undefined;
+  if (truck) {
+    rr(ctx, 4 - truck.footprint[0], 5 - truck.footprint[1], truck.footprint[0] * 2, truck.footprint[1] * 2,
+      9, 'rgba(15,22,10,.25)');
+    drawAsset(ctx, p.kind, truck);
+    ctx.restore();
+    return;
+  }
 
   // 底座投影：水面小船投影略窄，车辆偏长，统一用椭圆近似
   const ship = p.kind === 'rowboat' || p.kind === 'fishing_boat' || p.kind === 'speedboat';
@@ -694,6 +706,6 @@ export function drawScenery(ctx: CanvasRenderingContext2D, p: SceneryProp) {
   ctx.fill();
   if (!ship && !jet && !compact && !bed && !gate && !flat) { ctx.beginPath(); ctx.ellipse(4, 7, 44, 30, 0, 0, TAU); ctx.fill(); }
 
-  drawAsset(ctx, p.kind);
+  drawAsset(ctx, p.kind, truck);
   ctx.restore();
 }
