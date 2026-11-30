@@ -1,6 +1,7 @@
 node_modules/
 dist/
 dist-en/
+dist-taptap-h5/
 minigame-opt/dist/
 minigame-opt/fortify-output/
 .env
@@ -19,6 +20,8 @@ three-game/android/**/build/
 three-game/android/.gradle/
 three-game/android/local.properties
 three-game/android/app/src/main/assets/public/index.html
+/three-game/exports/game/
+/three-game/exports/*.zip
 
 # 宣发素材：只保留最终成片，排除中间产物
 宣发素材/page@*.webm

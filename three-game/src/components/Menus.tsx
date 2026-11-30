@@ -148,6 +148,8 @@ function Help() {
           <li>进入<b className="text-emerald-300">绿色撤离点</b>停留 6 秒即可撤离。带出的枪械、护甲入库，其余物资折现。</li>
           <li>阵亡或 6 分钟超时：背包物资与出击装备<b className="text-red-300">全部丢失</b>。</li>
           <li>鹅老大镇守军事基地，击败它可获得顶级物资。</li>
+          <li>驾驶民用车、装甲车或坦克撞击敌人分别造成 20、30、40 点生命伤害，同一目标有短暂冷却。</li>
+          <li>民用车可用随身手枪射击。鼠标左键或右摇杆开火，按 R 或点「换弹」装填。其他载具仅使用自身武器。</li>
         </ul>
         <div className="mt-2"><RarityChips /></div>
       </div>
@@ -347,7 +349,7 @@ export function StartScreen({ save, kit: sel, mapId, onMap, onWarehouse, onUseWa
             </div>
             <footer className="lobby-step-actions">
               <button type="button" className="lobby-button" onClick={() => goToStep(step === 'map' ? 'equipment' : step === 'equipment' ? 'character' : 'home')}>返回</button>
-              <button type="button" className="lobby-button lobby-primary" onClick={
+              <button type="button" className="lobby-button lobby-primary" data-deploy={step === 'map' || (step === 'character' && training) || undefined} onClick={
                 step === 'map' ? onDeploy
                   : step === 'equipment' ? () => goToStep('map')
                     : training ? onTraining : () => goToStep('equipment')

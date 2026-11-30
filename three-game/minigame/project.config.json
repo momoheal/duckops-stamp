@@ -1,0 +1,22 @@
+{
+  "appid": "wxfa61141e3915d930",
+  "projectname": "鸭鸭鸭行动3D",
+  "description": "鸭鸭鸭行动 Three.js 3D 版：搜刮物资、战斗、在倒计时结束前撤离。",
+  "setting": {
+    "urlCheck": false,
+    "es6": false,
+    "postcss": false,
+    "minified": false,
+    "newFeature": true,
+    "bigPackageSizeSupport": false
+  },
+  "compileType": "game",
+  "libVersion": "3.5.5",
+  "srcMiniprogramRoot": "./",
+  "miniprogramRoot": "./",
+  "packOptions": {
+    "ignore": [
+      { "type": "file", "value": "README.md" }
+    ]
+  }
+}

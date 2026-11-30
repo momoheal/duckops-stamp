@@ -224,11 +224,7 @@ canvas {
   height: 100%;
   background: #efbc50;
   transform-origin: left;
-  animation: deploy-progress linear both paused;
-}
-
-.deploy-loading[data-art-ready="true"] .deploy-loading-track span {
-  animation-play-state: running;
+  animation: deploy-progress linear both;
 }
 
 @keyframes deploy-progress {

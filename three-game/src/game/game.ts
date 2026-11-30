@@ -5,7 +5,7 @@ import {
   type BossSkillKind, type CharacterDef, type CharacterId, type CharacterUpgrades, type EnemyDef, type EnemyType, type ItemDef, type Loadout, type ThrowableId, type WeaponDef,
 } from './data';
 import { buildTrainingMap, getRaidMap, F_BULLET, F_MOVE, F_SIGHT, F_VEHICLE_BANK, type GameMap, type RaidMapId, type Solid } from './map';
-import { isMainBattleTank, tankPartAt, VEHICLES, type RangeDrone, type Vehicle, type VehicleFragment, type VehicleSpot } from './vehicles';
+import { isCivilianVehicle, isMainBattleTank, tankPartAt, vehicleRamDamage, VEHICLES, type RangeDrone, type Vehicle, type VehicleFragment, type VehicleSpot } from './vehicles';
 import { Grid, Nav, segCircle, type Hit } from './physics';
 import type { Sfx } from './audio';
 import type { Input } from './input';
@@ -19,6 +19,8 @@ export const TAU = Math.PI * 2;
 export const P_SPARK = 0, P_FEATHER = 1, P_SMOKE = 2, P_FIRE = 3, P_DEBRIS = 4, P_CASING = 5, P_RING = 6, P_DUST = 7, P_STAR = 8, P_MUZZLE = 9;
 /** Airbase bosses stage these through the shared telegraph → resolve pipeline. */
 const AIRBASE_SKILLS = new Set<BossSkillKind>(['strafe', 'napalm', 'scan', 'icewall', 'mines']);
+const RAM_HIT_COOLDOWN = .65;
+const RAM_MIN_SPEED = 30;
 
 export interface WeaponInst { def: WeaponDef; ammo: number; reloadT: number; cd: number; mods?: readonly TuneType[] }
 export interface LootItem { def: ItemDef; revealed: boolean; taken: boolean; at: number; storedWeapon?: WeaponInst }
@@ -161,6 +163,7 @@ export class Game {
   bossBursts: BossBurst[] = [];
   vehicles: Vehicle[] = [];
   activeVehicle: Vehicle | null = null;
+  private readonly ramReadyAt = new WeakMap<Enemy, number>();
   nearVehicle: Vehicle | null = null;
   rangeHits = 0;
   private rangeDefenseCd = 0;
@@ -853,6 +856,32 @@ export class Game {
     p.y = v.y;
   }
 
+  get drivingSidearm(): WeaponInst | undefined {
+    if (!this.activeVehicle || !isCivilianVehicle(this.activeVehicle.kind)) return;
+    const { weapons, cur } = this.player;
+    const equipped = weapons[cur];
+    if (equipped && weaponCategory(equipped.def.id) === '手枪') return equipped;
+    return weapons.find((weapon): weapon is WeaponInst => !!weapon && weaponCategory(weapon.def.id) === '手枪');
+  }
+
+  private ramEnemies(v: Vehicle, oldX: number, oldY: number, dt: number, mask: number) {
+    const damage = vehicleRamDamage(v.kind);
+    if (damage === 0) return;
+    const dx = v.x - oldX, dy = v.y - oldY;
+    const distance = Math.hypot(dx, dy);
+    if (distance === 0 || distance < RAM_MIN_SPEED * dt) return;
+    const radius = VEHICLES[v.kind].radius;
+    for (const e of this.enemies) {
+      if (e.dead || (this.ramReadyAt.get(e) ?? 0) > this.t) continue;
+      const t = segCircle(oldX, oldY, dx, dy, e.x, e.y, radius + e.r);
+      if (t < 0) continue;
+      const x = oldX + dx * t, y = oldY + dy * t;
+      if (this.grid.raycast(x, y, e.x, e.y, mask | F_BULLET, this.hit)) continue;
+      this.ramReadyAt.set(e, this.t + RAM_HIT_COOLDOWN);
+      this.damageEnemy(e, damage, dx / distance, dy / distance, false, e.x, e.y, false, 0, 'ram');
+    }
+  }
+
   vehicleLocked(v: Vehicle) {
     return v.unlockBoss !== undefined && this.enemies.some(e => e.type === v.unlockBoss && !e.dead);
   }
@@ -1092,7 +1121,9 @@ export class Game {
       const y = clamp(v.y + Math.sin(v.heading) * speed * v.throttle * dt, def.radius, this.map.h - def.radius);
       const mask = v.kind === 'aav' ? F_VEHICLE_BANK : F_MOVE;
       if (v.flying && v.altitude > 24 || this.vehicleSpace(x, y, def.radius, v, mask)) {
+        const oldX = v.x, oldY = v.y;
         v.x = x; v.y = y;
+        this.ramEnemies(v, oldX, oldY, dt, mask);
       } else if (!landing) {
         v.throttle = 0;
       }
@@ -1110,6 +1141,15 @@ export class Game {
     v.aim = turnToward(v.aim, def.movement === 'air' ? v.heading : p.aim, dt * 6);
     const fire = input.firing();
     const bomb = input.consume('grenade');
+    if (isCivilianVehicle(v.kind)) {
+      const sidearm = this.drivingSidearm;
+      if (!sidearm) return;
+      this.updateWeaponTimer(sidearm, dt);
+      p.bloom = Math.max(0, p.bloom - dt * .35);
+      if (input.consume('reload') || sidearm.ammo === 0) this.startReload(sidearm);
+      if (fire && sidearm.cd <= 0 && sidearm.reloadT <= 0 && sidearm.ammo > 0) this.playerFire(sidearm, v);
+      return;
+    }
     if (v.altitude > 28 && (v.kind === 'fighter' && bomb || v.kind === 'transport' && (fire || bomb)) && v.bombCd === 0) {
       v.bombCd = v.kind === 'transport' ? .55 : 1.15;
       this.rangeBombs.push({ x: v.x, y: v.y, z: v.altitude + 15,
@@ -1275,11 +1315,7 @@ export class Game {
       else this.equipFromBag(index, p.cur);
     }
     const w = p.weapons[p.cur] ?? p.weapons[1]!;
-    w.cd -= dt;
-    if (w.reloadT > 0) {
-      w.reloadT -= dt;
-      if (w.reloadT <= 0) { w.ammo = w.def.mag; this.sfx.play('reloadEnd'); }
-    }
+    this.updateWeaponTimer(w, dt);
     if (inp.consume('reload')) this.startReload(w);
 
     if (inp.consume('roll')) this.bufRoll = 0.18;
@@ -1479,6 +1515,14 @@ export class Game {
     this.text(p.x, p.y - 30, w.def.name, '#e8e4d8', 13);
   }
 
+  private updateWeaponTimer(w: WeaponInst, dt: number) {
+    w.cd -= dt;
+    if (w.reloadT > 0) {
+      w.reloadT -= dt;
+      if (w.reloadT <= 0) { w.ammo = w.def.mag; this.sfx.play('reloadEnd'); }
+    }
+  }
+
   private startReload(w: WeaponInst) {
     if (w.reloadT > 0 || w.ammo >= w.def.mag) return;
     const trait = this.player.character.trait;
@@ -1577,7 +1621,7 @@ export class Game {
     this.text(e.x, e.y - 30, '鸡蛋！', '#ffe9a8', 14);
   }
 
-  private playerFire(w: WeaponInst) {
+  private playerFire(w: WeaponInst, vehicle?: Vehicle) {
     const p = this.player, d = w.def;
     // Overload bolt: a jam skips the shot but still burns the trigger cooldown.
     if (d.jamChance && Math.random() < d.jamChance) {
@@ -1593,11 +1637,13 @@ export class Game {
     const shape = weaponProjectile(d.id);
     const critRate = passive === 'sniper' ? SNIPER_CRIT_RATE : .10;
     const critMul = passive === 'sniper' ? SNIPER_CRIT_MULT : 1.8;
-    const moving = Math.hypot(p.vx, p.vy) > 60;
+    const moving = vehicle ? VEHICLES[vehicle.kind].speed * vehicle.throttle > 60 : Math.hypot(p.vx, p.vy) > 60;
     const spread = d.spread * (moving ? 1.3 : 1) + p.bloom;
     if (d.pellets === 1) p.bloom = Math.min(p.bloom + d.spread * 0.22, d.spread * 1.6);
     const ca = Math.cos(p.aim), sa = Math.sin(p.aim);
-    const F = p.r * 0.6 + d.len + 4, S = p.r * 0.3 + 2.5;
+    const F = vehicle ? VEHICLES[vehicle.kind].radius * .72 : p.r * 0.6 + d.len + 4;
+    const S = p.r * 0.3 + 2.5;
+    const z = vehicle ? VEHICLES[vehicle.kind].height + 8 : undefined;
     const muzzleDx = ca * F - sa * S, muzzleDy = sa * F + ca * S;
     const muzzleT = this.grid.raycast(p.x, p.y, p.x + muzzleDx, p.y + muzzleDy, F_BULLET, this.hit)
       ? this.hit.t : 1;
@@ -1610,7 +1656,7 @@ export class Game {
       this.bullets.push({
         x: p.x, y: p.y, ox: p.x, oy: p.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
         dmg: d.dmg * bonus.damage * (crit ? critMul : 1), life: d.range / sp, from: 0, pierce: d.pierce,
-        src: null, w: EXPLOSIVE_WEAPONS.has(d.id) ? 5 : d.pellets > 1 ? 1.7 : passive === 'sniper' ? 3.4 : 2.3, crit, shape,
+        src: null, w: EXPLOSIVE_WEAPONS.has(d.id) ? 5 : d.pellets > 1 ? 1.7 : passive === 'sniper' ? 3.4 : 2.3, crit, shape, vehicle, z,
         chill: CHILL_WEAPONS.has(d.id), explosive: EXPLOSIVE_WEAPONS.has(d.id),
         blastR: d.blast ? d.blast.radius * bonus.blastRadius : undefined, blastDmg: d.blast ? d.blast.dmg * (crit ? critMul : 1) : undefined,
         antiArmor: d.antiArmor,
@@ -1624,7 +1670,7 @@ export class Game {
     if (d.kick > 6) { p.kvx -= ca * d.kick * 16; p.kvy -= sa * d.kick * 16; }
     this.lights.push({ x: mx, y: my, r: 80 + d.kick * 7, color: '#ffcf7a', life: 0.06, max: 0.06 });
     const m = this.P(P_MUZZLE, mx, my, 0, 0, 0.05, 9 + d.kick * 1.4, '#fff3c4');
-    if (m) m.rot = p.aim;
+    if (m) { m.rot = p.aim; if (z !== undefined) m.z = z; }
     const ex = p.x + ca * 6 - sa * (S + 3), ey = p.y + sa * 6 + ca * (S + 3);
     const cs = this.P(P_CASING, ex, ey, -sa * rand(70, 130) + ca * rand(-20, 20), ca * rand(70, 130) + sa * rand(-20, 20), 2.2, 2.4, d.pellets > 1 ? '#c8402a' : '#e2b04a');
     if (cs) { cs.z = 10; cs.vz = rand(120, 200); cs.vr = rand(-20, 20); cs.rot = Math.random() * TAU; }
@@ -1665,12 +1711,13 @@ export class Game {
     this.sparks(x, y, 7, PROJECTILE_CORE, angle, TAU, 270);
   }
 
-  damageEnemy(e: Enemy, dmg: number, nx: number, ny: number, crit: boolean, hx: number, hy: number, explosive = false, antiArmor = 0) {
+  damageEnemy(e: Enemy, dmg: number, nx: number, ny: number, crit: boolean, hx: number, hy: number,
+    explosive = false, antiArmor = 0, source: 'weapon' | 'ram' = 'weapon') {
     if (e.dead) return;
-    if (e.special === 'stun') dmg *= 1.5;
+    if (source !== 'ram' && e.special === 'stun') dmg *= 1.5;
     let hpd = dmg;
     let armorHit = false;
-    if (e.armor > 0) {
+    if (source !== 'ram' && e.armor > 0) {
       // Shield duck: only the front (facing) side is protected. nx,ny is the
       // bullet travel direction; a hit from the front opposes the facing vector.
       let eff = 0.6;

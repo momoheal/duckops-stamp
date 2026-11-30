@@ -417,6 +417,10 @@ export class WorldRenderer3D {
     this.gl.setSize(this.width,this.height,false);
   }
 
+  contextLost() {
+    return this.gl.getContext().isContextLost();
+  }
+
   screenToWorld(g: Game,sx: number,sy: number) {
     const c = g.cam;
     return {x:c.x+c.kx+(sx-this.width/2-c.sx)/c.zoom, y:c.y+c.ky+(sy-this.height/2-c.sy)/(c.zoom*tilt)};

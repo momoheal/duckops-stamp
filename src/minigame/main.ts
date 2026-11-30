@@ -1,4 +1,4 @@
-import { fakeElement } from './adapter';
+import { fakeElement, refreshWindowSize } from './adapter';
 import { Game, type RaidResult } from '../game/game';
 import { Renderer } from '../game/render';
 import { Input } from '../game/input';
@@ -36,12 +36,17 @@ function affordableLoadout(id: string, stash: number) {
   return LOADOUTS.find((l) => l.id === id && l.cost <= stash) ?? LOADOUTS[0];
 }
 
-const info = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
-let W = info.windowWidth, H = info.windowHeight;
+// 启动期旋转可能未落定：横屏游戏偶发先回调竖屏宽高（W < H）。
+// 这里仍按拿到的值先建一次 canvas（避免白屏），随后由下方 applyWindowSize
+// 在 onWindowResize 回调与启动期定时复核中修正。
+const initial = refreshWindowSize();
+let W = initial.windowWidth;
+let H = initial.windowHeight;
 
 const canvas = (document.createElement('canvas') as HTMLCanvasElement);
-canvas.width = Math.round(W * Math.min(info.pixelRatio || 1, 2));
-canvas.height = Math.round(H * Math.min(info.pixelRatio || 1, 2));
+const initialDpr = Math.min(initial.pixelRatio || 1, 2);
+canvas.width = Math.round(W * initialDpr);
+canvas.height = Math.round(H * initialDpr);
 
 const sfx = new Sfx();
 const music = new Music();
@@ -55,6 +60,28 @@ const game = new Game(sfx, input);
 const renderer = new Renderer(canvas);
 renderer.bind(game);
 renderer.resize(W, H, game);
+
+/**
+ * 幂等的窗口尺寸应用：重新取一次运行时宽高，只有真的变化了才
+ * 重建 canvas 尺寸、同步输入与渲染层。旋转落定后运行时可能不回调
+ * onWindowResize，所以除了注册回调外还有启动期定时复核兜底。
+ */
+function applyWindowSize() {
+  const s = refreshWindowSize();
+  if (s.windowWidth === W && s.windowHeight === H) return;
+  W = s.windowWidth;
+  H = s.windowHeight;
+  const dpr = Math.min(s.pixelRatio || 1, 2);
+  canvas.width = Math.round(W * dpr);
+  canvas.height = Math.round(H * dpr);
+  input.setSize(W, H);
+  renderer.resize(W, H, game);
+}
+
+wx.onWindowResize?.(applyWindowSize);
+// 启动期旋转落定时间不定，且部分机型不触发 onWindowResize，
+// 在 300ms / 800ms / 1600ms 各复核一次；尺寸没变时是零开销空操作。
+for (const delay of [300, 800, 1600]) setTimeout(applyWindowSize, delay);
 
 let save: SaveData = loadSave();
 let kit = affordableLoadout(save.kit, save.stash).id;
@@ -238,7 +265,9 @@ wx.onTouchStart((e) => {
   if (id) handleUiTap(id);
 });
 
-wx.onShow(() => { lastTime = Date.now(); if (screen === 'playing') pause(); });
+// 回前台时窗口尺寸可能变化（极端慢机型旋转落定晚于启动期复核窗口），
+// 顺手做一次幂等的尺寸复核；applyWindowSize 在尺寸没变时是零开销空操作。
+wx.onShow(() => { lastTime = Date.now(); applyWindowSize(); if (screen === 'playing') pause(); });
 wx.onHide(() => { if (screen === 'playing') pause(); });
 
 sfx.setMuted(save.muted);

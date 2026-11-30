@@ -28,7 +28,7 @@ interface Props {
   onPause: () => void;
   onMute: () => void;
   onReady: () => void;
-  onDeployFrame: () => void;
+  onDeployFrame: (ready: boolean) => void;
 }
 
 const GameView = forwardRef<GameHandle, Props>(function GameView(props, ref) {
@@ -107,9 +107,15 @@ const GameView = forwardRef<GameHandle, Props>(function GameView(props, ref) {
         // Prepaint the prepared map once, leaving the splash free to animate.
         if (needsDeployFrame.current) {
           needsDeployFrame.current = false;
-          world.render(game);
-          renderer.renderOverlay(game, input, 'menu', dt, project);
-          propsRef.current.onDeployFrame();
+          let ready = false;
+          try {
+            world.render(game);
+            renderer.renderOverlay(game, input, 'menu', dt, project);
+            ready = !world.contextLost();
+          } catch (error) {
+            console.error('First raid frame failed', error);
+          }
+          propsRef.current.onDeployFrame(ready);
         }
         return;
       }
@@ -137,7 +143,7 @@ const GameView = forwardRef<GameHandle, Props>(function GameView(props, ref) {
 
       const player = game.player;
       input.vehicleControls = game.activeVehicle
-        ? (VEHICLES[game.activeVehicle.kind].movement === 'air' ? 'air' : 'ground') : null;
+        ? (game.drivingSidearm ? 'sidearm' : VEHICLES[game.activeVehicle.kind].movement === 'air' ? 'air' : 'ground') : null;
       input.hasHealing = player.bandages + player.medkits > 0;
       const carried = Object.values(player.throwables);
       input.hasGrenade = carried.some((n) => n > 0);
@@ -184,7 +190,9 @@ const GameView = forwardRef<GameHandle, Props>(function GameView(props, ref) {
   useImperativeHandle(ref, () => ({
     startRaid: (kit: string, training: boolean, mapId: RaidMapId, characterId: CharacterId, gear: RaidGear, upgrades: CharacterUpgrades) => {
       inputRef.current?.reset();
-      gameRef.current?.startRaid(kit, training, mapId, characterId, gear, upgrades);
+      const game = gameRef.current;
+      if (!game) throw new Error('Raid engine is unavailable');
+      game.startRaid(kit, training, mapId, characterId, gear, upgrades);
       needsDeployFrame.current = true;
     },
     startRange: (characterId, weapon) => {

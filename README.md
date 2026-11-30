@@ -1,10 +1,33 @@
-# 鸭鸭鸭行动
+# 鸭鸭鸭行动 / DuckOps 3D
 
 一款俯视角单人撤离射击游戏。搜箱、交火，赶在倒计时结束前把物资带出鸭鸭岛。
 
 **[在线试玩](https://yyyaction.solidsunbird5.chatgpt.site)** · 使用站点所有者的 ChatGPT 账号访问
 
-Quick 优化版的完整单文件导出已收入仓库，可离线打开体验新增的空军基地、双首领技能、专属战利品和地图美术：[独立 HTML](docs/release/04-quick-optimized.html) · [更新日志](docs/release/04-quick-optimized-changelog.md)。该 HTML 是自包含的编译快照；Quick 未提供源码映射，因此其中的地图与战斗改动保存在此版本文件里，不会自动同步到 `src/` 或微信小游戏源码。
+## 版本下载
+
+[下载完整版本归档](https://github.com/momoheal/yyyaction/releases/tag/builds-2026-11-30) · [每个包的下载链接及使用方法](docs/00-素材与版本索引.md)
+
+| 平台 | 可用版本 |
+| --- | --- |
+| 浏览器 | 2D 和 3D 单文件 HTML，含中英文快照和 2D Quick 优化版。下载后用浏览器打开。 |
+| Android | [3D 1.0.2 APK](https://github.com/momoheal/yyyaction/releases/download/builds-2026-11-30/duckops3d-android-v1.0.2.apk) |
+| Windows | [3D x64 便携包](https://github.com/momoheal/yyyaction/releases/download/builds-2026-11-30/DuckOps3D-win32-x64.zip)，完整解压后运行 `DuckOps3D.exe` |
+| iOS | [3D Xcode 源码包](https://github.com/momoheal/yyyaction/releases/download/builds-2026-11-30/DuckOps3D-iOS-source.zip)，需用 Xcode 构建及签名 |
+| TapTap | [3D H5 兼容性修复包](https://github.com/momoheal/yyyaction/releases/download/builds-2026-11-30/duckops3d-h5-deploy-compat.zip)（包体 646513），以及历史 H5 包和原生小游戏 1.0.2–1.0.5 |
+| 微信小游戏 | 2D 标准版、优化版、加固版及 3D 版，可在微信开发者工具导入 |
+
+## 实机视频与图片
+
+- [视频成片](宣发素材/视频成片)包括实机录屏、完整预告、短片，以及战机、坦克和首领实战。
+- [3D H5 实机截图](art_assets/screenshots/playwright/taptap-h5-review)展示训练、正式出击和靶场。[全部实机与测试截图](art_assets/screenshots)按版本及场景归档。
+- [宣传图](宣发素材/宣传图)、[图标及商店截图](docs/appstore)和[素材清单](宣发素材/宣传图清单.md)供查阅。
+
+![3D H5 版实机截图，角色在鸭鸭岛准备搜刮，屏幕右侧显示触屏操作按钮](art_assets/screenshots/playwright/taptap-h5-review/02-raid.png)
+
+## 2D 游戏指南
+
+可用浏览器打开 [Quick 优化版](docs/release/04-quick-optimized.html)，体验空军基地、双首领与专属战利品。这个单文件是独立的构建快照，详细差异见 [Quick 更新日志](docs/release/04-quick-optimized-changelog.md)。3D 版的运行方法和玩法见 [3D 项目说明](three-game/README.md)。
 
 ![正式行动实机截图，玩家在武器箱旁与敌人交火，右上角显示小地图](docs/gameplay.png)
 

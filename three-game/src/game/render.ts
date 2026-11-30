@@ -5,7 +5,7 @@ import { bagUi, hudScale, type Input } from './input';
 import { FEATHER_COLORS, P_CASING, P_DEBRIS, P_DUST, P_FEATHER, P_FIRE, P_MUZZLE, P_RING, P_SMOKE, P_SPARK, P_STAR, TAU, type CombatBanner, type Container, type Enemy, type Game } from './game';
 import { drawScenery } from './scenery';
 import { weaponIconDataUrl } from './gear-icons';
-import { VEHICLES, type TankCondition, type TankPart, type Vehicle } from './vehicles';
+import { isCivilianVehicle, vehicleRamDamage, VEHICLES, type TankCondition, type TankPart, type Vehicle } from './vehicles';
 import { PROJECTILES, PROJECTILE_CORE, PROJECTILE_EDGE, PROJECTILE_INNER, projectileFrame, type ProjectileVisual } from './projectiles';
 import { translate } from '../i18n';
 
@@ -2171,16 +2171,22 @@ export class Renderer {
       ctx.translate(0, 48);
       this.panel(12, 12, width, (v?.tank ? 138 : 126) * u);
       this.txt(def?.name ?? '靶场', 24, 29 * u, 15 * u, '#ffdb78', 'left', 800);
-      this.txt(def ? `${def.weapon}${def.movement === 'air' ? ` · 高度 ${Math.round(v!.altitude)}` : ''}` : '自由练习 · 不限时', 24, 51 * u, 13 * u, '#f3ead8', 'left', 700);
+      const sidearm = g.drivingSidearm;
+      const civilian = v && isCivilianVehicle(v.kind);
+      this.txt(civilian ? (sidearm ? `随身手枪 ${sidearm.def.short} · ${sidearm.ammo}/${sidearm.def.mag}` : '未装备手枪')
+        : def ? `${def.weapon}${def.movement === 'air' ? ` · 高度 ${Math.round(v!.altitude)}` : ''}` : '自由练习 · 不限时',
+        24, 51 * u, 13 * u, '#f3ead8', 'left', 700);
       const near = g.nearVehicle;
       const enter = near ? VEHICLES[near.kind].name : '';
-      const hint = touch ? '左摇杆驾驶 · 靠近载具按交互键进入'
+      const hint = sidearm ? (touch ? '右摇杆瞄准开火 · 点换弹' : '左键射击 · R 换弹 · E 下车')
+        : touch ? '左摇杆驾驶 · 靠近载具按交互键进入'
         : v ? def?.movement === 'air' ? 'WASD 转向 · 空格起降 · G 投弹'
           : def?.movement === 'fixed' ? '鼠标瞄准 · 左键开火 · E 离开'
             : def?.rate === 0 ? 'WASD 驾驶 · E 离开 · 无武装' : 'WASD 驾驶 · 鼠标瞄准 · 左键开火'
           : enter ? `E 进入${enter}` : 'WASD 移动 · 靠近载具按 E';
       this.txt(hint, 24, 72 * u, 12 * u, '#eadcbc', 'left', 700);
-      const rangeStatus = v && def?.rate === 0 ? '道路车辆 · 无武装'
+      const ram = v ? vehicleRamDamage(v.kind) : 0;
+      const rangeStatus = ram ? `碾压伤害 ${ram} · 靶标命中 ${g.rangeHits}`
         : `靶标命中 ${g.rangeHits}${v && !touch && def?.movement === 'air' ? ' · 左键开火 · 落地后按 E 离开' : ''}`;
       this.txt(rangeStatus, 24, 92 * u, 11 * u, '#bde2ae', 'left', 700);
       const hp = v?.hp ?? p.hp, maxHp = v?.maxHp ?? p.maxHp;
@@ -2632,6 +2638,11 @@ export class Renderer {
       this.txt('载具耐久', x, y + 6 * u, 11 * u, '#f2efe6', 'left', 800);
       this.txt(`${Math.ceil(mounted.hp)}/${mounted.maxHp}`, x + w, y + 6 * u, 11 * u, '#f2efe6', 'right', 800, FONT_NUM);
       this.drawVehicleHealth(x, y + 16 * u, w, (compact ? 10 : 15) * u, mounted.hp / mounted.maxHp);
+      if (isCivilianVehicle(mounted.kind)) {
+        const sidearm = g.drivingSidearm;
+        const label = sidearm ? `随身手枪 ${sidearm.def.short} · ${sidearm.ammo}/${sidearm.def.mag}` : '未装备手枪';
+        this.txt(label, x, y + (compact ? 35 : 41) * u, 11 * u, '#f3ead8', 'left', 700);
+      }
       return;
     }
     const hpH = (compact ? 10 : 14) * u;
@@ -2867,7 +2878,7 @@ export class Renderer {
     };
     stick(inp.moveS, L.moveHint, false, '移动');
     stick(inp.aimS, L.aimHint, inp.firing(), '瞄准射击');
-    const w = p.weapons[p.cur];
+    const w = g.activeVehicle ? g.drivingSidearm : p.weapons[p.cur];
     for (const b of L.btns) {
       const held = inp.held.has(b.id);
       let dis = false;

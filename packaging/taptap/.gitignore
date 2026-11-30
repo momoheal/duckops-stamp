@@ -3,6 +3,9 @@
 /dist/
 /project.private.config.json
 *.zip
+/exports/*-qr.png
+/h5-staging/
+/h5-*-staging/
 *.p12
 *.p8
 *.pem

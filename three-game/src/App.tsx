@@ -20,7 +20,10 @@ import deployArt from './assets/deploy-drop.webp';
 import deployPortraitArt from './assets/deploy-drop-portrait.webp';
 
 const DEPLOY_DURATION_MS = 1900;
+const DEPLOY_TIMEOUT_MS = 8000;
 const DEPLOY_PORTRAIT_MEDIA = '(orientation: portrait)';
+const TAPTAP_H5 = import.meta.env.MODE === 'taptap-h5';
+type DeployFailure = '关卡准备失败' | '战区画面初始化失败' | '战区首帧等待超时';
 
 function affordableLoadout(id: string, stash: number) {
   const kit = findLoadout(id);
@@ -36,7 +39,7 @@ export default function App() {
   const [loadingArtReady, setLoadingArtReady] = useState(false);
   const [mountWorld, setMountWorld] = useState(false);
   const [worldReady, setWorldReady] = useState(false);
-  const [deployArtReady, setDeployArtReady] = useState(false);
+  const [deployFailure, setDeployFailure] = useState<DeployFailure | null>(null);
   const [deployPortraitFailed, setDeployPortraitFailed] = useState(false);
   const screenRef = useRef<Screen>('menu');
   const [kit, setKit] = useState(() => save.kit === WAREHOUSE_KIT ? save.kit : affordableLoadout(save.kit, save.stash).id);
@@ -44,8 +47,8 @@ export default function App() {
   const [over, setOver] = useState<GameOverData | null>(null);
   const [pauseStats, setPauseStats] = useState({ time: 0, value: 0, kills: 0, items: 0 });
   const gameRef = useRef<GameHandle>(null);
-  const pendingRaid = useRef<(() => void) | null>(null);
-  const deployFrameReady = useRef<(() => void) | null>(null);
+  const pendingRaid = useRef<(() => () => void) | null>(null);
+  const deployFrameReady = useRef<((ready: boolean) => void) | null>(null);
   const overAt = useRef(0);
   const sessionMode = useRef<'raid' | 'training' | 'range'>('raid');
 
@@ -67,19 +70,32 @@ export default function App() {
     if (!worldReady) return;
     const image = new Image();
     image.src = window.matchMedia(DEPLOY_PORTRAIT_MEDIA).matches ? deployPortraitArt : deployArt;
-    void image.decode().catch(() => {});
+    if (typeof image.decode === 'function') void image.decode().catch(() => {});
   }, [worldReady]);
 
   useEffect(() => {
-    if (screen !== 'deploying' || !deployArtReady) return;
+    if (screen !== 'deploying') return;
+    let finishRaid: (() => void) | undefined;
     let mapPainted = false;
     let delayElapsed = false;
+    let settled = false;
+    const fail = (reason: DeployFailure) => {
+      if (settled) return;
+      settled = true;
+      setDeployFailure(reason);
+    };
     const reveal = () => {
-      if (!mapPainted || !delayElapsed) return;
+      if (settled || !mapPainted || !delayElapsed) return;
+      settled = true;
+      finishRaid?.();
       music.setPaused(false);
       transition('playing');
     };
-    deployFrameReady.current = () => {
+    deployFrameReady.current = (ready) => {
+      if (!ready) {
+        fail('战区画面初始化失败');
+        return;
+      }
       mapPainted = true;
       reveal();
     };
@@ -87,20 +103,29 @@ export default function App() {
       delayElapsed = true;
       reveal();
     }, DEPLOY_DURATION_MS);
+    const timeout = window.setTimeout(() => fail('战区首帧等待超时'), DEPLOY_TIMEOUT_MS);
     let frame = requestAnimationFrame(() => {
-      // Paint the decoded splash before the synchronous raid setup.
+      // Give the loading shell a paint even if the art has not decoded.
       frame = requestAnimationFrame(() => {
         const start = pendingRaid.current;
         pendingRaid.current = null;
-        start?.();
+        if (settled) return;
+        try {
+          if (!start) throw new Error('Missing raid request');
+          finishRaid = start();
+        } catch (error) {
+          console.error('Raid setup failed', error);
+          fail('关卡准备失败');
+        }
       });
     });
     return () => {
       deployFrameReady.current = null;
       cancelAnimationFrame(frame);
       window.clearTimeout(timer);
+      window.clearTimeout(timeout);
     };
-  }, [deployArtReady, music, screen, transition]);
+  }, [music, screen, transition]);
 
   const commit = useCallback((s: SaveData) => {
     saveRef.current = s;
@@ -113,19 +138,49 @@ export default function App() {
     music.setMuted(save.muted);
   }, [sfx, music, save.muted]);
 
-  // Browsers only allow audio after a user gesture. Start the lobby theme on first interaction.
+  // Browsers only allow audio after a user gesture. Let React paint the
+  // interaction result before constructing WebAudio, which can block mobile
+  // WebViews during the first touch.
   useEffect(() => {
+    let started = false;
+    let frame = 0;
     const start = () => {
-      music.unlock();
-      music.play('menu');
+      if (started) return;
+      started = true;
+      frame = requestAnimationFrame(() => {
+        // The first frame is for the click's UI update; initialize audio only
+        // after that frame has had a chance to paint.
+        frame = requestAnimationFrame(() => {
+          music.unlock();
+          music.play('menu');
+        });
+      });
     };
     window.addEventListener('pointerdown', start, { once: true });
     window.addEventListener('keydown', start, { once: true });
     return () => {
+      cancelAnimationFrame(frame);
       window.removeEventListener('pointerdown', start);
       window.removeEventListener('keydown', start);
     };
   }, [music]);
+
+  useEffect(() => {
+    if (!TAPTAP_H5) return;
+    const unlock = () => {
+      if (screenRef.current !== 'playing') return;
+      window.removeEventListener('pointerup', unlock);
+      window.removeEventListener('keydown', unlock);
+      sfx.unlock();
+      music.unlock();
+    };
+    window.addEventListener('pointerup', unlock);
+    window.addEventListener('keydown', unlock);
+    return () => {
+      window.removeEventListener('pointerup', unlock);
+      window.removeEventListener('keydown', unlock);
+    };
+  }, [music, sfx]);
 
   const toggleMute = useCallback(() => {
     const s = saveRef.current;
@@ -233,38 +288,44 @@ export default function App() {
     if (!game || screenRef.current === 'playing' || screenRef.current === 'deploying') return;
     const s = saveRef.current;
     if (!training && (mapId === 'vehicleRange' || (!s.debugMode && getRaidMap(mapId).requiredExtracts > s.extracts))) return;
-    transition('deploying');
-    setDeployArtReady(false);
+    setDeployFailure(null);
     setDeployPortraitFailed(false);
-    sfx.unlock();
-    music.unlock();
-    try {
-      const de = document.documentElement;
-      if (window.matchMedia('(pointer: coarse)').matches && !document.fullscreenElement && de.requestFullscreen) void de.requestFullscreen().catch(() => {});
-    } catch { /* fullscreen unsupported */ }
-    try {
-      const nav = navigator as Navigator & { wakeLock?: { request: (t: 'screen') => Promise<unknown> } };
-      if (nav.wakeLock) void nav.wakeLock.request('screen').catch(() => {});
-    } catch { /* wake lock unsupported */ }
-    let gear = !training && kitId === WAREHOUSE_KIT ? availableGear(s.warehouse) : {};
-    let k = hasWarehouseLoadout(gear) ? warehouseLoadout(gear) : affordableLoadout(kitId, s.stash);
-    if (k.cost > s.stash) {
-      // Custom supplies must never drive the stash negative — fall back to a free run.
-      gear = {};
-      k = LOADOUTS[0];
+    if (!TAPTAP_H5) {
+      try {
+        const de = document.documentElement;
+        if (window.matchMedia('(pointer: coarse)').matches && !document.fullscreenElement && de.requestFullscreen) void de.requestFullscreen().catch(() => {});
+      } catch { /* fullscreen unsupported */ }
+      try {
+        const nav = navigator as Navigator & { wakeLock?: { request: (t: 'screen') => Promise<unknown> } };
+        if (nav.wakeLock) void nav.wakeLock.request('screen').catch(() => {});
+      } catch { /* wake lock unsupported */ }
     }
-    const equipped = raidGearItems(gear);
     pendingRaid.current = () => {
-      sessionMode.current = training ? 'training' : 'raid';
-      if (!training) {
-        const items = equipped.reduce((stock, item) => changeStock(stock, item, -1), s.warehouse.items);
-        const supplies = moveSupplies(normalizeSupplies(s.warehouse.supplies), gear.consumables ?? emptyConsumables(), -1);
-        commit({ ...s, stash: s.stash - k.cost, kit: k.id, raids: s.raids + 1, firstRun: false, warehouse: { ...s.warehouse, items, supplies } });
-        setKit(k.id);
+      if (!TAPTAP_H5) {
+        sfx.unlock();
+        music.unlock();
       }
-      setOver(null);
+      let gear = !training && kitId === WAREHOUSE_KIT ? availableGear(s.warehouse) : {};
+      let k = hasWarehouseLoadout(gear) ? warehouseLoadout(gear) : affordableLoadout(kitId, s.stash);
+      if (k.cost > s.stash) {
+        // Custom supplies must never drive the stash negative — fall back to a free run.
+        gear = {};
+        k = LOADOUTS[0];
+      }
       game.startRaid(k.id, training, mapId, s.characterId, gear, s.upgrades);
+      return () => {
+        sessionMode.current = training ? 'training' : 'raid';
+        if (!training) {
+          const current = saveRef.current;
+          const items = raidGearItems(gear).reduce((stock, item) => changeStock(stock, item, -1), current.warehouse.items);
+          const supplies = moveSupplies(normalizeSupplies(current.warehouse.supplies), gear.consumables ?? emptyConsumables(), -1);
+          commit({ ...current, stash: current.stash - k.cost, kit: k.id, raids: current.raids + 1, firstRun: false, warehouse: { ...current.warehouse, items, supplies } });
+          setKit(k.id);
+        }
+        setOver(null);
+      };
     };
+    transition('deploying');
   }, [commit, mapId, sfx, music, transition]);
 
   const startRange = useCallback(() => {
@@ -373,7 +434,7 @@ export default function App() {
   return (
     <div className="fixed inset-0 overflow-hidden bg-[#0d0f12] text-white">
       {mountWorld && <GameView ref={gameRef} screen={screen} sfx={sfx} music={music} onGameOver={onGameOver} onPause={pause} onMute={toggleMute}
-        onReady={() => setWorldReady(true)} onDeployFrame={() => deployFrameReady.current?.()} />}
+        onReady={() => setWorldReady(true)} onDeployFrame={(ready) => deployFrameReady.current?.(ready)} />}
       {!worldReady && (
         <div className="game-loading" role="status">
           <div className="game-loading-art">
@@ -384,27 +445,26 @@ export default function App() {
         </div>
       )}
       {screen === 'deploying' && (
-        <div className="deploy-loading" role="status" data-art-ready={deployArtReady}>
+        <div className="deploy-loading">
           <picture key={deployPortraitFailed ? 'fallback' : 'responsive'}>
             {!deployPortraitFailed && <source media={DEPLOY_PORTRAIT_MEDIA} srcSet={deployPortraitArt} />}
             <img className="deploy-loading-image" src={deployArt} alt="" data-landscape-fallback={deployPortraitFailed}
-              onLoad={() => setDeployArtReady(true)}
               onError={({ currentTarget: { currentSrc } }) => {
                 const portraitSrc = new URL(deployPortraitArt, document.baseURI).href;
                 if (!deployPortraitFailed && (currentSrc === portraitSrc ||
                   (!currentSrc && window.matchMedia(DEPLOY_PORTRAIT_MEDIA).matches))) {
                   setDeployPortraitFailed(true);
-                } else {
-                  setDeployArtReady(true);
                 }
               }} />
           </picture>
           <span className="game-loading-wordmark deploy-loading-wordmark" lang="en">DUCKOPS</span>
           <div className="deploy-loading-status">
-            <span>正在空降战区</span>
-            <div className="deploy-loading-track" aria-hidden="true">
-              <span style={{ animationDuration: `${DEPLOY_DURATION_MS}ms` }} />
-            </div>
+            <span role={deployFailure ? 'alert' : 'status'}>{deployFailure ?? '正在空降战区'}</span>
+            {deployFailure
+              ? <button type="button" className="lobby-button" onClick={toMenu}>返回大厅</button>
+              : <div className="deploy-loading-track" aria-hidden="true">
+                  <span style={{ animationDuration: `${DEPLOY_DURATION_MS}ms` }} />
+                </div>}
           </div>
         </div>
       )}

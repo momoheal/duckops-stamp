@@ -15,7 +15,7 @@ function vibrate(ms: number) {
 
 export function tacticalClick(event: MouseEvent<HTMLElement>) {
   const target = (event.target as Element).closest<HTMLButtonElement>('button');
-  if (!target || target.disabled || target.hasAttribute('data-operator')) return;
+  if (!target || target.disabled || target.matches('[data-operator], [data-deploy]')) return;
   vibrate(8);
   if (motionReduced()) return;
   const bounds = target.getBoundingClientRect();
@@ -26,7 +26,9 @@ export function tacticalClick(event: MouseEvent<HTMLElement>) {
   target.querySelector('.fx-ripple')?.remove();
   target.append(ripple);
   ripple.addEventListener('animationend', () => ripple.remove(), { once: true });
-  target.animate([{ scale: '.97' }, { scale: '1' }], { duration: 180, easing: 'ease-out' });
+  if (typeof target.animate === 'function') {
+    target.animate([{ scale: '.97' }, { scale: '1' }], { duration: 180, easing: 'ease-out' });
+  }
 }
 
 export function OperatorCarousel({ character, onSelect }: { character: CharacterDef; onSelect: (id: CharacterId) => void }) {

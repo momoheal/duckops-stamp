@@ -6,10 +6,13 @@
   "scripts": {
     "dev": "vite --port 5174 --strictPort",
     "build": "vite build",
+    "build:taptap-h5": "vite build --mode taptap-h5 --outDir dist-taptap-h5",
     "build:en": "vite build --mode english --outDir dist-en",
     "android:sync": "npm run build && cap sync android",
     "typecheck": "tsc --noEmit",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "build:minigame": "vite build --config vite.config.minigame.ts",
+    "typecheck:minigame": "tsc --noEmit"
   },
   "dependencies": {
     "@capacitor/android": "8.6.0",

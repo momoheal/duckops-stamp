@@ -94,7 +94,7 @@ export class Input {
   H = 1;
   layout: TouchLayout = touchLayout(1, 1);
   interactVisible = false;
-  vehicleControls: 'air' | 'ground' | null = null;
+  vehicleControls: 'air' | 'ground' | 'sidearm' | null = null;
   hasHealing = false;
   hasGrenade = false;
   hasThrowableNext = false;
@@ -181,7 +181,8 @@ export class Input {
   }
 
   buttonAvailable(id: string) {
-    if (this.vehicleControls) return this.vehicleControls === 'air' && (id === 'roll' || id === 'grenade');
+    if (this.vehicleControls) return this.vehicleControls === 'sidearm' ? id === 'reload'
+      : this.vehicleControls === 'air' && (id === 'roll' || id === 'grenade');
     if (id === 'heal') return this.hasHealing;
     if (id === 'grenade') return this.hasGrenade;
     if (id === 'throwableNext') return this.hasThrowableNext;

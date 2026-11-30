@@ -10,6 +10,16 @@ export const isMainBattleTank = (kind: VehicleKind): kind is MainBattleTankKind 
   kind === 'tank' || kind === 'range_t90' || kind === 'range_leopard2'
   || kind === 'range_challenger2' || kind === 'range_type99' || kind === 'range_k2';
 
+export function isCivilianVehicle(kind: VehicleKind) {
+  return kind === 'pickupF150' || kind === 'pickupSilverado' || kind === 'sedanCrownVic' || kind === 'sedanCharger';
+}
+
+export function vehicleRamDamage(kind: VehicleKind) {
+  if (isCivilianVehicle(kind)) return 20;
+  if (kind === 'aav' || kind === 'btr') return 30;
+  return isMainBattleTank(kind) ? 40 : 0;
+}
+
 export interface VehicleSpot {
   kind: VehicleKind;
   x: number;

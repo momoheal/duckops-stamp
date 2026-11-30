@@ -39,6 +39,7 @@ interface WxMiniGame {
   onTouchCancel(cb: (e: WxTouchEvent) => void): void;
   onShow(cb: () => void): void;
   onHide(cb: () => void): void;
+  onWindowResize?(cb: (res: { windowWidth: number; windowHeight: number }) => void): void;
   showToast(opts: { title: string; icon?: 'success' | 'error' | 'none'; duration?: number }): void;
   vibrateShort?(opts?: { type?: 'light' | 'medium' | 'heavy' }): void;
   triggerGC?(): void;

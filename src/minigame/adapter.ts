@@ -117,12 +117,28 @@ function installGlobal(name: string, value: unknown) {
   }
 }
 
-export function installAdapter() {
-  const g = globalThis as unknown as Record<string, unknown>;
+export interface WindowMetrics {
+  windowWidth: number;
+  windowHeight: number;
+  pixelRatio: number;
+}
+
+/**
+ * 重新向运行时要一次窗口尺寸，并同步进 fakeWindow。
+ * 启动瞬间旋转可能尚未落定，回调的宽高偶发是竖屏值；
+ * 之后需要修正时都走这里，保证 canvas / 输入 / 渲染层拿到一致的新尺寸。
+ */
+export function refreshWindowSize(): WindowMetrics {
   const info = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
   fakeWindow.devicePixelRatio = info.pixelRatio || 1;
   fakeWindow.innerWidth = info.windowWidth;
   fakeWindow.innerHeight = info.windowHeight;
+  return { windowWidth: info.windowWidth, windowHeight: info.windowHeight, pixelRatio: info.pixelRatio || 1 };
+}
+
+export function installAdapter() {
+  const g = globalThis as unknown as Record<string, unknown>;
+  refreshWindowSize();
   fakeWindow.AudioContext = wx.createWebAudioContext as unknown as typeof AudioContext;
   fakeWindow.webkitAudioContext = fakeWindow.AudioContext;
 
