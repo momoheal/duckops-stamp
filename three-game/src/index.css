@@ -829,7 +829,7 @@ canvas {
   .lobby[data-stage="home"] .lobby-header { justify-content: flex-end; }
 }
 @media (orientation: portrait) {
-  .lobby[data-stage="home"] { background-position: center, 78% center; }
+  .lobby[data-stage="home"] { background-position: center, 92% center; }
   .lobby-home { flex-direction: column; justify-content: flex-end; align-items: stretch; gap: .75rem; }
   .lobby-ready { align-self: flex-start; }
   .lobby-home-actions { width: 100%; }
@@ -1580,6 +1580,7 @@ button:has(> .fx-ripple) { position: relative; overflow: hidden; }
 }
 .tactical-lobby .zone-card {
   position: relative;
+  overflow: hidden;
   width: 100%;
   min-height: 44px;
   align-content: center;
@@ -1626,10 +1627,18 @@ button:has(> .fx-ripple) { position: relative; overflow: hidden; }
 @media (orientation: portrait) {
   .zone-reel { height: clamp(215px, 34vh, 310px); }
 }
-.zone-card-title { display: grid; gap: 2px; line-height: 1.13; }
-.zone-card-title strong { color: var(--tac-text); font-size: 14px; }
+.zone-card-title { display: grid; gap: 2px; line-height: 1.13; min-width: 0; }
+.zone-card-title small {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.zone-card-title strong { color: var(--tac-text); font-size: 14px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .zone-card-title small, .zone-budget { font-size: 11px; color: var(--tac-muted); }
-.zone-boss-chip { display: flex; align-items: center; gap: 5px; color: var(--tac-cream); }
+.zone-boss-chip { display: flex; align-items: center; gap: 5px; color: var(--tac-cream); min-width: 0; overflow: hidden; }
+.zone-boss-chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.war-table-boss > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .war-table-intel .zone-vehicle-status {
   margin-top: 3px;
   color: var(--tac-cream);

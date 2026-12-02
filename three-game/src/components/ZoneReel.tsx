@@ -18,7 +18,7 @@ export default function ZoneReel({ zones, activeIndex, isLocked, onPick }: {
       id: level.id, locked: isLocked(level), content: <>
         <i aria-hidden="true" />
         <span className="zone-card-title"><strong>{level.name}</strong><small>{level.difficulty} · 推荐预算 ¥{fmtMoney(recommendedBudget(level))}{isLocked(level) && <> · 正式撤离 {level.requiredExtracts} 次解锁</>}</small></span>
-        <span className="zone-boss-chip"><Portrait id={level.boss} className="size-6" />{ENEMIES[level.boss].name}</span>
+        <span className="zone-boss-chip"><Portrait id={level.boss} className="size-6" /><span>{ENEMIES[level.boss].name}</span></span>
       </>,
     }))} />;
 }

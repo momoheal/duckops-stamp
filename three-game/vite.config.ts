@@ -9,8 +9,20 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 // https://vite.dev/config/
-export default defineConfig({
-  plugins: [react(), tailwindcss(), viteSingleFile()],
+export default defineConfig(({ mode }) => ({
+  plugins: [
+    react(),
+    tailwindcss(),
+    viteSingleFile(),
+    // English submission build ships with a static <title>DuckOps</title>;
+    // the Chinese build keeps the original title.
+    {
+      name: 'duckops-title',
+      transformIndexHtml(html: string) {
+        return mode === 'english' ? html.replace(/<title>[^<]*<\/title>/, '<title>DuckOps</title>') : html;
+      },
+    },
+  ],
   server: {
     fs: {
       allow: [searchForWorkspaceRoot(__dirname), path.resolve(__dirname, "../docs/release/taptap-privacy")],
@@ -21,4 +33,4 @@ export default defineConfig({
       "@": path.resolve(__dirname, "src"),
     },
   },
-});
+}));

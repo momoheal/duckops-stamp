@@ -61,7 +61,7 @@ function LobbyGlyph({ kind }: { kind: 'bag' | 'settings' | 'sound' | 'muted' }) 
 
 function MuteButton({ muted, onMute }: { muted: boolean; onMute: () => void }) {
   return (
-    <button type="button" onClick={onMute} className="lobby-button" aria-label="静音" aria-pressed={muted}>
+    <button type="button" onClick={onMute} className="lobby-button shrink-0 whitespace-nowrap" aria-label="静音" aria-pressed={muted}>
       <LobbyGlyph kind={muted ? 'muted' : 'sound'} /><span>{muted ? '声音关' : '声音开'}</span>
     </button>
   );
@@ -424,7 +424,7 @@ export function PauseMenu({ training, range, stats, onResume, onRestart, onQuit,
       <div className="grid min-h-full place-items-center p-4 short:p-2">
       <div className="anim-pop w-full max-w-sm rounded-2xl border border-white/10 bg-[#121418]/95 p-6 shadow-2xl short:p-4">
         <div className="flex items-center justify-between">
-          <h2 className="title-font text-4xl text-[#ffd23f]">行动暂停</h2>
+          <h2 className="title-font whitespace-nowrap text-3xl text-[#ffd23f]">行动暂停</h2>
           <MuteButton muted={muted} onMute={onMute} />
         </div>
         <div className="mt-4 grid grid-cols-3 gap-2 text-center">
@@ -440,7 +440,7 @@ export function PauseMenu({ training, range, stats, onResume, onRestart, onQuit,
           <button onClick={onRestart} className="flex w-full items-center justify-between rounded-xl border border-white/15 bg-white/5 px-4 py-3 font-bold text-white transition hover:bg-white/10 active:scale-[0.98]">{range ? '重置靶场' : training ? '重开训练' : '重新部署'}</button>
           <button onClick={onQuit} className="flex w-full items-center justify-between rounded-xl border border-red-400/20 bg-red-500/10 px-4 py-3 font-bold text-red-200 transition hover:bg-red-500/20 active:scale-[0.98]">放弃行动 · 返回大厅</button>
         </div>
-        <p className="mt-3 text-center text-[11px] text-white/40 short:hidden">{range ? '靶场练习免费，可以随时重置' : training ? '新手行动免费，可以随时重开' : '放弃或重新部署将损失本局背包物资与出击装备'}</p>
+        <p className="mt-3 text-center text-[11px] text-white/65 short:hidden">{range ? '靶场练习免费，可以随时重置' : training ? '新手行动免费，可以随时重开' : '放弃或重新部署将损失本局背包物资与出击装备'}</p>
       </div>
       </div>
     </div>
@@ -503,7 +503,7 @@ export function GameOverScreen({ data, scores, onRetry, onMenu, canRetryKit }: {
             <div>
               <div className={cn('font-num text-xs font-bold tracking-[0.3em]', ok ? 'text-emerald-300' : 'text-red-300')}>{ok ? 'EXTRACTED' : r.outcome === 'dead' ? 'KILLED IN ACTION' : 'MISSING IN ACTION'}</div>
               <h2 className={cn('title-font text-5xl sm:text-6xl short:text-4xl', ok ? 'text-emerald-300' : 'text-red-300')}>{title}</h2>
-              <div className="mt-1 text-sm text-white/60">{getRaidMap(r.mapId).name} · {getCharacter(r.characterId).name} · 存活 {fmtTime(r.time)} · 击杀 {r.kills} · 装备「{kitName}」{ok ? '已带回' : r.kitCost || r.usedGear.length ? '已丢失' : ''}</div>
+              <div className="mt-1 text-sm text-white/60">{`${getRaidMap(r.mapId).name} · ${getCharacter(r.characterId).name} · 存活 ${fmtTime(r.time)} · 击杀 ${r.kills} · 装备「${kitName}」${ok ? '已带回' : r.kitCost || r.usedGear.length ? '已丢失' : ''}`}</div>
             </div>
             <div className="text-right">
               <div className="text-xs tracking-widest text-white/50">本局得分</div>
@@ -549,7 +549,7 @@ export function GameOverScreen({ data, scores, onRetry, onMenu, canRetryKit }: {
 
           <div className="sticky bottom-2 z-10 mt-5 flex flex-col gap-2 rounded-xl sm:flex-row short:flex-row">
             <button onClick={onRetry} className="deploy-btn flex flex-1 items-center justify-between rounded-xl px-5 py-3.5 text-lg font-black text-[#1d1500] active:scale-[0.98]">
-              再次部署{!canRetryKit ? '（跑刀）' : ''} <span className="flex gap-1"><Key>Enter</Key><Key>R</Key></span>
+              {`再次部署${!canRetryKit ? '（跑刀）' : ''}`} <span className="flex gap-1"><Key>Enter</Key><Key>R</Key></span>
             </button>
             <button onClick={onMenu} className="flex items-center justify-between gap-6 rounded-xl border border-white/15 bg-[#1b1e23]/95 px-5 py-3.5 font-bold text-white transition hover:bg-[#262a31] active:scale-[0.98]">返回大厅 <Key>Esc</Key></button>
           </div>

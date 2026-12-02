@@ -791,9 +791,23 @@ export class Renderer {
     ctx.fillStyle = 'rgba(0,0,0,0.72)';
     ctx.fillRect(0, 0, W, H);
     this.panel(ui.x, ui.y, ui.w, ui.h, 12);
-    this.txt('背包 · 点枪/甲装备 · 点其他丢弃', ui.x + 14 * u, ui.y + 17 * u, 13 * u, '#ffd23f', 'left', 800);
     const total = g.lootValue;
-    this.txt(`¥${fmtMoney(total)} · ${g.player.backpack.length}/${g.player.capacity}`, ui.x + ui.w - 14 * u, ui.y + 17 * u, 12 * u, '#ffcf4a', 'right', 700, FONT_NUM);
+    // Hint (left) and value/count (right) are drawn at fixed spots; measure both
+    // after translation and shrink the hint with an ellipsis so the two runs
+    // can never overlap (the EN hint is ~2x the CN length).
+    const bagHint = translate('背包 · 点枪/甲装备 · 点其他丢弃');
+    const bagCount = translate(`¥${fmtMoney(total)} · ${g.player.backpack.length}/${g.player.capacity}`);
+    ctx.font = `700 ${12 * u}px ${FONT_NUM}`;
+    const bagCountW = ctx.measureText(bagCount).width;
+    const bagAvail = ui.w - 28 * u - bagCountW - 12 * u;
+    ctx.font = `800 ${13 * u}px ${FONT_CN}`;
+    let bagHintShown = bagHint;
+    if (ctx.measureText(bagHintShown).width > bagAvail) {
+      while (bagHintShown.length > 1 && ctx.measureText(`${bagHintShown}…`).width > bagAvail) bagHintShown = bagHintShown.slice(0, -1);
+      bagHintShown += '…';
+    }
+    this.txt(bagHintShown, ui.x + 14 * u, ui.y + 17 * u, 13 * u, '#ffd23f', 'left', 800);
+    this.txt(bagCount, ui.x + ui.w - 14 * u, ui.y + 17 * u, 12 * u, '#ffcf4a', 'right', 700, FONT_NUM);
     for (const s of ui.slots) {
       const it = g.player.backpack[s.index];
       ctx.fillStyle = it ? 'rgba(255,255,255,0.07)' : 'rgba(255,255,255,0.025)';
@@ -809,7 +823,7 @@ export class Renderer {
         ctx.fillStyle = '#8dffbb';
         ctx.beginPath(); ctx.arc(s.x + s.w - 9 * u, s.y + 9 * u, 4 * u, 0, TAU); ctx.fill();
       }
-      const nm = it.def.name.length > 5 ? it.def.name.slice(0, 5) : it.def.name;
+      const nm = this.fitName(it.def.name, Math.max(9, 10 * u), s.w - 8);
       this.txt(nm, s.x + s.w / 2, s.y + s.h * 0.72, Math.max(9, 10 * u), '#f2efe6', 'center', 700);
       this.txt(`¥${fmtMoney(it.def.value)}`, s.x + s.w / 2, s.y + s.h * 0.88, Math.max(8, 9 * u), '#ffcf4a', 'center', 700, FONT_NUM);
     }
@@ -2156,6 +2170,18 @@ export class Renderer {
     else ctx.fillText(s, x, y, maxWidth);
   }
 
+  // Translate first, then trim by measured width so the translated name
+  // (not a cut Chinese string) is what gets looked up. Used for item
+  // names in bag/loot slots where space is tight.
+  private fitName(name: string, size: number, maxW: number): string {
+    let s = translate(name);
+    const ctx = this.ctx;
+    ctx.font = `700 ${size}px ${FONT_CN}`;
+    if (ctx.measureText(s).width <= maxW) return s;
+    while (s.length > 1 && ctx.measureText(`${s}\u2026`).width > maxW) s = s.slice(0, -1);
+    return `${s}\u2026`;
+  }
+
   private drawHUD(g: Game, inp: Input, mode: string) {
     const ctx = this.ctx, W = this.W, H = this.H;
     const touch = inp.touchMode;
@@ -2310,7 +2336,7 @@ export class Renderer {
     ctx.restore();
 
     // --- boss bar
-    const narrow = W < 640;
+    const narrow = W < 640 || H > W;
     let topY = narrow ? 12 + ph + 30 * u : 14;
     if (stages) {
       const label = objective ? `${g.gauntletStage + 1} / ${stages.length} · ${objective.name}` : '王家封印已解除';
@@ -2401,7 +2427,7 @@ export class Renderer {
     }
 
     // --- bottom HUD
-    if (!touch) this.drawBars(20, H - 66 * u, 250 * u, u, false);
+    if (!touch) this.drawBars(20, H - 66 * u, 292 * u, u, false);
     const mounted = g.activeVehicle;
     if (mounted) {
       const def = VEHICLES[mounted.kind];
@@ -2650,14 +2676,14 @@ export class Renderer {
     if (!compact) {
       this.panel(x - 8, y - 30 * u, w + 16, 82 * u);
       const t = THROWABLES[p.selectedThrowable];
-      const items: [string, number, string][] = [['🩹', p.bandages, 'H'], ['💉', p.medkits, 'H'], [t.icon, p.throwables[p.selectedThrowable], 'G/T']];
+      const items: [string, number, string][] = [['🩹', p.bandages, 'H·治疗'], ['💉', p.medkits, 'H·治疗'], [t.icon, p.throwables[p.selectedThrowable], 'G/T·投掷']];
       let ix = x;
       for (const [ic, n, k] of items) {
         ctx.globalAlpha = n > 0 ? 1 : 0.35;
         this.drawIcon(ic, ix + 9 * u, y - 15 * u, 18 * u);
         this.txt(`×${n}`, ix + 21 * u, y - 14 * u, 13 * u, '#f2efe6', 'left', 700, FONT_NUM);
-        this.txt(k, ix + 42 * u, y - 14 * u, 10 * u, 'rgba(255,255,255,0.4)', 'left', 700, FONT_NUM);
-        ix += 62 * u;
+        this.txt(k, ix + 42 * u, y - 14 * u, 10 * u, 'rgba(255,255,255,0.55)', 'left', 700, FONT_NUM);
+        ix += 80 * u;
         ctx.globalAlpha = 1;
       }
     }
@@ -2767,7 +2793,7 @@ export class Renderer {
         ctx.fillStyle = RARITY_COLORS[r];
         ctx.fillRect(-slot / 2 + 6, slot / 2 - 4, slot - 12, 3);
         this.drawIcon(it.def.icon, 0, -slot * 0.14, slot * 0.46);
-        const nm = it.def.name.length > 5 ? it.def.name.slice(0, 5) : it.def.name;
+        const nm = this.fitName(it.def.name, Math.max(9, 11 * u), slot - 8);
         this.txt(nm, 0, slot * 0.2, Math.max(9, 11 * u), '#f2efe6', 'center', 700);
         this.txt(`¥${fmtMoney(it.def.value)}`, 0, slot * 0.36, Math.max(8, 10 * u), '#ffcf4a', 'center', 700, FONT_NUM);
         if (!it.taken) {

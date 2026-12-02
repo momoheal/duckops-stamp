@@ -56,11 +56,11 @@ const ENTRIES: [string, string][] = [
   ['御花园北门', 'Royal Garden North Gate'], ['宝库东廊', 'East Vault Passage'],
   ['王家西宝库', 'West Royal Vault'], ['王家东宝库', 'East Royal Vault'], ['御花园', 'Royal Garden'],
   // Core UI and raid language
-  ['鸭鸭鸭行动 3D', 'Duck Duck Extraction 3D'], ['搜 · 打 · 撤', 'Loot · Fight · Extract'],
+  ['鸭鸭鸭行动 3D', 'DuckOps'], ['搜 · 打 · 撤', 'Loot · Fight · Extract'],
   ['搜刮物资，活着撤离', 'Loot gear and make it out alive'], ['行动开始 · 搜刮物资，活着撤离', 'Raid started · Loot gear and make it out alive'],
   ['行动', 'Raid'], ['战区', 'Zone'], ['地图标记 ·', 'Map markers ·'], ['选择战区', 'Select Zone'], ['当前战区', 'Current Zone'],
   ['撤离点', 'Extraction Point'], ['撤离', 'Extract'], ['正式撤离', 'successful extractions'], ['撤离成功', 'Extraction successful'],
-  ['撤离成功！', 'Extraction successful!'], ['成功带回', 'Successfully extracted'], ['未能撤离', 'Failed to extract'], ['行动失败 · 阵亡', 'Raid failed · Killed'], ['行动失败 · 失踪', 'Raid failed · MIA'],
+  ['撤离成功！', 'Extraction successful!'], ['成功带回', 'Successfully extracted '], ['未能撤离', 'Failed to extract'], ['行动失败 · 阵亡', 'Raid failed · Killed'], ['行动失败 · 失踪', 'Raid failed · MIA'],
   ['阵亡', 'Killed'], ['失踪', 'MIA'], ['击杀', 'Kills'], ['双杀', 'Double kill'], ['三杀', 'Triple kill'], ['四杀', 'Quad kill'], ['五杀', 'Penta kill'], ['暴走', 'Rampage'],
   ['存活', 'Survived'], ['失踪', 'MIA'], ['撤离成功', 'Extracted'], ['剩余时间', 'Time left'], ['背包价值', 'Loot value'], ['带出物资', 'Loot extracted'], ['击杀奖励', 'Kill reward'], ['损失物资', 'Loot lost'], ['本局得分', 'Raid score'], ['最高分', 'Best score'],
   ['仓库', 'Stash'], ['仓库余额', 'Stash balance'], ['仓库配装', 'Stash loadout'], ['仓库配装 · 无装备费', 'Stash loadout · No gear cost'], ['仓库配装 ·', 'Stash loadout ·'], ['仓库还是空的。撤离时带回枪械和护甲，或在商店购买。', 'Your stash is empty. Extract weapons and armor, or buy them in the shop.'],
@@ -76,7 +76,7 @@ const ENTRIES: [string, string][] = [
   ['搜刮物资放入背包（默认 20 格，可在仓库强化扩容）。捡到更好的枪械/护甲会立即自动装备；点「背包」可查看物资，点带绿点的枪/甲可直接换装，点其他物品则丢弃，也能一键丢弃最低价值物品。', 'Loot goes into your backpack (20 slots by default; upgrade capacity in the stash). Better weapons and armor equip automatically. Open the backpack to inspect loot, tap a green-marked weapon or armor to equip it, or tap another item to drop it. You can also drop the lowest-value item.'],
   ['进入', 'Enter'], ['绿色撤离点', 'green extraction zone'], ['停留 6 秒即可撤离。带出的枪械、护甲入库，其余物资折现。', 'Stay for 6 seconds to extract. Weapons and armor go to your stash; other loot converts to coins.'], ['阵亡或 6 分钟超时：背包物资与出击装备', 'On death or after 6 minutes: backpack loot and raid gear are'], ['全部丢失', 'lost'], ['鹅老大镇守军事基地，击败它可获得顶级物资。', 'The Goose Boss guards the military base. Defeat it for top-tier loot.'],
   ['暂无记录', 'No records yet'], ['完成一次撤离来登上排行榜！', 'Complete an extraction to enter the leaderboard!'], ['本地排行榜', 'Local Leaderboard'], ['排行榜', 'Leaderboard'], ['🏆 本地排行榜', '🏆 Local Leaderboard'], ['🏆 排行榜', '🏆 Leaderboard'], ['🎮 操作与规则', '🎮 Controls & Rules'], ['杀 ·', 'Kills ·'], [' 名', ''], ['排行榜第', 'Leaderboard rank'], ['★ 新纪录！', '★ New record!'], ['背包空空如也', 'Backpack is empty'], ['件枪械或护甲已入库 · 其余物资折现 ¥', ' weapons/armor added to stash · other loot converted to '], ['仓库增加 ¥', ' added to stash: '],
-  ['地图标记 ·', 'Map markers ·'], ['绿色为候选撤离点', 'Green marks possible extraction points'], ['橙色为首领驻地', 'Orange marks boss locations'], [' 次解锁', ' extractions to unlock'], ['当前战区', 'Current Zone'], ['关闭', 'Close'],
+  ['地图标记 ·', 'Map markers ·'], ['绿色为候选撤离点', 'Green marks possible extraction points'], ['橙色为首领驻地', 'Orange marks boss locations'], [' 次解锁', ' extracts to unlock'], ['当前战区', 'Current Zone'], ['关闭', 'Close'],
   ['撤离成功', 'Extraction successful'], ['成功带回训练物资。首通奖励已领取。', 'Training loot extracted. First-clear reward claimed.'], ['训练时间结束，可以免费再试一次。', 'Training time is up. Try again for free.'], ['可以免费再试一次。', 'You can try again for free.'], ['（跑刀）', '(Knife Run)'], ['（跑刀）', '(Knife Run)'], ['· 存活', '· Survived'], ['· 击杀', '· Kills'], ['· 装备「', '· Gear: “'], ['已带回', 'Extracted'], ['已丢失', 'Lost'], ['丢失物资', 'Loot lost'], ['背包物资与出击装备', 'backpack loot and raid gear'], ['背包价值', 'Loot value'], ['带出物资', 'Loot extracted'], ['击杀奖励', 'Kill reward'], ['放弃或重新部署将损失本局背包物资与出击装备', 'Abandoning or redeploying loses this raid’s backpack loot and gear'],
   ['确认重开？', 'Restart this raid?'], ['重新部署会放弃本局，并扣除下一局的装备费（如有）。确定重开？', 'Restarting abandons this raid and charges the next loadout fee, if any. Restart?'], ['返回大厅会放弃本局物资和出击装备。确定放弃？', 'Returning to the lobby abandons this raid’s loot and gear. Abandon?'],
   ['新手行动  ·', 'Training Raid ·'], ['E 搜索', 'E Search'], ['R 换弹', 'R Reload'], ['Esc 暂停', 'Esc Pause'],
@@ -107,8 +107,8 @@ const ENTRIES: [string, string][] = [
   ['跑刀', 'Knife Run'], ['零成本', 'No Cost'], ['M9 手枪 · 1 绷带', 'M9 Pistol · 1 Bandage'], ['突击', 'Assault'], ['MP5 · 二级甲 · 绷带×2 · 急救针 · 手雷', 'MP5 · Level 2 Armor · 2 Bandages · Medkit · Grenade'], ['重装', 'Heavy'], ['火力压制', 'Suppressive Fire'], ['M4A1 · 四级甲 · 绷带×3 · 急救针×2 · 手雷×2', 'M4A1 · Level 4 Armor · 3 Bandages · 2 Medkits · 2 Grenades'],
   ['扩容背包', 'Expanded Backpack'], ['每级 +4 格', '+4 slots per level'], ['20 格', '20 slots'], ['翻滚训练', 'Roll Training'], ['每级翻滚冷却 −0.07 秒', 'Roll cooldown −0.07 sec per level'], ['0.72 秒', '0.72 sec'], ['轻装疾行', 'Lightfoot'], ['每级移速 +6%', 'Move speed +6% per level'], [' 格', ' slots'],
   ['轻量扳机', 'Light Trigger'], ['扩容弹鼓', 'Drum Magazine'], ['自动化枪机', 'Full-Auto Conversion'], ['战术准镜', 'Tactical Optic'], ['竞赛枪管', 'Match Barrel'], ['快拉枪机', 'Quick Bolt'], ['弹链箱', 'Belt Box'], ['重型弹头', 'Heavy Warhead'], ['集束弹头', 'Cluster Warhead'], ['稳定枪机', 'Stable Bolt'], ['高装药', 'Hot Load'], ['穿甲弹', 'Armor-Piercing Ammo'], ['扩容弹匣', 'Extended Magazine'], ['轻量复进', 'Light Recoil Spring'], ['收束器', 'Choke'], ['快速弹夹', 'Fast Reload'], ['高爆战斗部', 'High-Explosive Warhead'], ['射速 +30%（手枪专属）', 'Fire rate +30% (pistols only)'], ['弹匣容量 +100%（冲锋枪/霰弹/机枪专属）', 'Magazine +100% (SMG/shotgun/LMG)'], ['射速 ×2.2 · 单发伤害 −25% · 散布 +15%（霰弹枪转全自动）', 'Fire rate ×2.2 · Damage −25% · Spread +15% (full-auto shotgun)'], ['散布 −40% · 射程 +15%（突击/狙击专属）', 'Spread −40% · Range +15% (rifles/snipers)'], ['伤害 +18% · 射程 +8%（狙击/精确射手专属）', 'Damage +18% · Range +8% (snipers/DMR)'], ['射速 +35% · 装填 −20%（狙击枪专属）', 'Fire rate +35% · Reload −20% (snipers)'], ['弹匣容量 +75%（机枪专属）', 'Magazine +75% (LMG)'], ['直击伤害 +60% · 爆炸伤害 +15%（火箭筒专属）', 'Direct hit +60% · Blast +15% (RPG)'], ['爆炸范围 +45% · 爆炸伤害 −15% · 直击 −15%（火箭筒清群弹头）', 'Blast radius +45% · Blast −15% · Direct −15% (RPG crowd round)'], ['后坐 −35% · 枪口上跳 −20%（不加散布）', 'Recoil −35% · Muzzle rise −20% (no spread penalty)'], ['伤害 +25% · 爆炸伤害 +25%', 'Damage +25% · Blast damage +25%'], ['穿透 +2', 'Penetration +2'], ['弹匣容量 +50%', 'Magazine capacity +50%'], ['射速 +20%', 'Fire rate +20%'], ['散布 −45%（仅霰弹枪）', 'Spread −45% (shotguns only)'], ['装填时间 −40%', 'Reload time −40%'], ['爆炸伤害 +40% · 范围 +15%（仅火箭筒）', 'Blast damage +40% · Radius +15% (RPG only)'], ['射速+30%', 'Fire rate +30%'], ['弹匣+100%', 'Magazine +100%'], ['全自动', 'Full auto'], ['准镜', 'Optic'], ['伤害+18%', 'Damage +18%'], ['射速+35%', 'Fire rate +35%'], ['弹匣+75%', 'Magazine +75%'], ['直击+60%', 'Direct +60%'], ['范围+45%', 'Radius +45%'], ['后坐−35%', 'Recoil −35%'], ['伤害+25%', 'Damage +25%'], ['穿透+2', 'Penetration +2'], ['弹匣+50%', 'Magazine +50%'], ['射速+20%', 'Fire rate +20%'], ['散布−45%', 'Spread −45%'], ['装填−40%', 'Reload −40%'], ['爆炸+40%', 'Blast +40%'], ['自修复涂层', 'Self-Repair Coating'], ['强化框架', 'Reinforced Frame'], ['复合插板', 'Composite Plates'], ['破甲应急', 'Emergency Breaker'], ['脱战 4 秒后每秒恢复 5 点护甲', 'Restore 5 armor per second after 4 seconds out of combat'], ['护甲上限 +25%', 'Armor cap +25%'], ['护甲吸收比例 60% → 78%', 'Armor absorption 60% → 78%'], ['护甲打空时免疫伤害 1.2 秒（CD 10 秒）', 'Become invulnerable for 1.2 seconds when armor breaks (10 sec cooldown)'], ['自动回甲', 'Armor Regen'], ['上限+25%', 'Armor cap +25%'], ['吸收78%', '78% absorption'], ['破甲无敌', 'Break Shield'], ['绷带×', 'Bandage ×'], ['急救针×', 'Medkit ×'], ['自定义配装', 'Custom Loadout'], ['仅携带入库装备', 'Use stashed gear only'],
-  ['全部', 'All'], ['伤害', 'Damage'], ['射速', 'Fire Rate'], ['弹匣', 'Magazine'], ['散布', 'Spread'], ['装填', 'Reload'], ['穿透', 'Penetration'], ['治疗 40 点生命', 'Restore 40 health'], ['治疗 90 点生命', 'Restore 90 health'], ['拥有的装备', 'Owned Gear'], ['药品与投掷物', 'Medical & Throwables'], ['购买装备', 'Buy Gear'], ['角色强化', 'Character Upgrades'], ['卸下', 'Unequip'], ['携带药品/投掷物 ×', 'Carry medical/throwables ×'], ['可用余额', 'Available Coins'], ['先在仓库买入并持有药品/投掷物，再勾选本次携带量；出击时从库存扣除，成功撤离后归还并加上路上搜到的补给。投掷物携带总数上限', 'Buy and hold medical supplies or throwables in your stash, then select how many to carry. They are deducted on deployment and returned after a successful extraction, along with any supplies found in the field. Throwable carry limit: '], ['，库存无上限。', '; stash capacity is unlimited.'], ['库存', 'In stock'], ['· 携带', '· Carrying'], ['· 单价 ¥', '· Unit price: Coins '], ['买入 ¥', 'Buy · Coins '], ['卖出 ¥', 'Sell · Coins '], ['减少携带', 'Reduce carried amount'], ['增加携带', 'Increase carried amount'], ['RPM · 弹匣 ', 'RPM · Magazine '], ['伤 ', 'DMG '], ['· 在库', '· In stash'], ['购买', 'Buy'], ['永久强化，对所有角色生效。等级越高，升级费用越贵。', 'Permanent upgrades apply to all characters. Higher levels cost more.'], ['当前', 'Current'], ['等级 ', 'Level '], ['已满级', 'Max level'], ['升级 ¥', 'Upgrade · Coins '], ['排序方式', 'Sort by'], ['按价值', 'Value'], ['按稀有度', 'Rarity'], ['按名称', 'Name'], ['· 护甲', '· Armor'], ['已配装 · 卸下', 'Equipped · Unequip'], ['配装', 'Equip'], ['已配装的物品无法卖出', 'Equipped items cannot be sold'], ['卖出一件', 'Sell one'], ['改造槽', 'Mod Slots'], ['护甲改装', 'Armor Mods'], ['已满 · 同类改造不可重复', 'Full · Duplicate mods are not allowed'], ['这个分类还没有装备，去商店买一件吧。', 'No gear in this category. Buy something in the shop.'], ['仓库还是空的。撤离时带回枪械和护甲，或在商店购买。', 'Your stash is empty. Extract weapons and armor, or buy them in the shop.'], ['武器改造按枪种开放：手枪可装轻量扳机，冲锋枪与机枪有扩容弹鼓/弹链箱，霰弹枪可改自动化枪机或收束器，突击步枪与狙击枪有战术准镜，狙击枪另有竞赛枪管与快拉枪机，火箭筒可在高爆、重型、集束三种弹头间选择；普通枪 2 槽、传说枪 3 槽。护甲 1–6 级可选，五/六级甲有 3 个改装槽（自动回甲、上限 +25%、吸收 78%、破甲 1.2 秒无敌）。已配装物品不可卖出；药品与投掷物在仓库买入后按携带量带入行动。', 'Weapon mods depend on weapon type: pistols take a light trigger, SMGs and LMGs get drum/belt magazines, shotguns can convert to full-auto or take a choke, rifles and snipers get a tactical optic, snipers also take a match barrel or quick bolt, and RPGs choose between high-explosive, heavy, or cluster warheads. Standard guns have 2 slots; legendary guns have 3. Choose from Armor Levels 1–6; Level 5 and 6 armor have 3 mod slots (regen, +25% cap, 78% absorption, or 1.2 sec break shield). Equipped gear cannot be sold. Buy medical supplies and throwables in the stash, then carry what you need into a raid.'],
-  ['货物价值', 'Loot value'], ['地图标记', 'Map markers'], ['正式撤离次数', 'successful extractions'], ['背包满', 'Backpack full'], ['搜索中', 'Searching'], ['搜索中…', 'Searching…'], ['已搜完', 'Searched'], ['空空如也', 'Empty'], ['关闭 · 离开自动关闭', 'Close · closes automatically when you leave'], ['[E] 关闭 · 离开自动关闭', '[E] Close · closes automatically when you leave'], ['[E] 搜索 ·', '[E] Search ·'], ['搜索 ·', 'Search ·'], ['护甲', 'Armor'], ['无护甲', 'No Armor'], ['换弹中…', 'Reloading…'], ['丢弃最低价值', 'Drop Lowest Value'], ['背包 · 点枪/甲装备 · 点其他丢弃', 'Backpack · Tap gun/armor to equip · Tap other items to drop'], ['鼠标', 'Mouse'], ['· 阶段', '· Phase'], ['冲撞', 'Charge'], ['震地', 'Quake'], ['冲击', 'Impact'], ['召唤', 'Summon'], ['新手行动', 'Training Raid'],
+  ['全部', 'All'], ['伤害', 'Damage'], ['射速', 'Fire Rate'], ['弹匣', 'Magazine'], ['散布', 'Spread'], ['装填', 'Reload'], ['穿透', 'Penetration'], ['治疗 40 点生命', 'Restore 40 health'], ['治疗 90 点生命', 'Restore 90 health'], ['拥有的装备', 'Owned Gear'], ['药品与投掷物', 'Medical & Throwables'], ['购买装备', 'Buy Gear'], ['角色强化', 'Character Upgrades'], ['卸下', 'Unequip'], ['携带药品/投掷物 ×', 'Carry medical/throwables ×'], ['可用余额', 'Available balance'], ['先在仓库买入并持有药品/投掷物，再勾选本次携带量；出击时从库存扣除，成功撤离后归还并加上路上搜到的补给。投掷物携带总数上限', 'Buy and hold medical supplies or throwables in your stash, then select how many to carry. They are deducted on deployment and returned after a successful extraction, along with any supplies found in the field. Throwable carry limit: '], ['，库存无上限。', '; stash capacity is unlimited.'], ['库存', 'In stock'], ['· 携带', '· Carrying'], ['· 单价 ¥', '· Unit price: Coins '], ['买入 ¥', 'Buy · Coins '], ['卖出 ¥', 'Sell · Coins '], ['减少携带', 'Reduce carried amount'], ['增加携带', 'Increase carried amount'], ['RPM · 弹匣 ', 'RPM · Magazine '], ['伤 ', 'DMG '], ['· 在库', '· In stash'], ['购买', 'Buy'], ['永久强化，对所有角色生效。等级越高，升级费用越贵。', 'Permanent upgrades apply to all characters. Higher levels cost more.'], ['当前', 'Current'], ['等级 ', 'Level '], ['已满级', 'Max level'], ['升级 ¥', 'Upgrade · Coins '], ['排序方式', 'Sort by'], ['按价值', 'Value'], ['按稀有度', 'Rarity'], ['按名称', 'Name'], ['· 护甲', '· Armor'], ['已配装 · 卸下', 'Equipped · Unequip'], ['配装', 'Equip'], ['已配装的物品无法卖出', 'Equipped items cannot be sold'], ['卖出一件', 'Sell one'], ['改造槽', 'Mod Slots'], ['护甲改装', 'Armor Mods'], ['已满 · 同类改造不可重复', 'Full · Duplicate mods are not allowed'], ['这个分类还没有装备，去商店买一件吧。', 'No gear in this category. Buy something in the shop.'], ['仓库还是空的。撤离时带回枪械和护甲，或在商店购买。', 'Your stash is empty. Extract weapons and armor, or buy them in the shop.'], ['武器改造按枪种开放：手枪可装轻量扳机，冲锋枪与机枪有扩容弹鼓/弹链箱，霰弹枪可改自动化枪机或收束器，突击步枪与狙击枪有战术准镜，狙击枪另有竞赛枪管与快拉枪机，火箭筒可在高爆、重型、集束三种弹头间选择；普通枪 2 槽、传说枪 3 槽。护甲 1–6 级可选，五/六级甲有 3 个改装槽（自动回甲、上限 +25%、吸收 78%、破甲 1.2 秒无敌）。已配装物品不可卖出；药品与投掷物在仓库买入后按携带量带入行动。', 'Weapon mods depend on weapon type: pistols take a light trigger, SMGs and LMGs get drum/belt magazines, shotguns can convert to full-auto or take a choke, rifles and snipers get a tactical optic, snipers also take a match barrel or quick bolt, and RPGs choose between high-explosive, heavy, or cluster warheads. Standard guns have 2 slots; legendary guns have 3. Choose from Armor Levels 1–6; Level 5 and 6 armor have 3 mod slots (regen, +25% cap, 78% absorption, or 1.2 sec break shield). Equipped gear cannot be sold. Buy medical supplies and throwables in the stash, then carry what you need into a raid.'],
+  ['货物价值', 'Loot value'], ['地图标记', 'Map markers'], ['正式撤离次数', 'successful extractions'], ['背包满', 'Backpack full'], ['搜索中', 'Searching'], ['搜索中…', 'Searching…'], ['已搜完', 'Searched'], ['空空如也', 'Empty'], ['关闭 · 离开自动关闭', 'Close · closes automatically when you leave'], ['[E] 关闭 · 离开自动关闭', '[E] Close · closes automatically when you leave'], ['[E] 搜索 ·', '[E] Search ·'], ['搜索 ·', 'Search ·'], ['护甲', 'Armor'], ['无护甲', 'No Armor'], ['换弹中…', 'Reloading…'], ['丢弃最低价值', 'Drop Lowest Value'], ['背包 · 点枪/甲装备 · 点其他丢弃', 'Backpack · Tap to equip / drop'], ['鼠标', 'Mouse'], ['· 阶段', '· Phase'], ['冲撞', 'Charge'], ['震地', 'Quake'], ['冲击', 'Impact'], ['召唤', 'Summon'], ['新手行动', 'Training Raid'],
   ['击退挡路的小鸡（右半屏拖动开火）', 'Defeat the blocking chick (drag the right half to fire)'], ['向右走进军械室，点「搜索」拾取冲锋枪', 'Move right into the armory and tap “Search” to pick up the SMG'], ['击退军械室的 2 名鸭匪', 'Defeat the 2 raiders in the armory'], ['搜第二个补给箱 · 点背包可换上掉落的枪', 'Search the second supply crate · Open the backpack to equip the dropped gun'], ['前往绿色撤离点', 'Reach the green extraction point'], ['撤离点遭伏击！击退 2 名鸭匪', 'Ambush at the extraction point! Defeat 2 raiders'], ['留在撤离区内坚守 6 秒', 'Stay inside the extraction zone for 6 seconds'], ['击退挡路的小鸡（鼠标瞄准射击）', 'Defeat the blocking chick (aim and fire with the mouse)'], ['向右走进军械室，按 E 拾取冲锋枪', 'Move right into the armory and press E to pick up the SMG'], ['搜第二个补给箱 · 点背包装备掉落的枪', 'Search the second supply crate · Open the backpack to equip the dropped gun'], ['目标：拾取武器 → 击退鸭匪 → 搜刮 → 安全撤离', 'Goal: Pick up a weapon → Defeat raiders → Loot → Extract safely'],
   ['背包 · 丢弃最低价值', 'Backpack · Drop lowest value'], ['丢弃最低价值', 'Drop Lowest Value'], ['撤离点遭伏击！', 'Ambush at the extraction point!'], ['撤离点：', 'Extraction points: '], ['广告复活', 'Revive via ad'], ['重返战场 · 物资保留', 'Back to the fight · Keep your loot'], ['复活成功！立刻转移，敌人暂时被击退', 'Revived! Move now; nearby enemies are pushed back temporarily'], ['治疗被打断', 'Healing interrupted'], ['已丢弃', 'Dropped'], ['已装备', 'Equipped'], ['生命值已满', 'Health is full'], ['没有医疗物资', 'No medical supplies'], ['切换至', 'Switched to'], ['没有投掷物', 'No throwables'], ['投出', 'Threw'], ['鸡蛋！', 'Egg!'], ['背刺!', 'Backstab!'], ['格挡', 'Blocked'], ['破甲!', 'Armor broken!'], [' 出现了！双首领战', ' appeared! Double boss fight'], [' 出现了！', ' appeared!'], ['注意首领技能预警', 'Watch for boss attack warnings'], ['的遗体', ' remains'], ['击败', 'Defeated'], [' 名首领存活', ' bosses remain'], ['还有', 'Remaining: '], ['搜刮它的遗体获取顶级物资', 'Loot its remains for top-tier gear'], ['闪避', 'Dodge'], ['护甲已损坏！', 'Armor broken!'], ['护甲碎裂', 'Armor shattered'], ['应急护盾！', 'Emergency shield!'], ['破甲应急护盾启动 · 1.2 秒免疫', 'Emergency break shield active · 1.2 sec immunity'], ['背包物资全部丢失', 'All backpack loot lost'], ['带出物资 ¥', 'Loot extracted · Coins '], ['行动时间耗尽 · 失踪', 'Time expired · MIA'], ['背包已满 · 可以考虑撤离了', 'Backpack full · Consider extracting'], ['背包已满，丢弃', 'Backpack full, drop'], ['绷带 +1', 'Bandage +1'], ['急救针 +1', 'Medkit +1'], ['装备', 'Gear'], [' · 点背包可装备', ' · Open backpack to equip'], ['拾取', 'Picked up'], ['获得新武器：', 'New weapon: '], [' · 背包已满', ' · Backpack full'], ['物品：', 'Item: '], ['发现', 'Found'], ['★ 大红出货 ★', '★ High-tier loot! ★'], ['武器到手！', 'Weapon acquired!'], ['军械室附近出现鸭匪，开火击退它们', 'Raiders near the armory! Open fire and push them back'], ['补给到手', 'Supplies acquired'], ['前往绿色撤离点，注意最后的埋伏', 'Head to the green extraction point and watch for a final ambush'], ['挡路的小鸡还剩', 'Chicks remaining: '], ['通路打开', 'Path clear'], ['向右进入军械室，搜武器箱拿枪', 'Head right into the armory and search the weapon crate'], ['鸭匪还剩', 'Raiders remaining: '], ['鸭匪已清除', 'Raiders cleared'], ['它们掉了枪！点「背包」点带绿点的枪即可换装', 'They dropped a weapon! Open “Backpack” and tap the green-marked gun to equip it'], ['搜第二个补给箱，然后前往撤离点', 'Search the second supply crate, then head to extraction'], ['提示：点背包 → 点绿色的枪 → 换上鸭匪的武器', 'Tip: Open Backpack → Tap the green-marked gun → Equip the raider’s weapon'], ['埋伏击退！', 'Ambush repelled!'], ['留在撤离区内完成撤离', 'Stay inside the extraction zone to complete the extraction'], [' · 坚守 ', ' · Hold for '], ['⚠ 撤离点遭伏击！', '⚠ Ambush at extraction!'], ['两名鸭匪已从近处扑来，击退它们', 'Two raiders are closing in. Defeat them.'], ['⚠ 敌人正在逼近撤离点！', '⚠ Enemies are closing in on extraction!'], ['撤离中断！', 'Extraction interrupted!'], ['⚠ 侦测到敌方小队进入战区', '⚠ Enemy squad detected in the zone'], ['剩余 60 秒', '60 seconds remaining'], ['尽快前往撤离点！', 'Reach an extraction point quickly!'], ['晕眩!', 'Stunned!'], ['震地践踏！', 'Quake stomp!'], ['震地！附近鸭匪被唤醒', 'Quake! Nearby raiders are alerted'], ['炉心热浪！', 'Furnace heat wave!'], ['寒潮减速！', 'Cold wave slowed you!'], ['鸭后的巢穴已挤满杂兵', 'The Broodqueen’s nest is crowded with minions'], ['孵巢增援！', 'Nest reinforcements!'], ['召集护卫！', 'Guards summoned!'], ['召来 ', 'Summoned '], [' 名增援', ' reinforcements'], ['冰缓!', 'Chilled!'], ['冰弹减速！', 'Ice rounds slowed you!'], ['烟雾展开！', 'Smoke deployed!'], ['目眩!', 'Blinded!'], [' 个目标，目眩 2.6 秒', ' targets blinded for 2.6 sec'], ['闪光命中', 'Flash hit'], ['闪光弹未命中目标', 'Flashbang missed'], ['燃烧区域形成，靠近会被灼烧', 'Burning area created. Keep your distance.'],
   ['撤离中 · 保持在区域内', 'Extracting · Stay in the zone'], ['搜索中…', 'Searching…'], ['背包', 'Backpack'], ['搜索中', 'Searching'], ['[E] 搜索 ·', '[E] Search ·'], ['关闭', 'Close'], ['关闭 · 离开自动关闭', 'Close · closes automatically when you leave'],
@@ -129,7 +129,7 @@ const ENTRIES: [string, string][] = [
   ['僚机扫射！', 'Wingman strafe!'], ['被雷达锁定！', 'Radar lock!'], ['冰墙封锁！', 'Ice wall!'],
   ['战斗机', 'Fighter Jet'], ['扫射', 'Strafe'],
   ['焦土空袭', 'Scorched Earth Raid'], ['极地雷网', 'Polar Minefield'],
-  ['塔台直升机坪', 'Tower Helipad'], ['西侧运输机', 'West Transport'], ['中央停车场', 'Central Parking'],
+  ['塔台直升机坪', 'Control Tower Helipad'], ['西侧运输机', 'West Transport'], ['中央停车场', 'Central Parking'],
   ['王牌飞行徽章', 'Ace Pilot Badge'], ['极地雷达核心', 'Polar Radar Core'],
   ['正在载入行动', 'Loading the game'], ['正在空降战区', 'Deploying to drop zone'], ['仓库分区', 'Armory sections'], ['本次配装', 'Current Loadout'],
   ['关卡准备失败', 'Could not prepare the raid'], ['战区画面初始化失败', 'Could not render the drop zone'], ['战区首帧等待超时', 'Timed out waiting for the drop zone'],
@@ -151,7 +151,7 @@ const ENTRIES: [string, string][] = [
   ['选择配装', 'Choose a loadout'], ['单发伤害', 'Damage per shot'],
   ['实际装备费', 'Actual gear cost'], ['去商店买一把武器', 'Buy a weapon in the shop'],
   ['角色', 'Operator'], ['战区', 'Zone'], ['武器专精', 'Weapon specialty'], ['人物特性', 'Operator trait'],
-  ['护甲按二级甲计算', 'Armor shown with a level 2 vest'], ['推荐预算', 'Suggested budget'],
+  ['护甲按二级甲计算', 'Armor shown with a level 2 vest'], ['推荐预算', 'Budget'],
   ['战区列表', 'Zone list'], ['载具站：有', 'Vehicle station: Yes'], ['载具站：无', 'Vehicle station: None'],
   [' 个可驾驶点位', ' driveable spots'],
   ['突击步枪与冲锋枪伤害 +12%', '+12% assault rifle and SMG damage'], ['换弹时间 −8%', '−8% reload time'],
@@ -180,6 +180,86 @@ const ENTRIES: [string, string][] = [
   ['生效改装', 'Active mods'], ['未改装', 'Stock'], ['标准供弹', 'Standard feed'], ['弹鼓供弹', 'Drum feed'],
   ['弹链供弹', 'Belt feed'], ['拉环换弹中', 'Quick-pull reloading'], ['换弹中', 'Reloading'],
   ['出击预算旋钮', 'Raid budget knob'],
+  // Added 2026-12-02: airbase loot, rooms, vehicles, weapon mods, shop, boss toasts, vehicle HUD
+  ['航空铆钉', 'Aviation Rivets'],
+  ['飞行员徽章', "Pilot's Badge"],
+  ['飞行记录仪', 'Flight Recorder'],
+  ['引擎部件', 'Engine Parts'],
+  ['王牌头盔', 'Ace Helmet'],
+  ['东翼机库', 'East Hangar'],
+  ['西翼机库', 'West Hangar'],
+  ['指挥掩体', 'Command Bunker'],
+  ['熔岩油库', 'Lava Oil Depot'],
+  ['火炮阵地', 'Artillery Position'],
+  ['装甲车场', 'Armor Yard'],
+  ['飞行区', 'Flight Zone'],
+  ['两栖试车池', 'Amphibious Test Pool'],
+  ['旗庭西南', 'Southwest Flag Court'],
+  ['旗庭东南', 'Southeast Flag Court'],
+  ['旗庭西北', 'Northwest Flag Court'],
+  ['旗庭正北', 'North Flag Court'],
+  ['登宫殿金阶', 'Ascend the palace golden steps'],
+  ['沿旗庭东侧向北', 'North along the east side of the Flag Court'],
+  ['从南门进入', 'Enter from the south gate'],
+  ['机库军械、重火力箱与双首领战利品', 'Hangar ordnance, heavy weapon crates, and dual-boss loot'],
+  ['赤隼重型坦克', 'Crimson Falcon Heavy Tank'],
+  ['玄甲重型坦克', 'Xuanjia Heavy Tank'],
+  ['猎风重型坦克', 'Windhunter Heavy Tank'],
+  ['壁垒重型坦克', 'Bulwark Heavy Tank'],
+  ['黑曜重型坦克', 'Obsidian Heavy Tank'],
+  ['山虎机能皮卡', 'Shanhu Performance Pickup'],
+  ['荒原皮卡', 'Wasteland Pickup'],
+  ['巡卫轿车', 'Patrol Sedan'],
+  ['迅影轿车', 'Swift Shadow Sedan'],
+  ['机炮', 'Autocannon'],
+  ['炮弹', 'Shells'],
+  ['对空射击', 'Anti-air fire'],
+  ['无武装', 'Unarmed'],
+  ['压制时长 +0.4 秒', 'Suppression +0.4s'],
+  ['定点压制', 'Pinned Suppression'],
+  ['命中压制', 'Hit Suppression'],
+  ['猎杀节奏', 'Hunter Rhythm'],
+  ['精准连射', 'Precision Burst'],
+  ['聚能弹头', 'Focused Warhead'],
+  ['过载枪机', 'Overloaded Bolt'],
+  ['弹幕模式', 'Barrage Mode'],
+  ['射速 +40%，但每发有 8% 概率卡壳空放（高风险）', 'Fire rate +40%, but each shot has an 8% chance to jam and misfire (high risk)'],
+  ['射速+40%·会卡壳', 'Fire rate +40% · may jam'],
+  ['余额不足', 'Insufficient balance'],
+  ['卡壳', 'Jam'], ['首领', 'Boss'],
+  ['商品详情', 'Item details'],
+  ['冰雷引爆！', 'Ice mine detonated!'],
+  ['失去目标', 'Target lost'],
+  ['第二阶段', 'Phase 2'],
+  ['已增加', 'Added'],
+  [' 名敌人', ' enemies'],
+  ['附近没有空位，移动后再试', 'No free spot nearby, move and try again'],
+  ['这里没有安全的下车位置', 'No safe place to exit here'],
+  ['左摇杆驾驶 · 靠近载具按交互键进入', 'Left stick to drive · Press interact near a vehicle'],
+  ['WASD 驾驶 · E 离开 · 无武装', 'WASD drive · E to exit · Unarmed'],
+  ['落地后按 E 离开', 'Press E to exit after landing'],
+  ['当前浏览器无法初始化 3D 画面。请启用硬件加速或换用支持 WebGL 2 的浏览器。', 'This browser cannot initialize 3D graphics. Enable hardware acceleration or switch to a browser with WebGL 2 support.'],
+  ['不限时', 'No time limit'], ['配装详情', 'Loadout details'],
+  ['响尾蛇', 'Sidewinder'], ['飞行员徽章', 'Pilot Badge'], ['近距', 'Close range'],
+  ['无', 'None'],
+  ['再次部署（跑刀）', 'Deploy Again (Knife Run)'],
+  ['」已丢失', '” Lost'], ['」已带回', '” Extracted'],
+  ['铁甲卫', 'Iron Guard'],
+  ['塔台', 'Control Tower'], ['冰封雷达站', 'Frozen Radar Station'], ['各国主战坦克展示区', 'World MBT Display'], ['靶区', 'Firing Range'],
+  ['燃烧', 'Burning'], ['锁定', 'Lock-on'], ['冰墙', 'Ice Wall'], ['地雷', 'Mines'],
+  ['散布 −45%（霰弹枪专属）', 'Spread −45% (Shotguns only)'],
+  ['射速 ×1.8 · 单发伤害 −25% · 散布 +15%（霰弹枪转全自动）', 'Fire rate ×1.8 · Damage per shot −25% · Spread +15% (converts shotgun to full-auto)'],
+  ['爆炸伤害 +40% · 范围 +15%（火箭筒专属）', 'Blast damage +40% · Radius +15% (RPG only)'],
+  ['弹丸 +1 · 散布 −15%', 'Pellets +1 · Spread −15%'], ['射速额外 +10%', 'Fire rate +10% extra'],
+  ['装填额外 −10%', 'Reload time −10% extra'], ['爆炸额外 +10%', 'Blast damage +10% extra'],
+  ['驾驶', 'Drive'], ['离开载具', 'Exit Vehicle'], ['离开', 'Exit'], ['榴弹', 'HE Shell'], ['冰霜地雷！', 'Frost mines!'],
+  ['C 背包武器', 'C Backpack weapon'], ['背包没有装备。', 'Your backpack is empty.'],
+  ['主武器', 'Primary weapon'], ['余额', 'Balance'],
+  ['背包里没有武器', 'No weapon in your backpack'], ['压制!', 'Suppressed!'], ['可重新部署', 'Redeploy available'],
+  ['开始撤离：', 'Starting Extract: '], ['下一站：', 'Next stop: '], ['前往', 'Go to '],
+  ['靶场就绪 · 靠近载具按 E 进入', 'Range ready · Approach a vehicle and press E to enter'],
+  ['靶场敌人已满', 'The range is full of enemies'],
+  [' 件枪械或护甲已入库 · 其余物资折现 ¥', ' weapons/armor added to stash · other loot converted to '],
 ];
 
 const EN = new Map(ENTRIES);
@@ -197,11 +277,26 @@ let locale: Locale = readStoredLocale() ?? defaultLocale();
 
 export function getLocale(): Locale { return locale; }
 
+// Leftover CJK punctuation after entry replacement (e.g. the 」 in the
+// GameOver subtitle, or ，/。 in interpolated training lines) has no
+// CJK-ideograph key by design, so no entry can ever match it. Normalize it
+// to ASCII punctuation. The guard above also triggers on CJK punctuation
+// (U+3000–U+303F) so a punctuation-only fragment — React splits JSX text at
+// expression boundaries, so 」 can end up as its own text node — still
+// reaches this pass. This runs only in EN mode (translate() early-returns
+// for zh above), so Chinese text is untouched.
+const CJK_PUNCT: Record<string, string> = {
+  '。': '.', '，': ',', '、': ',', '；': ';', '：': ':', '？': '?', '！': '!',
+  '「': '“', '」': '”', '『': '‘', '』': '’',
+  '（': '(', '）': ')', '【': '[', '】': ']',
+};
+
 export function translate(source: string): string {
-  if (locale !== 'en' || !/[\u3400-\u9fff¥]/.test(source)) return source;
+  if (locale !== 'en' || !/[\u3400-\u9fff¥\u3000-\u303f]/.test(source)) return source;
   let result = source.replace(matchPattern, (match) => EN.get(match) ?? match);
   result = result.replace(/¥\s*/g, 'Coins ');
   result = result.replace(/(\d+(?:\.\d+)?)万/g, (_match, amount: string) => (Number(amount) * 10000).toLocaleString('en-US'));
+  result = result.replace(/[。，、；：？！「」『』（）【】]/g, (ch) => CJK_PUNCT[ch] ?? ch);
   return result;
 }
 
@@ -226,7 +321,7 @@ function applyDocumentLocale() {
   if (typeof document === 'undefined') return;
   document.documentElement.lang = locale === 'en' ? 'en' : 'zh-CN';
   document.documentElement.dir = 'ltr';
-  document.title = locale === 'en' ? 'Duck Duck Extraction 3D' : '鸭鸭鸭行动 3D';
+  document.title = locale === 'en' ? 'DuckOps' : '鸭鸭鸭行动 3D';
   const description = document.querySelector<HTMLMetaElement>('meta[name="description"]');
   if (description) description.content = locale === 'en'
     ? 'A single-player, top-down extraction shooter. Loot, fight bosses, and extract before time runs out.'
