@@ -1,14 +1,19 @@
 import { createHmac } from 'node:crypto';
 import { createServer } from 'node:http';
 
-const { TAPTAP_MINIAPP_ID, TAPTAP_MINIAPP_SECRET, TAPTAP_SESSION_SIGNING_KEY, TAPTAP_H5_ORIGIN } = process.env;
-if (!TAPTAP_MINIAPP_ID || !TAPTAP_MINIAPP_SECRET || Buffer.byteLength(TAPTAP_SESSION_SIGNING_KEY ?? '') < 32 || !TAPTAP_H5_ORIGIN) {
-  throw new Error('Configure TAPTAP_MINIAPP_ID, TAPTAP_MINIAPP_SECRET, TAPTAP_SESSION_SIGNING_KEY (at least 32 bytes), and TAPTAP_H5_ORIGIN.');
+const {
+  TAPTAP_MINIAPP_ID, TAPTAP_MINIAPP_SECRET, TAPTAP_SESSION_SIGNING_KEY, TAPTAP_H5_ORIGINS, TAPTAP_H5_ORIGIN,
+} = process.env;
+if (!TAPTAP_MINIAPP_ID || !TAPTAP_MINIAPP_SECRET || Buffer.byteLength(TAPTAP_SESSION_SIGNING_KEY ?? '') < 32) {
+  throw new Error('Configure TAPTAP_MINIAPP_ID, TAPTAP_MINIAPP_SECRET, and TAPTAP_SESSION_SIGNING_KEY (at least 32 bytes).');
 }
 
-const h5Origin = new URL(TAPTAP_H5_ORIGIN);
-if (h5Origin.protocol !== 'https:' || h5Origin.origin !== TAPTAP_H5_ORIGIN) {
-  throw new Error('TAPTAP_H5_ORIGIN must be an exact HTTPS origin without a trailing slash.');
+const configuredOrigins = TAPTAP_H5_ORIGINS ?? TAPTAP_H5_ORIGIN ?? '';
+const allowedOrigins = new Set(configuredOrigins.split(',').map((origin) => origin.trim()).filter(Boolean));
+for (const origin of allowedOrigins) {
+  if (!origin.startsWith('https://') || origin.includes('*') || !URL.canParse(origin) || new URL(origin).origin !== origin) {
+    throw new Error('TAPTAP_H5_ORIGINS must contain only exact HTTPS origins without paths or wildcards.');
+  }
 }
 
 const tapEndpoint = 'https://cloud-miniapp.tapapis.cn/auth/v1/jscode2session';
@@ -54,11 +59,16 @@ async function handleLogin(req, res) {
     return;
   }
   if (req.url !== loginPath) return respond(res, 404, {});
-  if (req.headers.origin !== h5Origin.origin) return respond(res, 403, {});
-  res.setHeader('Access-Control-Allow-Origin', h5Origin.origin);
   res.setHeader('Vary', 'Origin');
+  const origin = req.headers.origin;
+  if (!allowedOrigins.has(origin)) return respond(res, 403, {});
+  res.setHeader('Access-Control-Allow-Origin', origin);
   if (req.method === 'OPTIONS') {
-    res.writeHead(204, { 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'Content-Type' });
+    res.writeHead(204, {
+      'Access-Control-Allow-Methods': 'POST',
+      'Access-Control-Allow-Headers': 'Content-Type',
+      'Cache-Control': 'no-store',
+    });
     res.end();
     return;
   }

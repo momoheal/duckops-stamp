@@ -12,7 +12,24 @@
 | 会话 | `token` 是非空字符串，前端把它当作不透明值。`expiresAt` 是服务器计算的未来时间，使用整数毫秒。仓库示例服务签发一小时会话，自建服务可使用自己的会话有效期。 |
 | 响应头 | JSON 响应使用 `Content-Type: application/json`，包含会话的响应使用 `Cache-Control: no-store`。 |
 
-跨域部署时，在网关或云函数处理 `OPTIONS`，返回 `204`，允许 `POST` 和 `Content-Type`。对授权 H5 来源的预检、成功及错误响应都应设置 `Access-Control-Allow-Origin`。生产环境按真实 TapTap H5 页面的 `Origin` 放行，开发环境按实际本地来源单独配置。若动态返回多个允许来源，附上 `Vary: Origin`。前端直接请求最终地址，接口需要直接返回 JSON 并避免重定向。
+跨域部署时，从服务端配置读取允许来源列表。收到白名单中的 `Origin` 时，预检返回 `204`，允许 `POST` 和 `Content-Type`。预检、成功及错误响应都回显这个来源，并带 `Vary: Origin`。缺少 `Origin` 或来源不在名单内时，返回 `403`，省略 `Access-Control-Allow-Origin`，请求不会进入换票流程。前端直接请求最终 HTTPS 地址，接口需要直接返回 JSON。
+
+仓库示例服务读取 `TAPTAP_H5_ORIGINS`。每个来源填写 `https://`、主机及实际使用的非默认端口，多个来源用逗号分隔。填写时省略路径、查询串和末尾斜杠，使用精确来源。新变量未定义时会读取旧的 `TAPTAP_H5_ORIGIN`。如果显式把新变量置空，白名单为空，服务可以启动和健康检查，换票被拒绝。更新托管环境变量后重启或重新部署后端即可生效。
+
+## 真机查找与验证 Origin
+
+1. 用 TapTap 客户端扫码打开 H5 自测包，连接游戏页面的调试器。Android 按官方流程开启 USB 和游戏内调试、运行 `adb forward tcp:9229 tcp:9229`，从 Chrome `chrome://inspect/#devices` 找到游戏页面。iOS 在设备开启网页检查器，从 Mac Safari 的「开发」菜单选择游戏运行容器。进入游戏页面的 Console 执行 `location.origin`，记录页面来源供对照。 [TapTap 真机调试指南](https://developer.taptap.cn/minigameapidoc/dev/dev-support/debugging/)
+2. 在 Network 面板启用保留日志，点击游戏内的 TapTap 登录，找到换票地址对应的 `OPTIONS`。展开 **Request Headers → Origin**，复制该请求头的完整值。这是白名单的依据，尤其应区分扫码自测容器和正式运行容器。即使白名单为空、预检返回 `403`，仍可读取收到的 `Origin`。如果宿主未开放 Network 面板，可从 HTTPS 网关或云函数入口的请求日志读 `OPTIONS` 的 `Origin`，日志只记录方法、路径、状态和 `Origin`。提供实际值即可，避免分享含临时凭证或会话的请求体、响应体或完整 HAR。
+3. 将实测的有效 HTTPS 来源加入 `TAPTAP_H5_ORIGINS`，重启后端，再用同一个 H5 自测包复验。预检应返回 `204`，`Access-Control-Allow-Origin` 应与请求头一致，随后应能看到 POST。若请求头缺失或是字面值 `null`，保留拒绝策略，提供系统、TapTap 客户端版本、自测包编号及脱敏的请求头，核对宿主运行环境。上线前在正式容器复测来源，按实际使用范围收紧白名单。
+
+填入实际地址和来源后，可从终端核对预检。`$h5Origin` 使用从请求头读到的值。
+
+```powershell
+curl.exe -i -X OPTIONS $env:VITE_TAPTAP_LOGIN_URL `
+  -H "Origin: $h5Origin" `
+  -H 'Access-Control-Request-Method: POST' `
+  -H 'Access-Control-Request-Headers: content-type'
+```
 
 ## 游戏后端 → TapTap
 

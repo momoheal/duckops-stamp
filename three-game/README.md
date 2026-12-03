@@ -27,7 +27,7 @@ npm run dev
 
 - `TAPTAP_MINIAPP_ID` 和 `TAPTAP_MINIAPP_SECRET` 使用开发者后台的小游戏应用标识和密钥。小游戏换票参数 `appid` 取 MiniApp ID。
 - `TAPTAP_SESSION_SIGNING_KEY` 使用服务端生成的独立高熵密钥，至少 32 字节。
-- `TAPTAP_H5_ORIGIN` 使用实际 TapTap H5 页面的 HTTPS 来源，只填写协议、主机和端口。
+- `TAPTAP_H5_ORIGINS` 是逗号分隔的 HTTPS 来源白名单，填写真机请求中读到的 `Origin`。留空时服务可启动并通过健康检查，换票请求返回 `403`。旧配置 `TAPTAP_H5_ORIGIN` 在新变量未定义时仍可使用。见 [真机查找与验证 Origin](docs/taptap-login-contract.md#真机查找与验证-origin)。
 - `PORT` 使用托管平台分配的端口。TapTap 云引擎的 `LEANCLOUD_APP_PORT` 也可直接识别。本地默认 `8787`。
 
 大厅按钮调用 `tap.login`，服务通过 `code2Session` 验证一次性凭证，返回一小时有效的游戏会话。小游戏密钥、签名密钥和 TapTap 返回的 `session_key` 均留在服务端。游戏保留当前页面的会话，重新打开页面时可以再次登录。回到前台时通过 `tap.checkSession` 检查状态。
