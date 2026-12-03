@@ -76,10 +76,12 @@ async function handleLogin(req, res) {
   });
   try {
     const response = await fetch(requestUrl, { redirect: 'error', signal: AbortSignal.timeout(8000) });
+    if (response.status === 429) return respond(res, 429, {});
     const result = await response.json();
-    // The official page lists 1040029 in its table and 40029 in its example.
-    if (result.errcode === invalidCode || result.errcode === 40029) return respond(res, 401, { errcode: invalidCode });
-    if (result.errcode === tooFrequent || response.status === 429) return respond(res, 429, { errcode: tooFrequent });
+    // Translate the documented codes and the code2Session example alias at the provider boundary.
+    const providerCode = Number(result.errcode);
+    if (providerCode === invalidCode || providerCode === 40029) return respond(res, 401, { errcode: invalidCode });
+    if (providerCode === tooFrequent) return respond(res, 429, { errcode: tooFrequent });
     if (response.ok && !result.errcode && typeof result.openid === 'string' && result.openid &&
       typeof result.session_key === 'string' && result.session_key) {
       return respond(res, 200, issueSession(result.openid));

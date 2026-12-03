@@ -32,12 +32,12 @@
 | 游戏后端 HTTP 状态 | 游戏后端响应 | 前端处理 |
 | --- | --- | --- |
 | `400` | `{}` | 请求缺少有效的 `code`，提示登录未完成。 |
-| `401` | `{"errcode":1040029}` | 凭证失效。TapTap 错误码表写 `1040029`，响应示例写 `40029`。后端统一返回 `1040029`，前端也兼容 `40029`。重新调用 `tap.login` 获取新凭证后重试一次。 |
+| `401` | `{}` 或 `{"errcode":1040029}` | 凭证失效。前端根据 HTTP 状态重新调用 `tap.login`，获取新凭证后重试一次。 |
 | `403`、`404`、`405`、`415` | `{}` | 来源、路由、方法或媒体类型错误，提示登录未完成。CORS 拦截时浏览器可能只报告网络错误。 |
-| `429` | `{"errcode":1045011}` | 调用频繁，提示稍后重试，本次停止自动重试。 |
+| `429` | `{}` 或 `{"errcode":1045011}` | 调用频繁，前端根据 HTTP 状态提示稍后重试，本次停止自动重试。 |
 | `500`、`502` 或 `504` | `{}` | 后端内部错误、上游不可用或超时。客户端等待约 600 毫秒，取新凭证重试一次。 |
 
-`401`、`429` 等是游戏后端对 H5 的 HTTP 状态约定。`1040029` 和 `1045011` 来自 TapTap 的小游戏 API 文档。网络中断、CORS 拦截、请求被重定向或前端取消超时时也只会自动重试一次。HTTP `200` 返回空白令牌、过期时间或无效 JSON 时，前端会提示会话无效。 [TapTap 服务端错误码](https://developer.taptap.cn/minigameapidoc/dev/server/server-api/) · [TapTap 换票响应](https://developer.taptap.cn/minigameapidoc/dev/server/login/code2Session/)
+`401`、`429` 等是游戏后端对 H5 的 HTTP 状态约定。`errcode` 可省略。TapTap 的换票文档错误码表列 `1040029`，同一页的响应示例用 `40029`，服务端 API 说明列 `1045011` 为请求频繁。示例后端识别这些返回并转换为相应 HTTP 状态，未识别的上游失败走 `502`。前端保留对旧响应的兼容，并在网络中断、CORS 拦截、请求被重定向或请求超时时取新凭证重试一次。HTTP `200` 返回空白令牌、过期时间或无效 JSON 时，前端会提示会话无效。 [TapTap 服务端错误码](https://developer.taptap.cn/minigameapidoc/dev/server/server-api/#接口错误码) · [TapTap 换票错误返回](https://developer.taptap.cn/minigameapidoc/dev/server/login/code2Session/#错误返回) · [TapTap 换票错误码表](https://developer.taptap.cn/minigameapidoc/dev/server/login/code2Session/#错误码)
 
 - `tap.login` 传入 `timeout: 10000`（毫秒）。若宿主没有回调，前端在 11 秒时结束等待。SDK 返回失败时显示反馈，由玩家再次点击登录。文档中的 `errno` 属于 SDK 回调，和后端 JSON 的 `errcode` 分开。 [tap.login 参数和回调](https://developer.taptap.cn/minigameapidoc/dev/api/open-api/login/tap.login/)
 - 一次 H5 换票请求最多等待 **10 秒**，包含读取响应体。后端访问 TapTap 的建议超时为 **8 秒**，仓库示例服务使用该值。一次自动重试重新计算超时。`code` 有效期 **5 分钟**且只能使用一次，所以客户端每次换票重试前都重新取凭证，后端也不要重放同一个 `code`。 [TapTap 登录凭证](https://developer.taptap.cn/minigameapidoc/dev/api/open-api/login/tap.login/) · [登录态管理](https://developer.taptap.cn/minigameapidoc/dev/tutorial/open-capabilities/login-management/)
@@ -55,5 +55,5 @@
    npm run dev -- --mode taptap-h5
    ```
 
-2. 普通浏览器没有 TapTap 宿主。要验收前端流程，可在 Playwright 中用 `page.addInitScript` 注入测试用 `globalThis.tap`，让 `login` 依次调用 `success({ code: 'local-1' })`、`success({ code: 'local-2' })`。用 `page.route` 拦截上面的 `.test` 地址，先返回 `502 {}` 或 `401 {"errcode":1040029}`，再返回 `200` 和 `{ token: 'local-session', expiresAt: Date.now() + 60000 }`。确认两次 POST 的 `code` 不同。另测 `429` 有提示且不自动重试，`200` 缺少合法会话字段时显示错误。模拟跨域预检时返回上节规定的 CORS 头。
+2. 普通浏览器没有 TapTap 宿主。要验收前端流程，可在 Playwright 中用 `page.addInitScript` 注入测试用 `globalThis.tap`，让 `login` 依次调用 `success({ code: 'local-1' })`、`success({ code: 'local-2' })`。用 `page.route` 拦截上面的 `.test` 地址，先返回 `502 {}` 或 `401 {}`，再返回 `200` 和 `{ token: 'local-session', expiresAt: Date.now() + 60000 }`。确认两次 POST 的 `code` 不同。另测 `429 {}` 有提示且不自动重试，`200` 缺少合法会话字段时显示错误。模拟跨域预检时返回上节规定的 CORS 头。
 3. 后端在宿主之外可先测试非法 JSON、缺失 `code`、预检和错误映射。最终验收用真实 HTTPS 地址运行 `npm run build:taptap-h5`，在 TapTap 客户端打开 H5 自测包，使用宿主生成的全新 `code`，确认游戏显示「已登录 TapTap」。本地模拟通过只表明 H5 与约定的响应兼容。

@@ -94,8 +94,11 @@ export async function loginWithTapTap(): Promise<TapTapSession> {
       typeof result.expiresAt === 'number' && Number.isSafeInteger(result.expiresAt) && result.expiresAt > Date.now()) {
       return { token: result.token, expiresAt: result.expiresAt };
     }
-    if (status === 429 || result?.errcode === 1045011) throw new Error('登录请求过于频繁，请稍后重试。');
-    const invalidCode = result?.errcode === 1040029 || result?.errcode === 40029;
+    // HTTP status is the game endpoint's contract. The numeric body codes are legacy fallbacks.
+    const reportedCode = result?.errcode;
+    const providerCode = typeof reportedCode === 'number' || typeof reportedCode === 'string' ? String(reportedCode) : '';
+    if (status === 429 || providerCode === '1045011') throw new Error('登录请求过于频繁，请稍后重试。');
+    const invalidCode = status === 401 || providerCode === '1040029' || providerCode === '40029';
     if (attempt === 0 && (invalidCode || !status || status >= 500)) {
       await new Promise((resolve) => window.setTimeout(resolve, 600));
       continue;
