@@ -1,0 +1,104 @@
+{
+  "capturedAt": "2026-12-03T01:51:47.425Z",
+  "stage": "banner",
+  "source": "http://localhost:5174/",
+  "shots": [
+    {
+      "file": "1280x720-streak.png",
+      "note": "三杀大横幅：干净战场",
+      "viewport": [
+        1280,
+        720
+      ]
+    },
+    {
+      "file": "1280x720-grenade.png",
+      "note": "一雷 3 杀大横幅",
+      "viewport": [
+        1280,
+        720
+      ]
+    },
+    {
+      "file": "1280x720-boss.png",
+      "note": "首领击倒大横幅（首领血条仍在顶部）",
+      "viewport": [
+        1280,
+        720
+      ]
+    },
+    {
+      "file": "1280x720-with-msgs.png",
+      "note": "顶部战报两条 + 大横幅：验证避让",
+      "viewport": [
+        1280,
+        720
+      ]
+    },
+    {
+      "file": "1280x720-with-extract.png",
+      "note": "撤离环显示中 + 大横幅：验证下移避让",
+      "viewport": [
+        1280,
+        720
+      ]
+    },
+    {
+      "file": "1280x720-system-banner.png",
+      "note": "系统横幅存在：大横幅应让位",
+      "viewport": [
+        1280,
+        720
+      ]
+    },
+    {
+      "file": "844x390-streak.png",
+      "note": "三杀大横幅：干净战场",
+      "viewport": [
+        844,
+        390
+      ]
+    },
+    {
+      "file": "844x390-grenade.png",
+      "note": "一雷 3 杀大横幅",
+      "viewport": [
+        844,
+        390
+      ]
+    },
+    {
+      "file": "844x390-boss.png",
+      "note": "首领击倒大横幅（首领血条仍在顶部）",
+      "viewport": [
+        844,
+        390
+      ]
+    },
+    {
+      "file": "844x390-with-msgs.png",
+      "note": "顶部战报两条 + 大横幅：验证避让",
+      "viewport": [
+        844,
+        390
+      ]
+    },
+    {
+      "file": "844x390-with-extract.png",
+      "note": "撤离环显示中 + 大横幅：验证下移避让",
+      "viewport": [
+        844,
+        390
+      ]
+    },
+    {
+      "file": "844x390-system-banner.png",
+      "note": "系统横幅存在：大横幅应让位",
+      "viewport": [
+        844,
+        390
+      ]
+    }
+  ],
+  "errors": []
+}

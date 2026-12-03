@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import GameView, { type GameHandle, type Screen } from './components/GameView';
 import { GameOverScreen, PauseMenu, StartScreen, type GameOverData } from './components/Menus';
 import RangeControls from './components/RangeControls';
+import { TapTapLogin, useTapTapLogin } from './components/TapTapLogin';
 import { Sfx } from './game/audio';
 import { Music } from './game/music';
 import { LOADOUTS, findLoadout, THROWABLE_IDS, UPGRADE_MAX, upgradePrice } from './game/data';
@@ -31,6 +32,7 @@ function affordableLoadout(id: string, stash: number) {
 }
 
 export default function App() {
+  const tapTapLogin = useTapTapLogin();
   const sfx = useMemo(() => new Sfx(), []);
   const music = useMemo(() => new Music(), []);
   const [save, setSave] = useState<SaveData>(() => loadSave());
@@ -471,6 +473,7 @@ export default function App() {
       {worldReady && screen === 'menu' && (
         <StartScreen
           save={save}
+          account={TAPTAP_H5 ? <TapTapLogin login={tapTapLogin} /> : undefined}
           sfx={sfx}
           kit={kitObj}
           mapId={mapId}
@@ -486,6 +489,10 @@ export default function App() {
             const current = saveRef.current;
             commit({ ...current, debugMode: enabled });
             if (!enabled && getRaidMap(mapId).requiredExtracts > current.extracts) setMapId('island');
+          }}
+          onAddStash={(amount) => {
+            const current = saveRef.current;
+            commit({ ...current, stash: Math.max(0, Math.min(999_999_999, current.stash + amount)) });
           }}
           muted={save.muted}
           onMute={toggleMute}

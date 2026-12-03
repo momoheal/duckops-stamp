@@ -28,6 +28,9 @@ interface WxMiniGame {
   onTouchCancel(cb: (e: WxTouchEvent) => void): void;
   onShow(cb: () => void): void;
   onHide(cb: () => void): void;
+  // 真机运行时错误钩子：老基础库可能没有，必须可选调用
+  onError?(cb: (err: string) => void): void;
+  onUnhandledRejection?(cb: (res: { reason: unknown; promise: Promise<unknown> }) => void): void;
   showToast(opts: { title: string; icon?: 'success' | 'error' | 'none'; duration?: number }): void;
   vibrateShort?(opts?: { type?: 'light' | 'medium' | 'heavy' }): void;
   triggerGC?(): void;

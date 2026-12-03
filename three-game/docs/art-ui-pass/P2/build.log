@@ -1,0 +1,15 @@
+
+> duck-extraction-3d@0.1.0 build
+> vite build
+
+vite v7.3.7 building client environment for production...
+transforming...
+✓ 82 modules transformed.
+rendering chunks...
+[plugin vite:singlefile] 
+
+[plugin vite:singlefile] Inlining: index-Bm2qGmcq.js
+[plugin vite:singlefile] Inlining: style-BgnpoNir.css
+computing gzip size...
+dist/index.html  3,313.50 kB │ gzip: 1,813.04 kB
+✓ built in 11.21s

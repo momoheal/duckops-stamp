@@ -1,0 +1,11 @@
+--- C:/Users/admin/AppData/Local/Temp/claude/54a2449a33cc0f36/d08e1619-a41b-473c-9b83-4410345a0f0c/scratchpad/render.preM4.ts	2026-12-03 05:41:13.811277800 +0800
++++ src/game/render.ts	2026-12-03 05:41:13.967417000 +0800
+@@ -2332,7 +2332,7 @@
+     for (const [i, b] of activeBosses.entries()) {
+       const bw = Math.min(420 * u, W * (narrow ? 0.8 : 0.5)), bx = W / 2 - bw / 2, by = topY + 4 + i * barStep;
+       const enc = b.def.encounter;
+-      const skill = b.castSkill ?? enc?.skillCycle?.[b.castCount % enc.skillCycle.length] ?? enc?.skill;
++      const cycle = enc?.phaseCycles?.[b.phase] ?? enc?.skillCycle, skill = b.castSkill ?? cycle?.[b.castCount % cycle.length] ?? enc?.skill;
+       const skillTag = skill ? skillLabels[skill] : '';
+       const shownSkill = skill ? enc?.skillLabels?.[skill] ?? skillTag : '';
+       const bossTint = enc?.ringColor ?? '#ffb37a';

@@ -1,0 +1,25 @@
+--- C:/Users/admin/AppData/Local/Temp/claude/54a2449a33cc0f36/d08e1619-a41b-473c-9b83-4410345a0f0c/scratchpad/data.preText.ts	2026-12-03 00:58:33.695031400 +0800
++++ src/game/data.ts	2026-12-03 00:58:34.009340400 +0800
+@@ -377,7 +377,7 @@
+     encounter: {
+       skill: 'charge', warning: '看到红色冲撞路线后横向闪避，引它撞上货柜。绕开地雷落点，甲板重踏时翻滚出圈',
+       skillCycle: ['charge', 'mines', 'charge', 'slam'],
+-      skillLabels: { charge: '铁钩冲撞', mines: '抛锚布雷', slam: '甲板重踏' },
++      skillLabels: { charge: '铁钩冲撞', mines: '锚雷', slam: '甲板重踏' },
+       phaseWarning: '冲撞预警缩短，冲得更远', phaseAt: 0.5,
+       phases: [
+         { windup: 1.15, cooldown: 9, damage: 17, range: 360 },
+@@ -410,10 +410,10 @@
+     accuracy: 0.16, score: 32000, weapons: ['smg'], dmgMul: 0.24, bulletSpeed: 700,
+     prefMin: 180, prefMax: 360, burst: [5, 8], melee: 0, boss: true,
+     encounter: {
+-      skill: 'summon', skillName: '孵巢潮', skillLabels: { summon: '孵巢爆发', mines: '蛋雷', pulse: '孢子冲击' }, hitText: '鸭后孵巢翻涌！', ringColor: 'rgba(180,255,140,0.95)',
+-      skillCycle: ['summon', 'mines', 'summon', 'pulse'],
++      skill: 'summon', skillName: '孵巢潮', skillLabels: { summon: '孵巢爆发', mines: '蛋雷', napalm: '孢子云' }, hitText: '鸭后孵巢翻涌！', ringColor: 'rgba(180,255,140,0.95)',
++      skillCycle: ['summon', 'mines', 'summon', 'napalm'],
+       summon: { types: ['chicken', 'hen', 'bandit'], counts: [4, 6] },
+-      warning: '它会持续孵出小鸡与投弹母鸡，清掉巢边杂兵再输出首领。绕开蛋雷落点，孢子冲击蓄力时退到预警圈外',
++      warning: '它会持续孵出小鸡与投弹母鸡，清掉巢边杂兵再输出首领。绕开蛋雷落点，孢子云会沿预警线落下并留下毒雾，横向走出预警线',
+       phaseWarning: '孵化速度翻倍，每波数量增加，还会带出精英鸭匪', phaseAt: 0.5,
+       phases: [
+         { windup: 1.4, cooldown: 10, damage: 0, range: 620 },

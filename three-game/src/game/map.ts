@@ -1,6 +1,6 @@
 import { CONTAINER_DEFS, ENEMIES, MAP_H, MAP_W, type EnemyType } from './data';
 import type { VehicleSpot } from './vehicles';
-import { americanTruck } from './truck-scenery';
+import { AMERICAN_TRUCK_SCALE, americanTruck } from './truck-scenery';
 
 export const F_MOVE = 1;
 export const F_BULLET = 2;
@@ -24,12 +24,11 @@ export interface Solid {
 }
 
 export type FloorType = 'wood' | 'tile' | 'concrete';
-interface DoorPassage { x: number; y: number; hw: number; hh: number }
+interface DoorPassage { x: number; y: number; hw: number; hh: number; width: number; horizontal: boolean }
 export type HallTheme = 'air' | 'radar' | 'frost' | 'guard' | 'royal';
 export interface Floor { x: number; y: number; w: number; h: number; type: FloorType; name: string; roofed: boolean; doors?: DoorPassage[]; wallInset?: number; theme?: HallTheme }
 export const ROAD_EDGE_WIDTH = 69;
 export const ROYAL_PLAZA_BORDER_WIDTH = 13;
-const ROAD_SETBACK = ROAD_EDGE_WIDTH / 2 + .5;
 export interface Decor { x: number; y: number; t: number; s: number; c: number; rot: number }
 export interface Tree { x: number; y: number; r: number; v: number; solid: boolean; kind?: 'mushroom' | 'cedar' | 'broadleaf' }
 export interface ContainerSpot { type: string; x: number; y: number; fixedItem?: string }
@@ -103,6 +102,8 @@ export interface GameMap {
   trees: Tree[];
   water: { x: number; y: number; r: number; w?: number; h?: number }[];
   roads: number[][];
+  roadWidths?: number[];
+  doorPaving?: DoorPaving[];
   pads: Pad[];
   containers: ContainerSpot[];
   extractions: ExtractDef[];
@@ -174,7 +175,7 @@ export const RAID_MAPS: readonly RaidMapDef[] = [
     { kind: 'pickupSilverado', x: 840, y: 120, heading: 0, paint: '#59634f' },
     { kind: 'sedanCharger', x: 1880, y: 120, heading: Math.PI, paint: '#46575a' },
   ]) },
-  { id: 'mausoleum', name: '鸭王陵寝', requiredExtracts: 12, theme: '四将军试炼、双王城堡与封印御花园', loot: '击败六名首领后开放王家宝库与御花园', boss: 'duckKing',
+  { id: 'mausoleum', name: '鸭王王宫', requiredExtracts: 12, theme: '四将军试炼、双王宫殿与封印御花园', loot: '击败六名首领后开放王家宝库与御花园', boss: 'duckKing',
     bosses: ['frostMarshal', 'ironGuard', 'flameAce', 'radarWarden', 'broodQueen', 'duckKing'], difficulty: '地狱 · 六首领', build: buildMausoleum },
   { id: 'vehicleRange', name: '载具试验场', requiredExtracts: 0, theme: '装甲车、飞行与炮台操控试玩', loot: '自由练习 · 无装备消耗',
     boss: 'goose', difficulty: 'DEMO', build: buildVehicleRange },
@@ -323,12 +324,12 @@ const PROP_FOOTPRINT: Partial<Record<SceneryProp['kind'], [number, number]>> = {
   bedside_cabinet: [30, 32], potted_flower: [30, 36], egg_nest: [30, 28], ice_beacon: [28, 52],
   wood_table: [54, 48], wood_bench: [52, 40], bar_stool: [34, 30], metal_workbench: [50, 44],
   stone_steps: [56, 50], wood_steps: [56, 50], duck_throne: [50, 46], nest_cluster: [58, 40],
-  berry_bush: [52, 40], thorn_bush: [52, 40], crate_stack: [50, 46], hay_bale: [36, 19],
+  berry_bush: [52, 40], thorn_bush: [52, 40], palace_topiary: [24, 24], crate_stack: [50, 46], hay_bale: [36, 19],
   ice_block: [30, 34], ice_crystal: [28, 42], fighter_jet: [56, 56],
   lava_pool: [70, 53], lava_fissure: [61, 28], basalt_spires: [32, 26], steam_vent: [21, 18], king_vault_gate: [52, 42],
   hangar: [70, 44], fighter_jet_parked: [56, 56], furnace_vent: [26, 26], frost_pylon: [26, 40],
   snow_drift: [40, 30], stone_bridge: [56, 40], radar_station: [44, 44], missile_rack: [30, 34],
-  wood_bridge: [110, 32], water_bucket: [17, 17], trash_bin: [17, 17], mailbox: [14, 14], bench_park: [28, 18], signpost: [26, 9],
+  wood_bridge: [110, 32], bus_stop: [40, 18], water_bucket: [17, 17], trash_bin: [17, 17], mailbox: [14, 14], bench_park: [28, 18], signpost: [26, 9],
   sandbag_wall: [44, 30], fuel_tank: [36, 40], antenna_mast: [22, 22], street_lamp: [20, 20],
   transport_plane: [87, 82], parked_jeep: [36, 44],
   checkpoint_gate: [61, 13], water_barrier: [35, 13], striped_barricade: [32, 12],
@@ -388,14 +389,27 @@ const PROP_COLLISION_FOOTPRINT: Partial<Record<SceneryProp['kind'], [number, num
 function doorPassage(x: number, y: number, width: number, wallDepth: number, horizontal: boolean): DoorPassage {
   const halfWidth = width / 2;
   const halfDepth = wallDepth / 2 + 37;
-  return { x, y, hw: horizontal ? halfWidth : halfDepth, hh: horizontal ? halfDepth : halfWidth };
+  return { x, y, width, horizontal, hw: horizontal ? halfWidth : halfDepth, hh: horizontal ? halfDepth : halfWidth };
 }
 
 function overlapsDoor(doors: readonly DoorPassage[], x: number, y: number, hw: number, hh: number) {
   return doors.some((door) => Math.abs(x - door.x) < hw + door.hw - .001 && Math.abs(y - door.y) < hh + door.hh - .001);
 }
 
+function collisionPropBox(prop: SceneryProp) {
+  if (prop.solid === false) return;
+  const footprint = (prop.americanRig ? americanTruck(prop.kind)?.footprint : undefined) ?? PROP_COLLISION_FOOTPRINT[prop.kind];
+  if (!footprint) return;
+  const c = Math.abs(Math.cos(prop.rot)), s = Math.abs(Math.sin(prop.rot));
+  return { hw: (footprint[0] * c + footprint[1] * s) * prop.scale,
+    hh: (footprint[0] * s + footprint[1] * c) * prop.scale };
+}
+
+const removableRoadProps = new Set(['barrel', 'barrels', 'water_barrier', 'striped_barricade', 'street_lamp', 'signpost', 'billboard']);
+
 function withAssetCollisions(map: GameMap): GameMap {
+  map.props = map.props.map(prop => prop.americanRig ? { ...prop, scale: prop.scale * AMERICAN_TRUCK_SCALE } : prop);
+  clearCoverFromRoads(map);
   let solids = map.solids.filter((solid) => solid.kind !== 'container');
   // Bridges are scenery, so they never add a blocking collider. Carve their
   // deck area out of rectangular water colliders to preserve the Quick route.
@@ -447,44 +461,54 @@ function withAssetCollisions(map: GameMap): GameMap {
     ...map.reinforce.map(({ x, y }) => ({ x, y, r: 25 })),
   ];
   const props = map.props.flatMap((prop) => {
-    if (prop.solid === false) return [prop];
-    const footprint = (prop.americanRig ? americanTruck(prop.kind)?.footprint : undefined) ?? PROP_COLLISION_FOOTPRINT[prop.kind];
-    if (!footprint) return [prop];
+    const box = collisionPropBox(prop);
+    if (!box) return [prop];
     const onRail = prop.kind === 'freight_boxcar' || prop.kind === 'freight_flatcar';
     // The container already supplies collision and interaction for the vending machine.
     if (prop.kind === 'vending_machine' && map.containers.some((container) =>
       container.type === 'vending' && container.x === prop.x && container.y === prop.y)) return [];
-    const c = Math.abs(Math.cos(prop.rot)), s = Math.abs(Math.sin(prop.rot));
-    const hw = (footprint[0] * c + footprint[1] * s) * prop.scale;
-    const hh = (footprint[0] * s + footprint[1] * c) * prop.scale;
+    const { hw, hh } = box;
+    const onRoad = (x: number, y: number) => {
+      const visual = propBox(prop);
+      return overlapsRoad(map, x, y, Math.max(hw, visual.hw), Math.max(hh, visual.hh));
+    };
     const room = indoor(prop.x, prop.y);
+    const startedOnRoad = onRoad(prop.x, prop.y);
+    const reserve = startedOnRoad || prop.americanRig;
+    const visual = reserve ? propBox(prop) : box;
+    const fitW = Math.max(hw, visual.hw), fitH = Math.max(hh, visual.hh);
     const fits = (x: number, y: number) => {
       const pad = 5;
-      if (x - hw < pad || y - hh < pad || x + hw > map.w - pad || y + hh > map.h - pad ||
+      if (x - fitW < pad || y - fitH < pad || x + fitW > map.w - pad || y + fitH > map.h - pad ||
         indoor(x, y) !== room) return false;
-      if (overlapsDoor(doors, x, y, hw, hh)) return false;
+      if (overlapsDoor(doors, x, y, fitW, fitH)) return false;
       const intersectsCircle = (cx: number, cy: number, r: number) =>
-        Math.hypot(Math.max(0, Math.abs(cx - x) - hw), Math.max(0, Math.abs(cy - y) - hh)) < r + pad;
-      if (accessPoints.some((point) => intersectsCircle(point.x, point.y, point.r))) return false;
-      return !solids.some((solid) => (solid.f & F_MOVE) && (solid.t === 1
-        ? intersectsCircle(solid.x, solid.y, solid.r)
-        : x + hw + pad > solid.x && x - hw - pad < solid.x + solid.w &&
-          y + hh + pad > solid.y && y - hh - pad < solid.y + solid.h));
+        Math.hypot(Math.max(0, Math.abs(cx - x) - fitW), Math.max(0, Math.abs(cy - y) - fitH)) < r + pad;
+      const intersectsRect = (left: number, top: number, w: number, h: number) =>
+        x + fitW + pad > left && x - fitW - pad < left + w && y + fitH + pad > top && y - fitH - pad < top + h;
+      if (accessPoints.some(point => intersectsCircle(point.x, point.y, point.r))) return false;
+      if (prop.americanRig && map.pads.some(p => p.type === 'runway' && intersectsRect(p.x, p.y, p.w, p.h))) return false;
+      if (reserve && (map.floors.some(f => f.roofed && f !== room && (() => {
+        const inset = f.wallInset ?? 0;
+        return intersectsRect(f.x - inset, f.y - inset, f.w + inset * 2, f.h + inset * 2);
+      })()) || map.water.some(w => w.w && w.h
+        ? intersectsRect(w.x - w.w / 2, w.y - w.h / 2, w.w, w.h)
+        : intersectsCircle(w.x, w.y, w.r)) || map.extractions.some(e => intersectsCircle(e.x, e.y, e.r)))) return false;
+      return !solids.some(s => (s.f & F_MOVE) && (s.t === 1
+        ? intersectsCircle(s.x, s.y, s.r)
+        : intersectsRect(s.x, s.y, s.w, s.h)));
     };
     let x = prop.x, y = prop.y;
-    if (!fits(x, y)) {
-      const candidates: { x: number; y: number; distance: number }[] = [];
-      for (let dy = onRail ? 0 : -8; dy <= (onRail ? 0 : 8); dy++) {
-        for (let dx = -8; dx <= 8; dx++) {
-          if (dx * dx + dy * dy <= 64)
-            candidates.push({ x: x + dx * 18, y: y + dy * 18, distance: dx * dx + dy * dy });
-        }
+    if (startedOnRoad || !fits(x, y)) {
+      const offsets = reserve ? CARGO_NUDGE_OFFSETS : ASSET_NUDGE_OFFSETS;
+      const offset = offsets.find(offset => (!onRail || offset.y === 0) &&
+        !onRoad(x + offset.x, y + offset.y) && fits(x + offset.x, y + offset.y));
+      if (offset) {
+        x += offset.x;
+        y += offset.y;
+      } else if ((!startedOnRoad && !fits(x, y)) || removableRoadProps.has(prop.kind)) {
+        return [];
       }
-      candidates.sort((a, b) => a.distance - b.distance);
-      const spot = candidates.find((candidate) => fits(candidate.x, candidate.y));
-      if (!spot) return [];
-      x = spot.x;
-      y = spot.y;
     }
     addRect(x, y, hw, hh, 'asset', onRail ? F_MOVE | F_BULLET : F_MOVE);
     return [{ ...prop, x, y }];
@@ -557,54 +581,110 @@ function segmentIntersectsRect(ax: number, ay: number, bx: number, by: number,
     clip(-dy, ay - top) && clip(dy, bottom - ay);
 }
 
-/** Keep shipping containers and sandbag walls clear of paved lanes. */
-function clearCoverFromRoads(map: GameMap) {
-  const roadClearance = ROAD_EDGE_WIDTH / 2 + 8;
-  const onRoad = (solid: Solid, x = solid.x, y = solid.y) => map.roads.some((road) => {
+const ASSET_NUDGE_OFFSETS = Array.from({ length: 289 }, (_, i) => ({
+  x: i % 17 - 8, y: Math.floor(i / 17) - 8,
+})).filter(({ x, y }) => x * x + y * y <= 64)
+  .sort((a, b) => a.x * a.x + a.y * a.y - b.x * b.x - b.y * b.y)
+  .map(({ x, y }) => ({ x: x * 18, y: y * 18 }));
+
+export function overlapsRoad(map: GameMap, x: number, y: number, hw: number, hh: number) {
+  if (map.doorPaving?.some(p => x + hw + 12 >= p.x && x - hw - 12 <= p.x + p.w &&
+    y + hh + 12 >= p.y && y - hh - 12 <= p.y + p.h)) return true;
+  const firstApproach = map.roads.length - (map.doorPaving?.length ?? 0);
+  return map.roads.some((road, index) => {
+    const margin = (map.roadWidths?.[index] ?? ROAD_EDGE_WIDTH) / 2;
     for (let i = 0; i + 3 < road.length; i += 2) {
+      const approachStart = index >= firstApproach && i === 0;
+      const mx = 12 + (approachStart && road[i] !== road[i + 2] ? 0 : margin);
+      const my = 12 + (approachStart && road[i + 1] !== road[i + 3] ? 0 : margin);
       if (segmentIntersectsRect(road[i], road[i + 1], road[i + 2], road[i + 3],
-        x - roadClearance, y - roadClearance,
-        x + solid.w + roadClearance, y + solid.h + roadClearance)) return true;
+        x - hw - mx, y - hh - my, x + hw + mx, y + hh + my)) return true;
     }
     return false;
   });
-  const occupied = (solid: Solid, x: number, y: number) => {
-    if (x < 24 || y < 24 || x + solid.w > map.w - 24 || y + solid.h > map.h - 24) return true;
-    if (map.floors.some((floor) => floor.roofed && x < floor.x + floor.w && x + solid.w > floor.x &&
-      y < floor.y + floor.h && y + solid.h > floor.y)) return true;
-    if (map.solids.some((other) => {
-      if (other === solid || other.kind === 'bound' || !(other.f & F_MOVE)) return false;
-      if (other.t === 0) return x < other.x + other.w + 8 && x + solid.w + 8 > other.x &&
-        y < other.y + other.h + 8 && y + solid.h + 8 > other.y;
-      const px = Math.max(x, Math.min(other.x, x + solid.w));
-      const py = Math.max(y, Math.min(other.y, y + solid.h));
-      return Math.hypot(px - other.x, py - other.y) < other.r + 8;
-    })) return true;
-    const hw = solid.w / 2, hh = solid.h / 2, cx = x + hw, cy = y + hh;
-    if (map.spawns.some((spawn) => Math.hypot(cx - spawn.x, cy - spawn.y) < Math.max(hw, hh) + 62)) return true;
-    if (map.extractions.some((extract) => Math.hypot(cx - extract.x, cy - extract.y) < extract.r + Math.max(hw, hh) + 12)) return true;
-    if (map.enemySpots.some((spot) => Math.hypot(cx - spot.x, cy - spot.y) < Math.max(hw, hh) + 52)) return true;
-    if (map.reinforce.some((point) => Math.hypot(cx - point.x, cy - point.y) < Math.max(hw, hh) + 36)) return true;
-    if (map.props.some((prop) => {
+}
+
+function roadObstacle(map: GameMap, solid: Solid) {
+  if (solid.dead || !(solid.f & F_MOVE) || (solid.t !== 0 && solid.kind !== 'barrel') ||
+    ['castle_wall', 'bound', 'water', 'raid_gate'].includes(solid.kind)) return false;
+  if (solid.kind !== 'wall' && solid.kind !== 'rack') return true;
+  // Keep actual building walls, partitions and integrated fittings fixed.
+  return !map.floors.some(f => {
+    const inset = f.wallInset ?? 0;
+    return f.roofed && solid.x >= f.x - inset && solid.x + solid.w <= f.x + f.w + inset &&
+      solid.y >= f.y - inset && solid.y + solid.h <= f.y + f.h + inset;
+  });
+}
+
+export function roadObstructions(map: GameMap) {
+  return {
+    solids: map.solids.filter(s => roadObstacle(map, s) && (s.t === 0
+      ? overlapsRoad(map, s.x + s.w / 2, s.y + s.h / 2, s.w / 2, s.h / 2)
+      : overlapsRoad(map, s.x, s.y, s.r, s.r))),
+    props: map.props.filter(prop => {
+      const collision = collisionPropBox(prop);
+      const visual = propBox(prop);
+      return collision && overlapsRoad(map, prop.x, prop.y, Math.max(collision.hw, visual.hw), Math.max(collision.hh, visual.hh));
+    }),
+  };
+}
+
+/** Move roadside objects as a unit, including a searchable container and its art. */
+function clearCoverFromRoads(map: GameMap) {
+  const overlapsBox = (x: number, y: number, hw: number, hh: number, ox: number, oy: number, ow: number, oh: number) =>
+    Math.abs(x - ox) < hw + ow && Math.abs(y - oy) < hh + oh;
+  const doors = map.floors.flatMap(floor => floor.doors ?? []);
+  const available = (x: number, y: number, hw: number, hh: number, ignore?: Solid, container?: ContainerSpot) => {
+    if (x - hw < 24 || y - hh < 24 || x + hw > map.w - 24 || y + hh > map.h - 24 ||
+      overlapsRoad(map, x, y, hw, hh) || overlapsDoor(doors, x, y, hw, hh)) return false;
+    const intersectsCircle = (cx: number, cy: number, r: number) =>
+      Math.hypot(Math.max(0, Math.abs(cx - x) - hw), Math.max(0, Math.abs(cy - y) - hh)) < r;
+    if (map.floors.some(f => f.roofed && overlapsBox(x, y, hw, hh, f.x + f.w / 2, f.y + f.h / 2,
+      f.w / 2 + (f.wallInset ?? 0), f.h / 2 + (f.wallInset ?? 0)))) return false;
+    if (map.water.some(w => w.w && w.h ? overlapsBox(x, y, hw, hh, w.x, w.y, w.w / 2, w.h / 2) :
+      intersectsCircle(w.x, w.y, w.r))) return false;
+    if (map.solids.some(s => s !== ignore && !s.dead && (s.f & F_MOVE) && (s.t === 0
+      ? overlapsBox(x, y, hw + 8, hh + 8, s.x + s.w / 2, s.y + s.h / 2, s.w / 2, s.h / 2)
+      : intersectsCircle(s.x, s.y, s.r + 8)))) return false;
+    if (map.spawns.some(s => intersectsCircle(s.x, s.y, 62) || intersectsCircle(s.chick[0], s.chick[1], 24)) ||
+      map.extractions.some(e => intersectsCircle(e.x, e.y, e.r + 12)) ||
+      map.enemySpots.some(s => intersectsCircle(s.x, s.y, 52)) ||
+      map.reinforce.some(s => intersectsCircle(s.x, s.y, 36))) return false;
+    if (map.props.some(prop => {
+      if (container?.type === 'vending' && prop.kind === 'vending_machine' && prop.x === container.x && prop.y === container.y) return false;
       const box = propBox(prop);
-      return Math.abs(cx - box.x) < hw + box.hw + 8 && Math.abs(cy - box.y) < hh + box.hh + 8;
-    })) return true;
-    if (map.containers.some((container) => {
-      const def = CONTAINER_DEFS[container.type];
-      return def && Math.abs(cx - container.x) < hw + def.w / 2 + 8 &&
-        Math.abs(cy - container.y) < hh + def.h / 2 + 8;
-    })) return true;
-    return false;
+      return overlapsBox(x, y, hw + 8, hh + 8, box.x, box.y, box.hw, box.hh);
+    })) return false;
+    return !map.containers.some(c => {
+      const def = CONTAINER_DEFS[c.type];
+      return c !== container && def && overlapsBox(x, y, hw + 8, hh + 8, c.x, c.y, def.w / 2, def.h / 2);
+    });
   };
 
-  for (const solid of map.solids) {
-    if ((solid.kind !== 'cargo' && solid.kind !== 'sandbag') || solid.t !== 0 || !onRoad(solid)) continue;
-    const offset = CARGO_NUDGE_OFFSETS.find(({ x, y }) => {
-      const nx = solid.x + x, ny = solid.y + y;
-      return !onRoad(solid, nx, ny) && !occupied(solid, nx, ny);
-    });
-    if (offset) { solid.x += offset.x; solid.y += offset.y; }
+  // Container colliders are regenerated from their interaction positions.
+  for (const c of map.containers) {
+    const def = CONTAINER_DEFS[c.type];
+    if (!def || !overlapsRoad(map, c.x, c.y, def.w / 2, def.h / 2)) continue;
+    const oldCollider = map.solids.find(s => s.kind === 'container' && s.x + s.w / 2 === c.x && s.y + s.h / 2 === c.y);
+    const offset = CARGO_NUDGE_OFFSETS.find(o => available(c.x + o.x, c.y + o.y, def.w / 2, def.h / 2, oldCollider, c));
+    if (!offset) continue;
+    const prop = c.type === 'vending' && map.props.find(p => p.kind === 'vending_machine' && p.x === c.x && p.y === c.y);
+    if (prop) { prop.x += offset.x; prop.y += offset.y; }
+    if (oldCollider) { oldCollider.x += offset.x; oldCollider.y += offset.y; }
+    c.x += offset.x;
+    c.y += offset.y;
   }
+  map.solids = map.solids.filter(s => {
+    if (!roadObstacle(map, s) || ['container', 'asset'].includes(s.kind)) return true;
+    const hw = s.t === 0 ? s.w / 2 : s.r, hh = s.t === 0 ? s.h / 2 : s.r;
+    const x = s.x + (s.t === 0 ? hw : 0), y = s.y + (s.t === 0 ? hh : 0);
+    if (!overlapsRoad(map, x, y, hw, hh)) return true;
+    const offset = CARGO_NUDGE_OFFSETS.find(o => available(x + o.x, y + o.y, hw, hh, s));
+    if (!offset) return !removableRoadProps.has(s.kind);
+    s.x += offset.x;
+    s.y += offset.y;
+    return true;
+  });
 }
 
 /** Nudge searchable containers off drawn props; vending machines are intentionally co-located. */
@@ -625,6 +705,8 @@ function separateContainersFromProps(map: GameMap) {
   for (const c of map.containers) {
     const def = CONTAINER_DEFS[c.type];
     if (!def) continue;
+    // 贩卖机是手工贴墙摆的：通用避让带 4 单位余量，会把贴在墙上的机器重新推回房间中央。
+    if (c.type === 'vending') continue;
     const hw = def.w / 2, hh = def.h / 2;
     const hitsDoor = (x: number, y: number) => overlapsDoor(doors, x, y, hw, hh);
     const machine = c.type === 'vending' ? map.props.find((p) => p.kind === 'vending_machine' && p.x === c.x && p.y === c.y) : undefined;
@@ -643,7 +725,7 @@ function separateContainersFromProps(map: GameMap) {
         if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
         const nx = c.x + dx * 26, ny = c.y + dy * 26;
         if (nx < hw + 12 || ny < hh + 12 || nx > map.w - hw - 12 || ny > map.h - hh - 12) continue;
-        if (hitsDoor(nx, ny) || hits(nx, ny) || clashes(nx, ny) || inWater(nx, ny, hw, hh) || inSolid(nx, ny, hw, hh)) continue;
+        if (overlapsRoad(map, nx, ny, hw, hh) || hitsDoor(nx, ny) || hits(nx, ny) || clashes(nx, ny) || inWater(nx, ny, hw, hh) || inSolid(nx, ny, hw, hh)) continue;
         const sameFloor = originalFloor && nx > originalFloor.x && nx < originalFloor.x + originalFloor.w
           && ny > originalFloor.y && ny < originalFloor.y + originalFloor.h;
         const score = Math.hypot(dx, dy) + (sameFloor ? 0 : 6);
@@ -659,87 +741,116 @@ function separateContainersFromProps(map: GameMap) {
 }
 
 type RoadPoint = { x: number; y: number };
+interface DoorPaving { x: number; y: number; w: number; h: number; floor: string }
 
-/** Start outside an exterior doorway and join the existing street via a clear, short route. */
-function connectBuildingRoads(roads: number[][], floors: Floor[], water: GameMap['water'], solids: Solid[]): number[][] {
+export function exteriorDoors(floor: Floor) {
+  const inset = floor.wallInset ?? 0;
+  return (floor.doors ?? []).flatMap(door => {
+    const along = door.horizontal ? door.y : door.x;
+    const low = (door.horizontal ? floor.y : floor.x) - inset;
+    const high = (door.horizontal ? floor.y + floor.h : floor.x + floor.w) + inset;
+    const side = Math.abs(along - low) < Math.abs(along - high) ? -1 : 1;
+    const face = side < 0 ? low : high;
+    return Math.abs(along - face) <= 10 ? [{ door, side, face }] : [];
+  });
+}
+
+/** Attach one street approach to a usable exterior entrance on each building. */
+function connectBuildingRoads(roads: number[][], floors: Floor[], water: GameMap['water']) {
   const buildings = floors.filter(floor => floor.roofed);
   const bounds = buildings.map(floor => {
     const inset = floor.wallInset ?? 0;
-    return { left: floor.x - inset, top: floor.y - inset,
-      right: floor.x + floor.w + inset, bottom: floor.y + floor.h + inset };
+    return { x: floor.x - inset, y: floor.y - inset, w: floor.w + inset * 2, h: floor.h + inset * 2 };
   });
-  const isClear = (a: RoadPoint, b: RoadPoint) => {
-    const intersects = (left: number, top: number, right: number, bottom: number) => {
-      let enter = 0, exit = 1;
-      for (const [start, end, min, max] of [[a.x, b.x, left, right], [a.y, b.y, top, bottom]]) {
-        const delta = end - start;
-        if (Math.abs(delta) < .00001) {
-          if (start <= min || start >= max) return false;
-        } else {
-          const t0 = (min - start) / delta, t1 = (max - start) / delta;
-          enter = Math.max(enter, Math.min(t0, t1));
-          exit = Math.min(exit, Math.max(t0, t1));
-          if (enter >= exit) return false;
-        }
-      }
-      return true;
-    };
-    if (bounds.some(r => intersects(r.left - ROAD_SETBACK, r.top - ROAD_SETBACK, r.right + ROAD_SETBACK, r.bottom + ROAD_SETBACK))) return false;
-    if (water.some(p => intersects(p.x - (p.w ? p.w / 2 : p.r) - 14, p.y - (p.h ? p.h / 2 : p.r) - 14,
-      p.x + (p.w ? p.w / 2 : p.r) + 14, p.y + (p.h ? p.h / 2 : p.r) + 14))) return false;
-    return !solids.some(s => !s.dead && (s.f & F_MOVE) && s.t === 0 && s.kind !== 'bound' &&
-      s.kind !== 'water' && s.kind !== 'container' && intersects(s.x - 13, s.y - 13, s.x + s.w + 13, s.y + s.h + 13));
-  };
   const segments = roads.flatMap(road => Array.from({ length: road.length / 2 - 1 }, (_, i) => {
     const j = i * 2;
     return [{ x: road[j], y: road[j + 1] }, { x: road[j + 2], y: road[j + 3] }] as const;
   }));
   const result = [...roads];
+  const roadWidths = roads.map(() => ROAD_EDGE_WIDTH);
+  const doorPaving: DoorPaving[] = [];
   for (const [i, floor] of buildings.entries()) {
-    const r = bounds[i];
-    let best: { points: RoadPoint[]; score: number } | undefined;
-    for (const door of floor.doors ?? []) {
-      const sides = [
-        { distance: Math.abs(door.y - r.top), point: { x: door.x, y: r.top - ROAD_SETBACK }, dx: 0, dy: -1 },
-        { distance: Math.abs(door.y - r.bottom), point: { x: door.x, y: r.bottom + ROAD_SETBACK }, dx: 0, dy: 1 },
-        { distance: Math.abs(door.x - r.left), point: { x: r.left - ROAD_SETBACK, y: door.y }, dx: -1, dy: 0 },
-        { distance: Math.abs(door.x - r.right), point: { x: r.right + ROAD_SETBACK, y: door.y }, dx: 1, dy: 0 },
-      ];
-      const entry = sides.reduce((closest, side) => side.distance < closest.distance ? side : closest);
-      if (entry.distance > 20) continue; // Partitions inside island buildings also have door records.
-      const start = entry.point;
-      const approach = { x: start.x + entry.dx * 34, y: start.y + entry.dy * 34 };
+    let best: { points: RoadPoint[]; score: number; width: number; paving: DoorPaving } | undefined;
+    for (const { door, side, face } of exteriorDoors(floor)) {
+      const width = door.width + 8, half = width / 2;
+      const alongX = !door.horizontal;
+      const step = (p: RoadPoint, d: number) => ({ x: p.x + (alongX ? d * side : 0), y: p.y + (alongX ? 0 : d * side) });
+      const start = step({ x: alongX ? face : door.x, y: alongX ? door.y : face }, 8);
+      const land = (x: number, y: number, w: number, h: number, ignoreOwn = false) => {
+        if (bounds.some((b, j) => (!ignoreOwn || j !== i) && x < b.x + b.w && x + w > b.x &&
+          y < b.y + b.h && y + h > b.y)) return false;
+        return !water.some(pool => pool.w && pool.h
+          ? x < pool.x + pool.w / 2 && x + w > pool.x - pool.w / 2 &&
+            y < pool.y + pool.h / 2 && y + h > pool.y - pool.h / 2
+          : Math.hypot(pool.x - Math.max(x, Math.min(x + w, pool.x)), pool.y - Math.max(y, Math.min(y + h, pool.y))) < pool.r);
+      };
+      const corridor = (a: RoadPoint, b: RoadPoint, lateral: number, ignoreOwn = false) => {
+        const dx = a.x === b.x ? lateral : 0, dy = a.y === b.y ? lateral : 0;
+        return land(Math.min(a.x, b.x) - dx, Math.min(a.y, b.y) - dy,
+          Math.abs(a.x - b.x) + dx * 2, Math.abs(a.y - b.y) + dy * 2, ignoreOwn);
+      };
+      const pavingWidth = door.width * 1.6;
+      const routeStart = step(start, -6);
+      const targets: RoadPoint[] = [];
       for (const [a, b] of segments) {
-        const dx = b.x - a.x, dy = b.y - a.y, lengthSquared = dx * dx + dy * dy;
-        if (!lengthSquared) continue;
-        const t = Math.max(0, Math.min(1, ((approach.x - a.x) * dx + (approach.y - a.y) * dy) / lengthSquared));
-        const join = { x: a.x + dx * t, y: a.y + dy * t };
-        const distance = Math.hypot(join.x - start.x, join.y - start.y);
-        if (best && distance >= best.score) continue;
-        const outward = (join.x - start.x) * entry.dx + (join.y - start.y) * entry.dy;
-        if ((distance < .01 || (distance < 35 && outward > .01)) && isClear(start, join)) {
-          best = { points: [start, join], score: distance };
-          continue;
+        const dx = b.x - a.x, dy = b.y - a.y, length = Math.hypot(dx, dy);
+        if (!length) continue;
+        const samples = Math.ceil(length / 64);
+        const projection = ((start.x - a.x) * dx + (start.y - a.y) * dy) / (length * length);
+        const axial = alongX ? (start.y - a.y) / dy : (start.x - a.x) / dx;
+        for (const t of [projection, axial, ...Array.from({ length: samples + 1 }, (_, j) => j / samples)]) {
+          if (t >= 0 && t <= 1) targets.push({ x: a.x + dx * t, y: a.y + dy * t });
         }
-        const turns = [{ x: join.x, y: approach.y }, { x: approach.x, y: join.y }];
-        for (const turn of turns) {
-          const points = [start, approach, turn, join].filter((p, j, list) =>
-            !j || Math.hypot(p.x - list[j - 1].x, p.y - list[j - 1].y) > .01);
-          const score = points.slice(1).reduce((sum, p, j) => sum + Math.hypot(p.x - points[j].x, p.y - points[j].y), 0);
-          if ((!best || score < best.score) && points.slice(1).every((p, j) => isClear(points[j], p))) best = { points, score };
+      }
+      targets.sort((a, b) => Math.abs(a.x - start.x) + Math.abs(a.y - start.y) -
+        Math.abs(b.x - start.x) - Math.abs(b.y - start.y));
+      const consider = (points: RoadPoint[]) => {
+        points = points.filter((p, j, list) => !j || p.x !== list[j - 1].x || p.y !== list[j - 1].y);
+        if (points.length < 2) return;
+        const first = points[1];
+        const depth = Math.hypot(first.x - start.x, first.y - start.y);
+        const forward = (alongX ? first.x - start.x : first.y - start.y) * side;
+        if (depth < 8 || Math.abs(forward - depth) > .001) return;
+        const score = points.slice(1).reduce((sum, p, j) => sum + Math.hypot(p.x - points[j].x, p.y - points[j].y), 0) +
+          (points.length - 2) * 12;
+        if (best && score >= best.score) return;
+        if (!points.slice(1).every((p, j) => corridor(points[j], p, half)) ||
+          !points.slice(1, -1).every(p => land(p.x - half, p.y - half, width, width))) return;
+        let apron = Math.min(width * 3, depth);
+        while (apron > 16 && !corridor(routeStart, step(start, apron), pavingWidth / 2, true)) apron -= 8;
+        const end = step(start, Math.max(8, apron));
+        const apronHalf = corridor(routeStart, end, pavingWidth / 2) ? pavingWidth / 2 : half;
+        if (!corridor(routeStart, end, apronHalf)) return;
+        const paving = { x: Math.min(routeStart.x, end.x) - (alongX ? 0 : apronHalf),
+          y: Math.min(routeStart.y, end.y) - (alongX ? apronHalf : 0),
+          w: alongX ? apron + 6 : apronHalf * 2, h: alongX ? apronHalf * 2 : apron + 6, floor: floor.name };
+        best = { points, score, width, paving };
+      };
+      for (const join of targets) {
+        const minLength = Math.abs(join.x - start.x) + Math.abs(join.y - start.y);
+        if (best && minLength > best.score) break;
+        const corner = alongX ? { x: join.x, y: start.y } : { x: start.x, y: join.y };
+        consider([start, corner, join]);
+        for (const distance of [half + 5, width, width * 1.5, width * 2, width * 3, width * 5, width * 8]) {
+          const first = step(start, distance);
+          const turn = alongX ? { x: first.x, y: join.y } : { x: join.x, y: first.y };
+          consider([start, first, turn, join]);
         }
       }
     }
-    if (best && best.score > 1) result.push(best.points.flatMap(p => [p.x, p.y]));
+    if (best) {
+      result.push(best.points.flatMap(p => [p.x, p.y]));
+      roadWidths.push(best.width);
+      doorPaving.push(best.paving);
+    }
   }
-  return result;
+  return { roads: result, roadWidths, doorPaving };
 }
 
 /** Add deterministic, non-blocking ground art without covering routes or combat landmarks. */
 function withBiomeArt(map: GameMap, biome: BiomeStyle): GameMap {
   clearDoorCover(map);
-  if (!map.gauntlet) map.roads = connectBuildingRoads(map.roads, map.floors, map.water, map.solids);
-  clearCoverFromRoads(map);
+  Object.assign(map, connectBuildingRoads(map.roads, map.floors, map.water));
   separateContainersFromProps(map);
   const settings: { seed: number; count: number } = {
     harbor: { seed: 31, count: 70 }, foundry: { seed: 47, count: 85 },
@@ -850,7 +961,7 @@ function withBiomeArt(map: GameMap, biome: BiomeStyle): GameMap {
       if (area && (!area(x, y, spread) ||
         bosses.some(b => Math.hypot(x - b.x, y - b.y) < spread + (hatchery ? 165 : 235)) ||
         existingTrees.some(t => Math.hypot(x - t.x, y - t.y) < spread + t.r * 1.2 + 12))) continue;
-      if (blocked(x, y, spread, !!area) || overlapsDoor(passages, x, y, spread, spread)) continue;
+      if (overlapsRoad(dressed, x, y, spread * 2.1, spread * 2.1) || blocked(x, y, spread, !!area) || overlapsDoor(passages, x, y, spread, spread)) continue;
       if (featureBoxes.some((box) => Math.abs(x - box.x) < box.hw + spread &&
         Math.abs(y - box.y) < box.hh + spread)) continue;
       if (planted.some((plant) => Math.hypot(x - plant.x, y - plant.y) < spread + plant.spread + 24)) continue;
@@ -1119,18 +1230,18 @@ function buildHarbor(): GameMap {
     ['cargo', 300, 260, 180, 56], ['cargo', 700, 240, 150, 50], ['cargo', 1580, 260, 170, 56],
     ['wall', 2140, 240, 20, 120], ['cargo', 2220, 200, 130, 46],
     // southern yard — stacked freight
-    ['cargo', 300, 1490, 170, 58], ['cargo', 1180, 1500, 210, 58], ['cargo', 1700, 1480, 200, 58],
+    ['cargo', 300, 1490, 170, 58], ['cargo', 1420, 1500, 210, 58], ['cargo', 1700, 1480, 200, 58],
     ['wall', 2050, 1480, 18, 130],
     // harbour dressing: dock fencing (no stray cars / fuel pumps)
     ['fence', 200, 1000, 16, 180], ['fence', 2240, 620, 16, 160],
   ];
   const props: SceneryProp[] = [
     // 陆地载具：复用已验证无重叠的旧车辆点位，横放用 PI/2
-    { kind: 'delivery_truck', x: 402, y: 803, rot: Math.PI / 2, scale: 1.05 },
-    { kind: 'pickup_truck', x: 1325, y: 954, rot: 0, scale: 1.05 },
-    { kind: 'dump_truck', x: 2174, y: 1005, rot: Math.PI / 2, scale: 1.05 },
-    { kind: 'container_truck', x: 940, y: 1200, rot: Math.PI / 2, scale: 1.0 },
-    { kind: 'flatbed', x: 700, y: 1180, rot: Math.PI / 2, scale: 1.0 },
+    { kind: 'delivery_truck', x: 402, y: 803, rot: Math.PI / 2, scale: 1.05, americanRig: true },
+    { kind: 'pickup_truck', x: 1325, y: 954, rot: 0, scale: 1.05, americanRig: true },
+    { kind: 'dump_truck', x: 2174, y: 1005, rot: Math.PI / 2, scale: 1.05, americanRig: true },
+    { kind: 'container_truck', x: 940, y: 1200, rot: Math.PI / 2, scale: 1.0, americanRig: true },
+    { kind: 'flatbed', x: 700, y: 1180, rot: Math.PI / 2, scale: 1.0, americanRig: true },
     // 水面小船：两片海域内，正俯视船头朝上
     { kind: 'rowboat', x: 520, y: 92, rot: 0, scale: 1.0 },
     { kind: 'fishing_boat', x: 820, y: 105, rot: 0, scale: 1.05 },
@@ -1140,7 +1251,7 @@ function buildHarbor(): GameMap {
     { kind: 'bollard', x: 1117, y: 150, scale: 1.0, rot: 0 },
     { kind: 'bollard', x: 2118, y: 192, scale: 1.0, rot: 0 },
     { kind: 'crane', x: 2220, y: 1190, scale: 1.1, rot: 0 },
-    { kind: 'vending_machine', x: 430, y: 480, rot: 0, scale: 0.8 },
+    { kind: 'vending_machine', x: 420, y: 616, rot: 0, scale: 0.8 },
     { kind: 'billboard', x: 850, y: 470, rot: 0, scale: 0.85 },
     { kind: 'table_field_kit', x: 1320, y: 610, rot: 0, scale: 0.75 },
     // 码头休息角与货场杂物
@@ -1197,7 +1308,7 @@ function buildHarbor(): GameMap {
       { type: 'crate', x: 2090, y: 547 }, { type: 'duffel', x: 2050, y: 1330 }, { type: 'toolbox', x: 1480, y: 1380 },
       { type: 'crate', x: 380, y: 280 }, { type: 'toolbox', x: 1050, y: 240, fixedItem: 'dmr' }, { type: 'duffel', x: 1840, y: 260, fixedItem: 'ak' },
       { type: 'crate', x: 420, y: 1560 }, { type: 'weaponcase', x: 1480, y: 1530, fixedItem: 'sniper' }, { type: 'safe', x: 1880, y: 1550, fixedItem: 'ak' },
-      { type: 'vending', x: 430, y: 480 }, { type: 'treasure_chest', x: 1480, y: 1460 }, { type: 'coin_pile', x: 400, y: 1450 },
+      { type: 'vending', x: 420, y: 616 }, { type: 'treasure_chest', x: 1480, y: 1460 }, { type: 'coin_pile', x: 400, y: 1450 },
     ],
     spawns: [
       { x: 144, y: 470, chick: [676, 910] }, { x: 144, y: 1248, chick: [676, 1160] },
@@ -1268,15 +1379,15 @@ function buildFoundry(): GameMap {
     { kind: 'freight_boxcar', x: 430, y: 1398, rot: 0, scale: 1 },
     { kind: 'freight_flatcar', x: 620, y: 1398, rot: 0, scale: 1 },
     { kind: 'freight_boxcar', x: 2010, y: 1450, rot: 0, scale: 1 },
-    { kind: 'dump_truck', x: 860, y: 1412, rot: Math.PI / 2, scale: 1.05 },
-    { kind: 'flatbed', x: 1848, y: 1452, rot: Math.PI / 2, scale: 1.0 },
-    { kind: 'container_truck', x: 2324, y: 950, rot: 0, scale: 1.0 },
-    { kind: 'delivery_truck', x: 978, y: 228, rot: Math.PI / 2, scale: 1.0 },
+    { kind: 'dump_truck', x: 860, y: 1412, rot: Math.PI / 2, scale: 1.05, americanRig: true },
+    { kind: 'flatbed', x: 1848, y: 1452, rot: Math.PI / 2, scale: 1.0, americanRig: true },
+    { kind: 'container_truck', x: 2324, y: 950, rot: 0, scale: 1.0, americanRig: true },
+    { kind: 'delivery_truck', x: 978, y: 228, rot: Math.PI / 2, scale: 1.0, americanRig: true },
     // 厂区设施：原 pump 点位改为油桶组
     { kind: 'barrels', x: 1022, y: 543, scale: 1.0, rot: 0 },
     { kind: 'barrels', x: 1960, y: 943, scale: 1.0, rot: 0 },
     { kind: 'crane', x: 409, y: 371, scale: 1.1, rot: 0 },
-    { kind: 'vending_machine', x: 2160, y: 1080, rot: 0, scale: 0.8 },
+    { kind: 'vending_machine', x: 2062, y: 1066, rot: 0, scale: 0.8 },
     // 车间外的工作台、石阶与料箱堆
     { kind: 'metal_workbench', x: 1004, y: 302, rot: 0, scale: 0.85 },
     { kind: 'stone_steps', x: 1240, y: 1392, rot: 0, scale: 0.9 },
@@ -1306,11 +1417,11 @@ function buildFoundry(): GameMap {
     ],
     decor: [...rooms.decor, ...scatterDecor(w, h, 80, 5)], trees: [], water: [],
     roads: [
-      [100, 345, 500, 345, 625, 345, 1290, 345, 1290, 360, 2460, 360],
-      [100, 1420, 2460, 1420],
-      [425, 345, 425, 1420],
-      [1290, 360, 1290, 500, 1748, 500, 1748, 1420],
-      [2330, 360, 2330, 1420],
+      [100, 330, 1290, 330, 1290, 360, 2460, 360],
+      [100, 1525, 2460, 1525],
+      [300, 330, 300, 1525],
+      [1290, 360, 1290, 490, 1748, 490, 1748, 1525],
+      [2330, 360, 2330, 1525],
     ],
     pads: [{ type: 'base', x: 375, y: 300, w: 1940, h: 1080 }, ...rooms.pads, { type: 'platform', x: 2180, y: 1365, w: 290, h: 145 }],
     tracks: [1398, 1450],
@@ -1321,7 +1432,7 @@ function buildFoundry(): GameMap {
       { type: 'weaponcase', x: 2160, y: 850 }, { type: 'crate', x: 2060, y: 1440 }, { type: 'duffel', x: 1780, y: 1400 },
       { type: 'crate', x: 780, y: 250, fixedItem: 'ak' }, { type: 'toolbox', x: 1400, y: 220, fixedItem: 'dmr' }, { type: 'medbox', x: 2200, y: 230, fixedItem: 'lmg' },
       { type: 'crate', x: 560, y: 1580 }, { type: 'weaponcase', x: 1480, y: 1580, fixedItem: 'sniper' }, { type: 'safe', x: 2050, y: 1590, fixedItem: 'ak' },
-      { type: 'vending', x: 2160, y: 1080 }, { type: 'treasure_chest', x: 900, y: 1540 }, { type: 'coin_pile', x: 1870, y: 1570 },
+      { type: 'vending', x: 2062, y: 1066 }, { type: 'treasure_chest', x: 900, y: 1540 }, { type: 'coin_pile', x: 1870, y: 1570 },
     ],
     spawns: [
       { x: 144, y: 490, chick: [630, 840] }, { x: 144, y: 1260, chick: [650, 1235] },
@@ -1385,12 +1496,14 @@ function buildHatchery(): GameMap {
     ['fence', 700, 1160, 16, 140],
   ];
   const props: SceneryProp[] = [
-    { kind: 'delivery_truck', x: 880, y: 620, rot: Math.PI / 2, scale: 1.05 },
-    { kind: 'pickup_truck', x: 1570, y: 860, rot: Math.PI / 2, scale: 1.0 },
+    { kind: 'delivery_truck', x: 580, y: 1130, rot: Math.PI / 2, scale: .86, americanRig: true },
+    { kind: 'dump_truck', x: 1830, y: 1050, rot: Math.PI / 2, scale: .95, americanRig: true },
+    { kind: 'delivery_truck', x: 880, y: 620, rot: Math.PI / 2, scale: 1.05, americanRig: true },
+    { kind: 'pickup_truck', x: 1570, y: 860, rot: Math.PI / 2, scale: 1.0, americanRig: true },
     { kind: 'rowboat', x: 960, y: 85, rot: 0, scale: 0.9 },
     { kind: 'barrels', x: 1010, y: 1120, scale: 1.0, rot: 0 },
     { kind: 'crane', x: 2040, y: 900, scale: 1.05, rot: 0 },
-    { kind: 'vending_machine', x: 1260, y: 390, rot: 0, scale: 0.8 },
+    { kind: 'vending_machine', x: 1266, y: 266, rot: 0, scale: 0.8 },
     { kind: 'egg_nest', x: 1150, y: 800, rot: 0, scale: 1.6 },
     { kind: 'bed', x: 700, y: 500, rot: 0, scale: 0.8 },
     { kind: 'bedside_cabinet', x: 760, y: 420, rot: 0, scale: 0.55 },
@@ -1404,7 +1517,7 @@ function buildHatchery(): GameMap {
     { kind: 'berry_bush', x: 1652, y: 1186, rot: 0, scale: 1.0 },
     { kind: 'thorn_bush', x: 986, y: 1180, rot: 0, scale: 1.0 },
     { kind: 'crate_stack', x: 1836, y: 902, rot: 0, scale: 0.95 },
-    { kind: 'nest_cluster', x: 1560, y: 320, rot: 0, scale: 1.0 },
+    { kind: 'nest_cluster', x: 1520, y: 245, rot: 0, scale: 1.0 },
     { kind: 'berry_bush', x: 2040, y: 420, rot: 0, scale: 0.9 },
     { kind: 'wood_steps', x: 760, y: 1480, rot: 0, scale: 0.85 },
     { kind: 'hay_bale', x: 1000, y: 1500, rot: 0, scale: 0.95 },
@@ -1453,7 +1566,7 @@ function buildHatchery(): GameMap {
       { type: 'crate', x: 1000, y: 400, fixedItem: 'lmg' },
       { type: 'crate', x: 1280, y: 1300, fixedItem: 'm79' },
       { type: 'treasure_chest', x: 1435, y: 960 },
-      { type: 'vending', x: 1260, y: 390 },       { type: 'treasure_chest', x: 900, y: 1460 }, { type: 'coin_pile', x: 1900, y: 1450 },
+      { type: 'vending', x: 1266, y: 266 },       { type: 'treasure_chest', x: 900, y: 1460 }, { type: 'coin_pile', x: 1900, y: 1450 },
       { type: 'weaponcase', x: 1560, y: 330, fixedItem: 'm79' }, { type: 'medbox', x: 760, y: 1500 },
       { type: 'treasure_chest', x: 1040, y: 1520 },
     ],
@@ -1536,13 +1649,13 @@ function buildOutpost(): GameMap {
     ['fence', 1320, 1480, 16, 140], ['fence', 2480, 1400, 16, 140],
   ];
   const props: SceneryProp[] = [
-    { kind: 'dump_truck', x: 700, y: 960, rot: Math.PI / 2, scale: 1.05 },
-    { kind: 'container_truck', x: 1450, y: 980, rot: 0, scale: 1.0 },
-    { kind: 'pickup_truck', x: 2150, y: 560, rot: Math.PI / 2, scale: 1.05 },
+    { kind: 'dump_truck', x: 700, y: 960, rot: Math.PI / 2, scale: 1.05, americanRig: true },
+    { kind: 'container_truck', x: 1710, y: 1760, rot: Math.PI / 2, scale: 1.0, americanRig: true },
+    { kind: 'pickup_truck', x: 2150, y: 560, rot: Math.PI / 2, scale: 1.05, americanRig: true },
     { kind: 'rowboat', x: 880, y: 820, rot: 0, scale: 0.9 },
     { kind: 'barrels', x: 1180, y: 700, scale: 1.0, rot: 0 },
     { kind: 'crane', x: 2350, y: 1350, scale: 1.1, rot: 0 },
-    { kind: 'vending_machine', x: 1780, y: 1450, rot: 0, scale: 0.8 },
+    { kind: 'vending_machine', x: 670, y: 346, rot: 0, scale: 0.8 },
     { kind: 'ice_beacon', x: 850, y: 520, rot: 0, scale: 1.15 },
     { kind: 'ice_beacon', x: 2060, y: 1080, rot: Math.PI / 4, scale: 1.1 },
     { kind: 'bed', x: 730, y: 560, rot: 0, scale: 0.78 },
@@ -1555,7 +1668,7 @@ function buildOutpost(): GameMap {
     { kind: 'metal_workbench', x: 950, y: 1560, rot: Math.PI / 2, scale: 0.85 },
     { kind: 'crate_stack', x: 2280, y: 1360, rot: 0, scale: 0.95 },
     { kind: 'stone_steps', x: 1900, y: 1120, rot: 0, scale: 0.9 },
-    { kind: 'wood_bench', x: 1000, y: 1500, rot: 0, scale: 0.86 },
+    { kind: 'wood_bench', x: 1080, y: 1500, rot: 0, scale: 0.86 },
     // 双首领战场的程序化氛围道具：冰块、冰晶、停机坪上的战机与熔岩裂隙
     { kind: 'fighter_jet', x: 2240, y: 320, rot: -0.12, scale: 0.95 },
     { kind: 'ice_block', x: 520, y: 1480, rot: 0.18, scale: 1.0 },
@@ -1598,7 +1711,7 @@ function buildOutpost(): GameMap {
       { type: 'weaponcase', x: 1360, y: 420, fixedItem: 'sniper' },
       { type: 'safe', x: 2100, y: 1270, fixedItem: 'ak' },
       { type: 'crate', x: 500, y: 1200, fixedItem: 'm79' },
-      { type: 'vending', x: 1780, y: 1450 }, { type: 'treasure_chest', x: 1220, y: 1450 }, { type: 'coin_pile', x: 900, y: 1460 },
+      { type: 'vending', x: 670, y: 346 }, { type: 'treasure_chest', x: 1220, y: 1450 }, { type: 'coin_pile', x: 900, y: 1460 },
       { type: 'weaponcase', x: 1600, y: 280, fixedItem: 'm79' }, { type: 'medbox', x: 950, y: 1560 },
       { type: 'treasure_chest', x: 1100, y: 1600 },
     ],
@@ -1669,6 +1782,8 @@ function buildAirbase(): GameMap {
     ['wall', 880, 1300, 18, 160], ['wall', 1820, 1300, 18, 160],
   ];
   const props: SceneryProp[] = [
+    { kind: 'container_truck', x: 1850, y: 985, rot: Math.PI / 2, scale: .86, americanRig: true },
+    { kind: 'dump_truck', x: 1885, y: 670, rot: Math.PI / 2, scale: .95, americanRig: true },
     // 停机坪上的战机与滑行道残机
     { kind: 'fighter_jet_parked', x: 415, y: 453, rot: Math.PI, scale: 1.1 },
     { kind: 'fighter_jet_parked', x: 2260, y: 453, rot: Math.PI, scale: 1.1 },
@@ -1679,7 +1794,7 @@ function buildAirbase(): GameMap {
     { kind: 'fighter_jet_parked', x: 2250, y: 1000, rot: Math.PI, scale: 1 },
     // 西侧停机坪与中央停车场撤离点
     { kind: 'parked_jeep', x: 1790, y: 1060, rot: 0.4, scale: 1 },
-    { kind: 'parked_jeep', x: 1950, y: 1210, rot: -0.6, scale: 1 },
+    { kind: 'parked_jeep', x: 1930, y: 1350, rot: -0.6, scale: 1 },
     // 熔岩焦土：熔池、裂隙与排气口
     { kind: 'lava_pool', x: 222, y: 1550, rot: -.19, scale: 1.47 },
     { kind: 'lava_pool', x: 760, y: 1640, rot: .23, scale: 1.31 },
@@ -1752,7 +1867,7 @@ function buildAirbase(): GameMap {
       { type: 'crate', x: 900, y: 560 }, { type: 'crate', x: 1800, y: 560 },
       { type: 'medbox', x: 1350, y: 980 },
       { type: 'treasure_chest', x: 200, y: 1300 }, { type: 'treasure_chest', x: 2500, y: 1300 },
-      { type: 'coin_pile', x: 1350, y: 1500 }, { type: 'vending', x: 1500, y: 460 },
+      { type: 'coin_pile', x: 1350, y: 1500 }, { type: 'vending', x: 2220, y: 306 },
     ],
     spawns: [
       { x: 120, y: 400, chick: [400, 500] }, { x: 2580, y: 900, chick: [2300, 800] },
@@ -1786,7 +1901,7 @@ function buildAirbase(): GameMap {
   }, 'airbase');
 }
 
-/** 鸭王陵寝：双宝库提供顶级装备，鸭王在大厅轮换四种招式。 */
+/** 鸭王王宫：双宝库提供顶级装备，鸭王在大厅轮换四种招式。 */
 function buildMausoleum(): GameMap {
   const w = 3400, h = 3200, center = w / 2;
   const entry = { x: center, y: 2620 };
@@ -2037,7 +2152,7 @@ function buildVehicleRange(): GameMap {
   for (const [x, y] of [[1990, 920], [2150, 920], [2320, 920], [2010, 1080], [2200, 1080], [2540, 1050]]) {
     solids.push({ id: solids.length, t: 1, x, y, w: 0, h: 0, r: 24, f: F_BULLET, kind: 'range_target', v: 0, stamp: 0, dead: false, hp: 0 });
   }
-  return {
+  return withAssetCollisions({
     w, h, water, solids,
     props: [
       { kind: 'antenna_mast', x: 2530, y: 208, scale: 1.1, rot: 0 },
@@ -2082,7 +2197,7 @@ function buildVehicleRange(): GameMap {
       { name: '靶区', x: 1770, y: 828, w: 900, h: 482 },
       { name: '两栖试车池', x: 170, y: 936, w: 500, h: 455 },
     ],
-  };
+  });
 }
 
 export function buildMap(): GameMap {
@@ -2151,7 +2266,7 @@ export function buildMap(): GameMap {
     for (const [type, ax, ay] of b.abs || []) containers.push({ type, x: ax, y: ay });
   }
   for (const [type, ax, ay] of OPEN_CONTAINERS) containers.push({ type, x: ax, y: ay });
-  containers.push({ type: 'vending', x: 2690, y: 340 });
+  containers.push({ type: 'vending', x: 2688, y: 274 });
   for (const c of containers) {
     const d = CONTAINER_DEFS[c.type];
     addRect(c.x - d.w / 2, c.y - d.h / 2, d.w, d.h, F_MOVE, 'container');
@@ -2193,14 +2308,15 @@ export function buildMap(): GameMap {
   addRect(MAP_W, 0, 200, MAP_H, WALL, 'bound');
 
   const tracks = [2060, 2140];
-  const roads = connectBuildingRoads([
+  const roadNetwork = connectBuildingRoads([
     [-50, 830, 600, 842, 1150, 830, 2170, 830, 2700, 820, 3250, 832],
     [-50, 1720, 1150, 1720, 2170, 1720, 3250, 1714],
     [1150, -50, 1150, 830, 1150, 1720, 1150, 1990],
     [2170, -50, 2170, 830, 2170, 1720, 2170, 1990],
     [1150, 1240, 1250, 1240], [2050, 1240, 2170, 1240], [1650, 830, 1650, 870], [1650, 1610, 1650, 1720],
     [1610, 1720, 1610, 1795], [2170, 600, 2420, 610],
-  ], floors, water, solids);
+  ], floors, water);
+  const { roads } = roadNetwork;
 
   const pads: Pad[] = [
     { type: 'base', x: 1248, y: 868, w: 804, h: 744 },
@@ -2368,7 +2484,7 @@ export function buildMap(): GameMap {
     { kind: 'rowboat', x: 540, y: 400, rot: 0, scale: 0.9 },
     { kind: 'fountain', x: 1080, y: 1150, rot: 0, scale: 0.9 },
     { kind: 'billboard', x: 2240, y: 900, rot: 0, scale: 0.85 },
-    { kind: 'vending_machine', x: 2690, y: 340, rot: 0, scale: 0.8 },
+    { kind: 'vending_machine', x: 2688, y: 274, rot: 0, scale: 0.8 },
     { kind: 'bedside_cabinet', x: 900, y: 300, rot: 0, scale: 0.7 },
     { kind: 'table_map_cup', x: 1830, y: 290, rot: 0, scale: 0.85 },
     { kind: 'wood_chair', x: 1830, y: 355, rot: 0, scale: 0.75 },
@@ -2396,11 +2512,10 @@ export function buildMap(): GameMap {
     { kind: 'signpost', x: 2820, y: 1772, rot: Math.PI / 2, scale: 1 },
   ];
   const map: GameMap = {
-    w: MAP_W, h: MAP_H, solids, floors, decor, trees, water, roads, pads, containers,
+    w: MAP_W, h: MAP_H, solids, floors, decor, trees, water, ...roadNetwork, pads, containers,
     extractions, spawns, enemySpots, reinforce, zones, tracks, props,
   };
   clearDoorCover(map);
-  clearCoverFromRoads(map);
   separateContainersFromProps(map);
   const settled = withAssetCollisions(map);
   for (const prop of settled.props) {

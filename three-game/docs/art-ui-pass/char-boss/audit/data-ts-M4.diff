@@ -1,0 +1,59 @@
+--- C:/Users/admin/AppData/Local/Temp/claude/54a2449a33cc0f36/d08e1619-a41b-473c-9b83-4410345a0f0c/scratchpad/data.preM4.ts	2026-12-03 05:40:41.709929900 +0800
++++ src/game/data.ts	2026-12-03 05:41:13.969413700 +0800
+@@ -296,6 +296,8 @@
+   skill: BossSkillKind;
+   /** Bosses with several attacks cycle through these instead of a single skill. */
+   skillCycle?: BossSkillKind[];
++  /** 可选：按阶段分别轮换（[一阶段, 二阶段]）；有它时优先于 skillCycle。只改选哪一招，伤害仍取 phases。 */
++  phaseCycles?: [BossSkillKind[], BossSkillKind[]];
+   /** HUD label override for the signature skill. */
+   skillName?: string;
+   /** Current attack name shown in the boss HUD for each skill-cycle entry. */
+@@ -359,6 +361,7 @@
+     encounter: {
+       skill: 'slam', warning: '震地波无视掩体并击退，翻滚可躲；它会呼叫附近同伴围攻。看到冲撞路线就横向闪避，优先清掉召来的小弟',
+       skillCycle: ['slam', 'charge', 'slam', 'summon'],
++      phaseCycles: [['slam', 'charge', 'slam', 'summon'], ['charge', 'slam', 'summon', 'charge', 'slam']],
+       skillLabels: { slam: '震地践踏', charge: '鹅王冲撞', summon: '呼叫小弟' },
+       summon: { types: ['bandit', 'chicken'], counts: [2, 3] },
+       phaseWarning: '震地更频繁、范围更大，呼叫的鸭匪更多', phaseAt: 0.5,
+@@ -377,6 +380,7 @@
+     encounter: {
+       skill: 'charge', warning: '看到红色冲撞路线后横向闪避，引它撞上货柜。绕开地雷落点，甲板重踏时翻滚出圈',
+       skillCycle: ['charge', 'mines', 'charge', 'slam'],
++      phaseCycles: [['charge', 'mines', 'charge', 'slam'], ['mines', 'charge', 'slam', 'mines', 'charge']],
+       skillLabels: { charge: '铁钩冲撞', mines: '锚雷', slam: '甲板重踏' },
+       phaseWarning: '冲撞预警缩短，冲得更远', phaseAt: 0.5,
+       phases: [
+@@ -394,6 +398,7 @@
+     encounter: {
+       skill: 'pulse', warning: '橙圈内会受到热浪冲击，退圈或躲到实墙后。看到熔渣或冲锋预警就横向离开，绕开燃烧带',
+       skillCycle: ['pulse', 'napalm', 'pulse', 'charge'],
++      phaseCycles: [['pulse', 'napalm', 'pulse', 'charge'], ['napalm', 'charge', 'pulse', 'napalm', 'charge']],
+       skillLabels: { pulse: '炉心热浪', napalm: '熔渣泼洒', charge: '熔炉冲锋' },
+       phaseWarning: '热浪范围扩大，间隔缩短', phaseAt: 0.45,
+       phases: [
+@@ -412,6 +417,7 @@
+     encounter: {
+       skill: 'summon', skillName: '孵巢潮', skillLabels: { summon: '孵巢爆发', mines: '蛋雷', napalm: '孢子云' }, hitText: '鸭后孵巢翻涌！', ringColor: 'rgba(180,255,140,0.95)',
+       skillCycle: ['summon', 'mines', 'summon', 'napalm'],
++      phaseCycles: [['summon', 'mines', 'summon', 'napalm'], ['summon', 'napalm', 'mines', 'napalm']],
+       summon: { types: ['chicken', 'hen', 'bandit'], counts: [4, 6] },
+       warning: '它会持续孵出小鸡与投弹母鸡，清掉巢边杂兵再输出首领。绕开蛋雷落点，孢子云会沿预警线落下并留下毒雾，横向走出预警线',
+       phaseWarning: '孵化速度翻倍，每波数量增加，还会带出精英鸭匪', phaseAt: 0.5,
+@@ -436,6 +442,7 @@
+     encounter: {
+       skill: 'pulse', skillName: '极夜寒潮', skillLabels: { pulse: '霜环爆发', icewall: '冰墙封锁', mines: '冰霜地雷' }, hitText: '霜羽释放寒潮！', ringColor: 'rgba(105,215,255,0.98)',
+       skillCycle: ['pulse', 'icewall', 'pulse', 'mines'],
++      phaseCycles: [['pulse', 'icewall', 'pulse', 'mines'], ['icewall', 'mines', 'pulse', 'icewall', 'pulse']],
+       warning: '冰蓝圈内会被寒潮击退，且它的子弹会减速；霜羽元帅与铁壁统领同场。绕开布雷点，看到冰墙预警线就提早从两侧绕行',
+       phaseWarning: '寒潮范围扩大、预警缩短', phaseAt: 0.45,
+       phases: [
+@@ -459,6 +466,7 @@
+     encounter: {
+       skill: 'charge', skillName: '钢铁破阵', skillLabels: { charge: '铁壁冲锋', slam: '重甲震地', strafe: '重机枪压制' }, ringColor: 'rgba(255,92,72,0.98)',
+       skillCycle: ['charge', 'slam', 'strafe'],
++      phaseCycles: [['charge', 'slam', 'strafe'], ['strafe', 'charge', 'slam', 'charge', 'slam']],
+       warning: '黑红重甲正面免疫大半伤害，绕后或将它的护甲打穿；击杀必掉传说武器「玄铁破壁者」。震地时翻滚出圈，看到扫射预警线就横向离开',
+       phaseWarning: '冲撞更频繁、距离更远', phaseAt: 0.5,
+       phases: [

@@ -1,0 +1,181 @@
+--- C:/Users/admin/AppData/Local/Temp/claude/54a2449a33cc0f36/d08e1619-a41b-473c-9b83-4410345a0f0c/scratchpad/render3d.preH1.ts	2026-12-03 06:39:54.086203500 +0800
++++ src/game/render3d.ts	2026-12-03 06:46:13.159153300 +0800
+@@ -7,6 +7,7 @@
+ import { PROJECTILES, PROJECTILE_CORE, PROJECTILE_EDGE, PROJECTILE_INNER, projectileFrame, type ProjectileShape, type ProjectileVisual } from './projectiles';
+ import type { Enemy } from './game';
+ import { createTerrain } from './terrain3d';
++import { QUAKE_STEPS, SKILL_BASE } from './data';
+ import { gunGeometry, gunMaterial } from './gun-instances';
+ import { CEL_OUTLINE_COLOR, CEL_OUTLINE_PIXELS, createCelGradient } from './cel-shading';
+ import { modsKey, type TuneType } from './warehouse';
+@@ -450,7 +451,7 @@
+   private decalMeshes = new Map<DecalKind, { mesh: THREE.InstancedMesh; alpha: THREE.InstancedBufferAttribute; tint: THREE.InstancedBufferAttribute; used: number; ready: boolean }>();
+   private decals: GroundDecal[] = [];
+   private impacts: ImpactFx[] = [];
+-  private castMemory = new WeakMap<object, { special: string | null; skill: string | null }>();
++  private castMemory = new WeakMap<object, { special: string | null; skill: string | null; echo: number }>();
+   private mapId = '';
+   /** M3：渲染端镜头抖动（只动画面相机，不动 g.cam，也不影响瞄准换算）。 */
+   private shake = 0;
+@@ -2357,7 +2358,7 @@
+       const theme = BOSS_THEME[e.type] ?? DEFAULT_THEME;
+       const range = e.def.encounter?.phases[e.skillPhase]?.range ?? 290;
+       const vr = e.r * ACTOR_VISUAL_SCALE_BOSS;
+-      if (prev.special === 'honkWind' && prev.skill === 'slam') {
++      if (prev.special === 'honkWind' && (prev.skill === 'slam' || prev.skill === 'quake')) {
+         this.addDecal('crack', e.x, e.y, Math.min(320, range * 1.15), 2.4, theme.tint, .7);
+         this.impacts.push({ x: e.x, y: e.y, r: Math.min(260, range * .8), t: 0, color: theme.warn });
+         this.shake = Math.max(this.shake, 1);
+@@ -2372,7 +2373,15 @@
+         this.addDecal('nest', e.x, e.y, vr * 4.4, 2.8, theme.tint);
+       }
+     }
+-    this.castMemory.set(e, { special: cur, skill: e.castSkill });
++    // H1 三段震地：同一次 honkWind 内 echo 递增，每一段落地各留一圈冲击和裂纹。
++    if (prev && cur === 'honkWind' && e.castSkill === 'quake' && (e.echo ?? 0) > prev.echo) {
++      const theme = BOSS_THEME[e.type] ?? DEFAULT_THEME;
++      const range = (e.def.encounter?.phases[e.skillPhase]?.range ?? 290) * (QUAKE_STEPS[prev.echo] ?? 1);
++      this.addDecal('crack', e.x, e.y, Math.min(320, range * 1.15), 2, theme.tint, .55);
++      this.impacts.push({ x: e.x, y: e.y, r: range, t: 0, color: theme.warn });
++      this.shake = Math.max(this.shake, .5 + prev.echo * .2);
++    }
++    this.castMemory.set(e, { special: cur, skill: e.castSkill, echo: e.echo ?? 0 });
+   }
+ 
+   /** M3：各招式蓄力期的地面语言。只画画面，读的是已有的 special/specialT/castSkill。 */
+@@ -2401,7 +2410,22 @@
+     }
+     if (signature) return;
+     const range = phase?.range ?? 290;
+-    if (e.special === 'honkWind' && e.castSkill === 'slam') {
++    if (e.special === 'honkWind' && e.castSkill === 'quake') {
++      // H1 三段震地：三道同心台阶环，当前这一段高亮收紧，已落的段变暗，脚下三颗计数灯。
++      const step = e.echo ?? 0, t = step ? Math.max(0, Math.min(1, 1 - e.specialT / .45)) : progress;
++      for (let k = 0; k < QUAKE_STEPS.length; k++) {
++        const rr = range * QUAKE_STEPS[k] * 2;
++        const alpha = k < step ? .18 : k === step ? .6 + .3 * t : .32;
++        this.stamp('ring', e.x, e.y, 1.5 + k * .1, rr, k === step ? 7 : 4, rr, k === step ? theme.warn : theme.dark, 0, alpha);
++      }
++      const cur = range * (QUAKE_STEPS[step] ?? 1);
++      this.decal('crack', e.x, e.y, Math.min(320, cur * 1.15) * (.35 + .65 * t), e.x * .37 + step, .35 + .45 * t, theme.warn);
++      this.stampGlow('ring', e.x, e.y, 2, cur * 2 * (1.3 - .3 * t), 5, cur * 2 * (1.3 - .3 * t), theme.accent, 0, .15 + .3 * t);
++      for (let k = 0; k < QUAKE_STEPS.length; k++) {
++        const a = -Math.PI / 2 + (k - 1) * .5;
++        this.stampGlow('round', e.x + Math.cos(a) * vr * 1.9, e.y + Math.sin(a) * vr * 1.9, 3, 16, 8, 16, k <= step ? theme.accent : theme.dark, 0, k <= step ? .9 : .3);
++      }
++    } else if (e.special === 'honkWind' && e.castSkill === 'slam') {
+       // 震地：裂纹从脚下向外蔓延，外圈收紧到落点范围。
+       this.stamp('ring', e.x, e.y, 1.5, range * 2, 5, range * 2, theme.warn, 0, .55 + .3 * progress);
+       this.decal('crack', e.x, e.y, Math.min(320, range * 1.15) * (.35 + .65 * progress), e.x * .37, .35 + .45 * progress, theme.warn);
+@@ -2421,6 +2445,69 @@
+     }
+   }
+ 
++  /** H1：六个专属新招在蓄力期叠加的“一眼可辨”标识。只读 castSkill/lines/marks/specialT。 */
++  private newMoveTelegraph(e: Enemy, progress: number) {
++    const skill = e.castSkill, theme = BOSS_THEME[e.type] ?? DEFAULT_THEME, t = this.animT;
++    if (skill === 'slagRain') {
++      // 熔渣雨：三条平行带上空悬着熔渣滴，随蓄力下坠变亮。
++      for (const line of e.lines) for (let k = 0; k < 6; k++) {
++        const c = (k + .5) / 6, drop = (t * 1.4 + k * .37) % 1;
++        const x = line.x0 + (line.x1 - line.x0) * c, y = line.y0 + (line.y1 - line.y0) * c;
++        const z = 30 + (1 - drop) * (160 - 120 * progress);
++        this.stamp('round', x, y, z, 16, 22, 16, '#ff9a3a', 0, .85);
++        this.stampGlow('round', x, y, z, 26, 30, 26, '#ffd27a', 0, .35 + .3 * progress);
++        this.stampGlow('round', x, y, 2, 30 * (.6 + .4 * drop), 2, 30 * (.6 + .4 * drop), '#ff6a1a', 0, .2 + .3 * drop);
++      }
++    } else if (skill === 'sporeSplit') {
++      // 孢子囊分裂：三颗孢子囊沿扇形航线外飞，飞到一半裂成两颗。
++      for (const line of e.lines) {
++        const c = .06 + progress * .22;
++        const x = line.x0 + (line.x1 - line.x0) * c, y = line.y0 + (line.y1 - line.y0) * c;
++        const ang = Math.atan2(line.y1 - line.y0, line.x1 - line.x0), split = Math.max(0, progress - .45) * 60;
++        for (const side of split > 0 ? [-1, 1] : [0]) {
++          const px = x + Math.cos(ang + Math.PI / 2) * side * split, py = y + Math.sin(ang + Math.PI / 2) * side * split;
++          this.stamp('round', px, py, 60 + Math.sin(t * 6) * 6, 34, 30, 34, '#7f9a4a', ang, .95);
++          this.stamp('round', px, py, 66, 20, 14, 20, '#c8f07a', ang, .9);
++          this.stampGlow('round', px, py, 2, 46, 2, 46, '#9bd65a', 0, .3);
++        }
++      }
++    } else if (skill === 'gunRun') {
++      // 扫射突击：交叉点打一个 X 准星，BOSS 身前一条冲锋虚线指向它。
++      if (e.lines.length >= 2) {
++        const [a, b] = e.lines, cx = (a.x0 + a.x1 + b.x0 + b.x1) / 4, cy = (a.y0 + a.y1 + b.y0 + b.y1) / 4;
++        for (const r of [0, Math.PI / 2]) this.stamp('block', cx, cy, 1.6, 90, 1, 10, theme.accent, Math.PI / 4 + r, .85);
++        this.stamp('ring', cx, cy, 1.5, 120 - 30 * progress, 5, 120 - 30 * progress, theme.accent, 0, .7);
++        const len = Math.hypot(cx - e.x, cy - e.y), ang = Math.atan2(cy - e.y, cx - e.x);
++        for (let d = 60; d < len - 40; d += 70) {
++          const x = e.x + Math.cos(ang) * d, y = e.y + Math.sin(ang) * d;
++          this.stamp('block', x, y, 1.4, 38, 1, 12, theme.warn, ang, .35 + .5 * progress);
++        }
++      }
++    } else if (skill === 'iceBox') {
++      // 冰墙围合：三面墙的位置先长出冰棱，蓄力越满越高。
++      for (const line of e.lines) {
++        const len = Math.hypot(line.x1 - line.x0, line.y1 - line.y0), n = Math.max(4, Math.round(len / 45));
++        for (let k = 0; k < n; k++) {
++          const c = (k + .5) / n, h = (18 + (k % 3) * 10) * (.3 + .9 * progress);
++          this.stamp('crown', line.x0 + (line.x1 - line.x0) * c, line.y0 + (line.y1 - line.y0) * c, h * .5, 22, h, 22, k % 2 ? '#bfe8f5' : '#e8f8ff', k * .9, .8);
++        }
++        this.stampGlow('block', (line.x0 + line.x1) / 2, (line.y0 + line.y1) / 2, 2, len, 2, line.w * 1.6, '#7fd8ef', Math.atan2(line.y1 - line.y0, line.x1 - line.x0), .2 + .2 * progress);
++      }
++    } else if (skill === 'anchorRing' && e.marks.length > 2) {
++      // 锚雷环阵：所有锚雷之间拉一圈黄铜锚链，链环沿圈转动。
++      let cx = 0, cy = 0;
++      for (const m of e.marks) { cx += m.x; cy += m.y; }
++      cx /= e.marks.length; cy /= e.marks.length;
++      const rr = Math.hypot(e.marks[0].x - cx, e.marks[0].y - cy);
++      this.stamp('ring', cx, cy, 1.4, rr * 2, 5, rr * 2, '#d7a64a', 0, .45 + .35 * progress);
++      for (let k = 0; k < 24; k++) {
++        const a = k * TAU / 24 + t * .8;
++        this.stamp('ring', cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, 6, 16, 4, 10, '#b8893a', a, .9);
++      }
++      this.stampGlow('ring', cx, cy, 2, rr * 2 * (1.25 - .25 * progress), 4, rr * 2 * (1.25 - .25 * progress), '#3d8fc4', 0, .15 + .25 * progress);
++    }
++  }
++
+   /** 地雷触发范围：一圈危险环 + 中心小光点（原来是整片加色光斑，会把地面洗白）。 */
+   private mineZone(x: number, y: number, r: number, armed: boolean, pulse: number, color: string) {
+     this.stamp('ring', x, y, 1.3, r * 2, 3, r * 2, color, 0, armed ? .45 + pulse * .3 : .2);
+@@ -3449,16 +3536,19 @@
+       const enc=e.def.encounter;
+       const phase=enc?.phases[e.skillPhase];
+       const progress=phase&&phase.windup>0?1-e.specialT/phase.windup:0;
+-      if(e.castSkill==='strafe'||e.castSkill==='napalm') {
++      const kind=e.castSkill?SKILL_BASE[e.castSkill]??e.castSkill:null;
++      this.newMoveTelegraph(e,progress);
++      if(kind==='strafe'||kind==='napalm') {
+         for(const line of e.lines) {
+           const len=Math.hypot(line.x1-line.x0,line.y1-line.y0);
+           const ang=Math.atan2(line.y1-line.y0,line.x1-line.x0);
+           const mx=(line.x0+line.x1)/2,my=(line.y0+line.y1)/2;
+           const theme=BOSS_THEME[e.type];
+-          const spore=e.castSkill==='napalm'&&this.mapId==='hatchery';
+-          const color=spore?'#9bd65a':theme?.warn??(e.castSkill==='strafe'?'#ff5a4a':'#ff8a3c');
++          const spore=kind==='napalm'&&(this.mapId==='hatchery'||e.castSkill==='sporeSplit');
++          const slag=e.castSkill==='slagRain';
++          const color=spore?'#9bd65a':slag?'#ff7a2a':theme?.warn??(kind==='strafe'?'#ff5a4a':'#ff8a3c');
+           this.stamp('block',mx,my,1.2,len,.8,line.w,color,ang,.18);
+-          if(e.castSkill==='strafe') {
++          if(kind==='strafe') {
+             // 扫射：弹道虚线，沿航线向前流动。
+             const dash=46,gap=34,offset=(g.realT*260)%(dash+gap);
+             for(let d=-offset;d<len;d+=dash+gap) {
+@@ -3480,7 +3570,7 @@
+           this.stampGlow('groundPatch',hx,hy,2,line.w*1.1,1,line.w*1.1,color,ang,.36);
+         }
+       }
+-      if(e.castSkill==='scan') {
++      if(kind==='scan') {
+         // 雷达扇形随蓄力扫过，蓝线扫到谁谁被锁定。
+         const beamA=e.scanA+progress*2.4;
+         const range=e.scanR;
+@@ -3490,7 +3580,7 @@
+         }
+         this.stampGlow('disc',e.x,e.y,4,46,8,46,'#7fd8ef',beamA,.5);
+       }
+-      if(e.castSkill==='icewall') {
++      if(kind==='icewall') {
+         for(const line of e.lines) {
+           const len=Math.hypot(line.x1-line.x0,line.y1-line.y0);
+           const ang=Math.atan2(line.y1-line.y0,line.x1-line.x0);

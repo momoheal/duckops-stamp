@@ -17,6 +17,23 @@ npm run dev
 
 3D 版的仓库、排行榜和语言设置从独立的浏览器存储键读取。切换域名、端口或浏览器会使用该环境下的存档。
 
+## TapTap H5 登录
+
+自建云函数或已有后端请按 [H5 登录换票契约](docs/taptap-login-contract.md) 实现。契约包含请求、响应、错误码、超时和本地联调。下面的部署说明适用于仓库内的 Node.js 示例服务。
+
+用 `npm run build:taptap-h5` 生成 H5 包。构建时通过 `VITE_TAPTAP_LOGIN_URL` 指定登录服务的完整 HTTPS 地址，内置服务的路径是 `/api/taptap/login`。本地浏览器可查看大厅布局，真实授权需在 TapTap 客户端打开 H5 自测包。
+
+换票服务可独立部署。将 `server/` 设为服务根目录，使用 Node.js 22 或更新版本运行 `npm start`。在 HTTPS 反向代理中将 `/api/taptap/login` 转发给该服务，健康检查可使用 `GET /healthz`。服务端配置以下环境变量。
+
+- `TAPTAP_MINIAPP_ID` 和 `TAPTAP_MINIAPP_SECRET` 使用开发者后台的小游戏应用标识和密钥。小游戏换票参数 `appid` 取 MiniApp ID。
+- `TAPTAP_SESSION_SIGNING_KEY` 使用服务端生成的独立高熵密钥，至少 32 字节。
+- `TAPTAP_H5_ORIGIN` 使用实际 TapTap H5 页面的 HTTPS 来源，只填写协议、主机和端口。
+- `PORT` 使用托管平台分配的端口。TapTap 云引擎的 `LEANCLOUD_APP_PORT` 也可直接识别。本地默认 `8787`。
+
+大厅按钮调用 `tap.login`，服务通过 `code2Session` 验证一次性凭证，返回一小时有效的游戏会话。小游戏密钥、签名密钥和 TapTap 返回的 `session_key` 均留在服务端。游戏保留当前页面的会话，重新打开页面时可以再次登录。回到前台时通过 `tap.checkSession` 检查状态。
+
+[小游戏登录态管理](https://developer.taptap.cn/minigameapidoc/dev/tutorial/open-capabilities/login-management/) · [换票接口](https://developer.taptap.cn/minigameapidoc/dev/server/login/code2Session/) · [按钮设计规范](https://developer.taptap.cn/docs/design/)
+
 ## Android APK
 
 Android 版用 Capacitor 将同一个 3D 网页构建放进应用，包名为 `com.duckops.extraction3d`。手机上的游戏存档保存在应用内。从本目录运行 `npm ci` 和 `npm run android:sync`，将当前网页构建同步到 Android 工程。

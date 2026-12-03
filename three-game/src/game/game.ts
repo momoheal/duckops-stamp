@@ -2,7 +2,7 @@ import { WEAPON_CACHE_LOOT } from './warehouse';
 import {
   ARMORS, CHILL_WEAPONS, CONTAINER_DEFS, ENEMIES, EXPLOSIVE_WEAPONS, EXTRACT_TIME, ITEM_BANDAGE, ITEM_FIRE, ITEM_FLASH, ITEM_GRENADE, ITEM_MEDKIT, ITEM_SMOKE, VENDING_LOOT,
   LOADOUTS, findLoadout, LOOT, LOOT_BY_RARITY, RAID_TIME, RARITY_COLORS, RARITY_NAMES, SEARCH_TIME, SHOTGUN_CLOSE_BONUS, SHOTGUN_CLOSE_RANGE, SHOTGUN_FAR_FALLOFF, SHOTGUN_FAR_RANGE, SNIPER_CRIT_MULT, SNIPER_CRIT_RATE, THROWABLE_IDS, THROWABLES, WEAPONS, armorById, characterArmor, characterMoveSpeed, characterWeaponBonus, fmtMoney, getCharacter, weaponCategory, weaponItem, weaponPassive, weaponProjectile,
-  type BossSkillKind, type CharacterDef, type CharacterId, type CharacterUpgrades, type EnemyDef, type EnemyType, type ItemDef, type Loadout, type ThrowableId, type WeaponDef,
+  QUAKE_STEPS, SKILL_BASE, type BossSkillKind, type CharacterDef, type CharacterId, type CharacterUpgrades, type EnemyDef, type EnemyType, type ItemDef, type Loadout, type ThrowableId, type WeaponDef,
 } from './data';
 import { buildTrainingMap, getRaidMap, F_BULLET, F_MOVE, F_SIGHT, F_VEHICLE_BANK, type GameMap, type RaidMapId, type Solid } from './map';
 import { isCivilianVehicle, isMainBattleTank, tankPartAt, vehicleRamDamage, VEHICLES, type RangeDrone, type Vehicle, type VehicleFragment, type VehicleSpot } from './vehicles';
@@ -16,9 +16,14 @@ import {
 } from './warehouse';
 
 export const TAU = Math.PI * 2;
+export const EXTRACT_CELEBRATION_TIME = 1.5;
+export const CELEBRATION_SHOTS = [.48, .79] as const;
+const UNARMED_CELEBRATIONS = ['cheer', 'spin'] as const;
+const ARMED_CELEBRATIONS = [...UNARMED_CELEBRATIONS, 'salute'] as const;
+type ExtractCelebration = typeof ARMED_CELEBRATIONS[number];
 export const P_SPARK = 0, P_FEATHER = 1, P_SMOKE = 2, P_FIRE = 3, P_DEBRIS = 4, P_CASING = 5, P_RING = 6, P_DUST = 7, P_STAR = 8, P_MUZZLE = 9;
 /** Airbase bosses stage these through the shared telegraph → resolve pipeline. */
-const AIRBASE_SKILLS = new Set<BossSkillKind>(['strafe', 'napalm', 'scan', 'icewall', 'mines']);
+const AIRBASE_SKILLS = new Set<BossSkillKind>(['strafe', 'napalm', 'scan', 'icewall', 'mines', 'anchorRing', 'slagRain', 'sporeSplit', 'iceBox', 'gunRun']);
 const RAM_HIT_COOLDOWN = .65;
 const RAM_MIN_SPEED = 30;
 
@@ -50,7 +55,7 @@ export interface Enemy {
   losT: number; los: boolean; canSee: boolean; vis: boolean; visA: number; lastX: number; lastY: number; lostT: number; huntT: number;
   strafe: number; strafeT: number; reactT: number; alertT: number; qT: number; flash: number; walk: number; atkCd: number;
   special: string | null; specialT: number; cdx: number; cdy: number; honkCd: number; chargeCd: number; nadeCd: number; wanderT: number;
-  phase: 0 | 1; skillPhase: 0 | 1; castCount: number; castSkill: BossSkillKind | null;
+  phase: 0 | 1; skillPhase: 0 | 1; castCount: number; castSkill: BossSkillKind | null; echo?: number;
   /** Telegraphs staged during the 'newWind' cast (airbase bosses). */
   lines: BossLine[]; marks: BossMark[]; scanA: number; scanR: number;
   dead: boolean; kick: number; hurtT: number; chillT: number; suppressT: number; stunT: number;
@@ -58,10 +63,11 @@ export interface Enemy {
 export interface Bullet extends ProjectileVisual { ox: number; oy: number; dmg: number; life: number; from: 0 | 1; pierce: number; hitIds?: number[]; src: Enemy | null; crit: boolean; chill?: boolean; explosive?: boolean; blastR?: number; blastDmg?: number; antiArmor?: number; shotgun?: boolean; closeDamage?: number; suppress?: boolean; combo?: string; vz?: number; antiAir?: boolean; vehicle?: Vehicle }
 interface VehicleBomb { x: number; y: number; z: number; vx: number; vy: number; napalm?: { damage: number; duration: number } }
 export interface Particle { x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; max: number; size: number; color: string; type: number; rot: number; vr: number; drag: number; grow: number }
-export interface FText { x: number; y: number; text: string; color: string; life: number; max: number; size: number; vy: number }
+export interface FText { x: number; y: number; text: string; color: string; life: number; max: number; size: number; vy: number; owner?: object; sum?: number }
 export interface Grenade { x: number; y: number; z: number; vx: number; vy: number; vz: number; fuse: number; spin: number; kind: ThrowableId; egg?: boolean }
 export interface Smoke { x: number; y: number; r: number; t: number; dur: number; pulse: number }
-export interface FireZone { x: number; y: number; r: number; t: number; dur: number; tick: number; hostile?: boolean }
+type KillSource = Bullet | Grenade;
+export interface FireZone { throwable?: Grenade; x: number; y: number; r: number; t: number; dur: number; tick: number; hostile?: boolean }
 export interface BossBurst {
   kind: 'frost' | 'coins';
   x: number; y: number; range: number; age: number; duration: number;
@@ -71,13 +77,13 @@ export interface Decal { x: number; y: number; r: number; rot: number }
 export interface Beam { x: number; y: number; color: string; life: number; max: number }
 /** 冰霜雷达官的可击碎冰墙：按圆碰撞处理，寿命到期或被打穿后碎裂。 */
 export interface Icewall extends Solid { life: number }
-export interface BossMine { x: number; y: number; t: number; arm: number; r: number }
+export interface BossMine { x: number; y: number; t: number; arm: number; r: number; label?: string }
 export interface BossLine { x0: number; y0: number; x1: number; y1: number; w: number }
 export interface BossMark { x: number; y: number; mine?: boolean }
 export interface Msg { text: string; color: string; t: number }
 export interface Banner { text: string; sub: string; color: string; t: number; dur: number }
 export interface CombatBanner {
-  kind: 'streak' | 'boss' | 'vehicle';
+  kind: 'source' | 'streak' | 'boss' | 'vehicle';
   text: string;
   sub: string;
   points: number;
@@ -179,8 +185,11 @@ export class Game {
   beams: Beam[] = [];
   msgs: Msg[] = [];
   banner: Banner | null = null;
+  private sourceKills = new Map<KillSource, number>();
   private combatBanners: CombatBanner[] = [];
   get combatBanner() { return this.combatBanners[0]; }
+  /** 大尺度击杀横幅：只承载高价值事件（多杀/首领/载具），与顶部小条互斥。 */
+  killBanner: CombatBanner | null = null;
   dmgInds: { ang: number; t: number }[] = [];
   extracts: ExtractZone[] = [];
   exZone: ExtractZone | null = null;
@@ -213,12 +222,13 @@ export class Game {
   bagOpen = false;
   mapId: RaidMapId = 'island';
   get timeLimit() { return this.training ? 150 : this.map.raidTime ?? RAID_TIME; }
-  booms: { x: number; y: number; t: number; r: number; dmg: number; hostile?: boolean; playerCredit?: boolean }[] = [];
+  booms: { x: number; y: number; t: number; r: number; dmg: number; hostile?: boolean; playerCredit?: boolean; bullet?: Bullet }[] = [];
   mines: BossMine[] = [];
   icewalls: Icewall[] = [];
   flash = { t: 0, color: '255,255,255' };
   ended = false;
   endT = 0;
+  extractCelebration: ExtractCelebration = 'cheer';
   endSent = false;
   outcome: Outcome | null = null;
   warned60 = false;
@@ -292,7 +302,9 @@ export class Game {
     this.grenades = []; this.smokes = []; this.fires = []; this.lights = []; this.decals = []; this.beams = []; this.msgs = []; this.dmgInds = []; this.booms = [];
     this.mines = []; this.icewalls = [];
     this.banner = null; this.exZone = null; this.exProg = 0; this.exWaves.clear(); this.search = null; this.nearC = null;
+    this.sourceKills.clear();
     this.combatBanners.length = 0;
+    this.killBanner = null;
     this.stats = { kills: 0, killScore: 0, killsBy: {}, shots: 0, hits: 0 };
     this.tutorialStage = 0; this.tutorialKills = 0; this.tutorialWaveSpawned = false;
     this.boss = null; this.bossSeen = false; this.engagedBossIds.clear(); this.ended = false; this.streak = 0; this.lastKillT = -10; this.endT = 0; this.endSent = false; this.outcome = null;
@@ -694,11 +706,33 @@ export class Game {
   }
 
   text(x: number, y: number, text: string, color: string, size = 16, big = false) {
-    if (this.texts.length > 60) this.texts.shift();
-    this.texts.push({ x: x + rand(-6, 6), y, text, color, life: big ? 1.7 : 0.85, max: big ? 1.7 : 0.85, size, vy: big ? -34 : -58 });
+    // 同一句提示短时间内在附近重复出现时只保留一条，避免满屏刷字遮挡敌人。
+    for (const t of this.texts) {
+      if (t.text === text && t.max - t.life < 0.6 && Math.abs(t.x - x) < 90 && Math.abs(t.y - y) < 90) return;
+    }
+    if (this.texts.length > 24) this.texts.shift();
+    this.texts.push({ x: x + rand(-6, 6), y, text, color, life: big ? 1.4 : 0.7, max: big ? 1.4 : 0.7, size, vy: big ? -34 : -58 });
   }
 
-  addTrauma(v: number) { this.cam.trauma = Math.min(1, this.cam.trauma + v); }
+  /** 伤害数字按敌人合并：连射时同一只鸭子只显示一个不断累加的数字，而不是一串数字。 */
+  private damageText(e: Enemy, x: number, y: number, dmg: number, crit: boolean, armorHit: boolean) {
+    const cur = this.texts.find((t) => t.owner === e && t.life > 0.15);
+    const sum = (cur?.sum ?? 0) + dmg;
+    const color = crit ? PROJECTILE_CORE : armorHit ? '#9cc8ff' : '#ffffff';
+    if (cur) {
+      cur.sum = sum;
+      cur.text = String(Math.round(sum));
+      if (crit || cur.color !== PROJECTILE_CORE) cur.color = color;
+      cur.size = Math.max(cur.size, crit ? 22 : 16);
+      cur.x = x; cur.y = Math.min(cur.y, y);
+      cur.life = cur.max = 0.7; cur.vy = -40;
+      return;
+    }
+    if (this.texts.length > 24) this.texts.shift();
+    this.texts.push({ x, y, text: String(Math.round(dmg)), color, life: 0.7, max: 0.7, size: crit ? 22 : 16, vy: -58, owner: e, sum: dmg });
+  }
+
+  addTrauma(v: number) { this.cam.trauma = Math.min(0.7, this.cam.trauma + v * 0.6); }
 
   P(type: number, x: number, y: number, vx: number, vy: number, life: number, size: number, color: string): Particle | null {
     if (this.particles.length >= this.maxParticles) return null;
@@ -788,10 +822,18 @@ export class Game {
         if (this.timeLimit - this.t <= 0) this.finish('mia');
       }
     } else {
+      const previousEndT = this.endT;
       this.endT += rawDt;
+      const held = p.weapons[p.cur];
+      if (this.outcome === 'extract' && this.extractCelebration === 'salute' && held) {
+        for (const shot of CELEBRATION_SHOTS) {
+          if (previousEndT < shot && this.endT >= shot) this.sfx.play(held.def.sound, undefined, undefined, .65);
+        }
+      }
       p.vx *= 0.9; p.vy *= 0.9;
-      if (this.endT > (this.outcome === 'extract' ? 1.5 : 1.9) && !this.endSent) {
+      if (this.endT > (this.outcome === 'extract' ? EXTRACT_CELEBRATION_TIME : 1.9) && !this.endSent) {
         this.endSent = true;
+        this.settleSourceKills(true);
         this.onGameOver(this.buildResult());
       }
     }
@@ -803,6 +845,7 @@ export class Game {
     this.updateSmokes(dt);
     this.updateFires(dt);
     this.updateBooms(dt);
+    this.settleSourceKills();
     this.updateMines(dt);
     this.updateIcewalls(dt);
     this.updateFx(dt, rawDt);
@@ -949,7 +992,7 @@ export class Game {
     if (playerCredit && v.hostile && v !== this.activeVehicle && this.mode === 'raid' && !this.ended) {
       const points = isMainBattleTank(v.kind) ? 10000 : def.movement === 'air' ? 12000 : def.movement === 'fixed' ? 6000 : 4500;
       this.stats.killScore += points;
-      this.showCombatBanner('vehicle', '载具摧毁', def.name, points);
+      this.showKillBanner('vehicle', '载具摧毁', def.name, points);
     }
     const drift = airborne ? Math.max(90, def.speed * v.throttle * .56) : 0;
     v.wreck = { age: 0, drift, piloted: this.activeVehicle === v, fragments: this.detachVehicleParts(v, drift) };
@@ -1665,8 +1708,8 @@ export class Game {
     }
     this.stats.shots++;
     p.kick = d.kick;
-    this.cam.kx -= ca * d.kick * 1.3; this.cam.ky -= sa * d.kick * 1.3;
-    this.addTrauma(d.shake * 0.5);
+    this.cam.kx -= ca * d.kick * 0.7; this.cam.ky -= sa * d.kick * 0.7;
+    this.addTrauma(d.shake * 0.2);
     if (d.kick > 6) { p.kvx -= ca * d.kick * 16; p.kvy -= sa * d.kick * 16; }
     this.lights.push({ x: mx, y: my, r: 80 + d.kick * 7, color: '#ffcf7a', life: 0.06, max: 0.06 });
     const m = this.P(P_MUZZLE, mx, my, 0, 0, 0.05, 9 + d.kick * 1.4, '#fff3c4');
@@ -1704,15 +1747,14 @@ export class Game {
   }
 
   // ---------------------------------------------------------------- damage & death
-  private criticalImpact(x: number, y: number, damage: number, angle: number) {
-    this.text(x, y - 10, `暴击 ${Math.round(damage)}`, PROJECTILE_CORE, 25, true);
+  private criticalImpact(x: number, y: number, angle: number) {
     const ring = this.P(P_RING, x, y, 0, 0, .23, 10, PROJECTILE_EDGE);
     if (ring) ring.grow = 115;
     this.sparks(x, y, 7, PROJECTILE_CORE, angle, TAU, 270);
   }
 
   damageEnemy(e: Enemy, dmg: number, nx: number, ny: number, crit: boolean, hx: number, hy: number,
-    explosive = false, antiArmor = 0, source: 'weapon' | 'ram' = 'weapon') {
+    explosive = false, antiArmor = 0, source: 'weapon' | 'ram' = 'weapon', killSource?: KillSource) {
     if (e.dead) return;
     if (source !== 'ram' && e.special === 'stun') dmg *= 1.5;
     let hpd = dmg;
@@ -1742,8 +1784,8 @@ export class Game {
     e.hurtT = 2.5;
     const kb = ((explosive ? 3 : 1) * Math.min(260, dmg * 7)) / (e.def.boss ? 5 : 1);
     e.kvx += nx * kb; e.kvy += ny * kb;
-    if (crit) this.criticalImpact(hx, hy, dmg, Math.atan2(ny, nx));
-    else this.text(hx, hy - 10, String(Math.round(dmg)), armorHit ? '#9cc8ff' : '#ffffff');
+    if (crit) this.criticalImpact(hx, hy, Math.atan2(ny, nx));
+    this.damageText(e, e.x, e.y - e.r - 14, dmg, crit, armorHit);
     this.feathers(hx, hy, crit ? 5 : 3, FEATHER_COLORS[e.type], nx, ny, 0.8);
     if (armorHit) this.sparks(hx, hy, 3, '#9cc8ff', Math.atan2(-ny, -nx), 2, 200);
     this.hitmark.t = 0.14;
@@ -1757,7 +1799,7 @@ export class Game {
       this.sfx.play(e.type === 'chicken' ? 'cluck' : e.def.boss ? 'honk' : 'quack', e.x, e.y, 0.8);
     }
     if (e.def.boss) this.engageBoss(e);
-    if (e.hp <= 0) this.killEnemy(e, nx, ny);
+    if (e.hp <= 0) this.killEnemy(e, nx, ny, killSource);
     else if (e.def.encounter && e.phase === 0 && e.hp <= e.maxHp * e.def.encounter.phaseAt) {
       e.phase = 1;
       e.honkCd = Math.min(e.honkCd, 1.5);
@@ -1770,7 +1812,7 @@ export class Game {
   private bossSkill(e: Enemy): BossSkillKind {
     const enc = e.def.encounter;
     if (e.castSkill) return e.castSkill;
-    return enc?.skillCycle?.[e.castCount % enc.skillCycle.length] ?? enc?.skill ?? 'slam';
+    const cycle = enc?.phaseCycles?.[e.phase] ?? enc?.skillCycle; return cycle?.[e.castCount % cycle.length] ?? enc?.skill ?? 'slam';
   }
 
   private spawnGauntletStage() {
@@ -1829,10 +1871,40 @@ export class Game {
     const current = this.combatBanner;
     if (current?.kind === 'streak') this.combatBanners.shift();
     else if (current && kind === 'streak') return;
-    this.combatBanners.push({ kind, text, sub, points, t: 0, dur: kind === 'streak' ? 1.85 : 2.65 });
+    this.combatBanners.push({ kind, text, sub, points, t: 0, dur: kind === 'streak' || kind === 'source' ? 1.85 : 2.65 });
   }
 
-  private killEnemy(e: Enemy, nx: number, ny: number) {
+  /**
+   * 大尺度击杀横幅：只给值得"爽一下"的事件，避免每一枪都占屏。
+   * 同一波里价值更高的一条留下（一雷多杀 > 一枪多杀 > 长连杀）。
+   */
+  private showKillBanner(kind: CombatBanner['kind'], text: string, sub: string, points: number) {
+    const cur = this.killBanner;
+    if (cur && cur.t < 0.5 && cur.kind === kind && points <= cur.points) return;
+    this.killBanner = { kind, text, sub, points, t: 0, dur: kind === 'boss' ? 2.2 : 1.75 };
+    // 系统横幅（开局/阵亡/撤离/首领登场）占主位时，降级成顶部小条，两者不同时抢中心
+    if (this.banner) this.showCombatBanner(kind, text, sub, points);
+  }
+
+  private settleSourceKills(final = false) {
+    for (const [source, kills] of this.sourceKills) {
+      const grenade = 'fuse' in source;
+      if (!final) {
+        const active = grenade ? this.fires.some(f => f.throwable === source)
+          : this.bullets.includes(source) || this.booms.some(b => b.bullet === source);
+        if (active) continue;
+      }
+      this.sourceKills.delete(source);
+      if (kills < 2) continue;
+      const points = kills * (grenade ? 150 : 120);
+      this.stats.killScore += points;
+      this.showKillBanner('source', `${grenade ? '一雷' : '一枪'} ${kills} 杀`, '', points);
+    }
+  }
+
+  private killEnemy(e: Enemy, nx: number, ny: number, source?: KillSource) {
+    const sourceCount = source ? (this.sourceKills.get(source) ?? 0) + 1 : 0;
+    if (source && this.mode !== 'demo' && !this.endSent) this.sourceKills.set(source, sourceCount);
     e.dead = true;
     this.stats.kills++;
     this.stats.killScore += e.def.score;
@@ -1851,7 +1923,11 @@ export class Game {
       const nm = this.streak < names.length ? names[this.streak] : '暴走';
       streakBonus = 150 * this.streak;
       this.stats.killScore += streakBonus;
-      if (!e.def.boss) this.showCombatBanner('streak', nm, `连杀 ×${this.streak}`, streakBonus);
+      if (!e.def.boss && sourceCount < 2) {
+        // 三杀起才升格成大横幅；双杀仍然只走顶部小条，避免连续小杀也占中心
+        if (this.streak >= 3) this.showKillBanner('streak', nm, '', streakBonus);
+        else this.showCombatBanner('streak', nm, `连杀 ×${this.streak}`, streakBonus);
+      }
       this.addTrauma(0.1);
       this.sfx.play('r2');
     }
@@ -1875,7 +1951,7 @@ export class Game {
           (!this.map.gauntlet || this.engagedBossIds.has(o.id))) ?? null;
       }
       const bossesLeft = this.enemies.filter((o) => o.def.boss && !o.dead).length;
-      this.showCombatBanner('boss', '首领击倒', e.def.name, e.def.score + streakBonus);
+      this.showKillBanner('boss', '首领击倒', e.def.name, e.def.score + streakBonus);
       this.msg(stageMessage ?? (bossesLeft ? `还有 ${bossesLeft} 名首领存活` : '搜刮它的遗体获取顶级物资'), '#ffb93b');
       this.slowT = 0.9; this.slowScale = 0.3;
       this.flash = { t: 0.35, color: '255,220,120' };
@@ -1946,6 +2022,8 @@ export class Game {
     this.search = null;
     const p = this.player;
     if (outcome === 'extract') {
+      const celebrations = p.weapons[p.cur] ? ARMED_CELEBRATIONS : UNARMED_CELEBRATIONS;
+      this.extractCelebration = celebrations[randInt(0, celebrations.length - 1)];
       this.sfx.play('extract');
       this.banner = { text: '撤离成功', sub: `带出物资 ¥${fmtMoney(this.lootValue)}`, color: '#6dff9e', t: 0, dur: 3 };
       this.flash = { t: 0.45, color: '160,255,200' };
@@ -2493,7 +2571,7 @@ export class Game {
     if (!e.canSee || e.special) return;
     const profile = e.def.encounter;
     const phase = profile?.phases[e.phase];
-    const next = profile?.skillCycle?.[e.castCount % profile.skillCycle.length] ?? profile?.skill ?? 'slam';
+    const cycle = profile?.phaseCycles?.[e.phase] ?? profile?.skillCycle, next = cycle?.[e.castCount % cycle.length] ?? profile?.skill ?? 'slam';
     // Too close to charge? Substitute a stagger slam so a skill-cycling boss never stalls.
     const skill = next === 'charge' && e.chargeCd <= 0 && dist <= 140 ? 'slam' : next;
     e.castSkill = skill;
@@ -2547,7 +2625,37 @@ export class Game {
     e.marks = [];
     e.scanA = 0;
     e.scanR = phase?.range ?? 900;
-    if (skill === 'strafe' || skill === 'napalm') {
+    const toward = Math.atan2(p.y - e.y, p.x - e.x);
+    if (skill === 'slagRain') {
+      // H1 熔渣雨：三条平行航线横扫玩家所在区域。
+      for (let k = -1; k <= 1; k++) {
+        const ox = Math.cos(toward + Math.PI / 2) * k * 120, oy = Math.sin(toward + Math.PI / 2) * k * 120;
+        e.lines.push({ x0: p.x + ox - Math.cos(toward) * 650, y0: p.y + oy - Math.sin(toward) * 650,
+          x1: p.x + ox + Math.cos(toward) * 650, y1: p.y + oy + Math.sin(toward) * 650, w: 60 });
+      }
+    } else if (skill === 'sporeSplit') {
+      // H1 孢子囊分裂：三团孢子囊从鸭后身边扇形分飞，中间一条正对玩家。
+      for (const off of [-.45, 0, .45]) {
+        e.lines.push({ x0: e.x, y0: e.y, x1: e.x + Math.cos(toward + off) * 1300, y1: e.y + Math.sin(toward + off) * 1300, w: 60 });
+      }
+    } else if (skill === 'gunRun') {
+      // H1 扫射突击：两条交叉扫射线罩住玩家，落下后立刻接一次冲锋。
+      for (const off of [-.6, .6]) {
+        const a = toward + off;
+        e.lines.push({ x0: p.x - Math.cos(a) * 650, y0: p.y - Math.sin(a) * 650, x1: p.x + Math.cos(a) * 650, y1: p.y + Math.sin(a) * 650, w: 70 });
+      }
+    } else if (skill === 'iceBox') {
+      // H1 冰墙围合：在玩家左右和身后立起三面冰墙，只留朝向 BOSS 的一面缺口。
+      const s = e.phase ? 170 : 150, ux = Math.cos(toward), uy = Math.sin(toward), vx = -uy, vy = ux;
+      const side = (cx: number, cy: number, dx: number, dy: number) => e.lines.push({ x0: cx - dx * s, y0: cy - dy * s, x1: cx + dx * s, y1: cy + dy * s, w: 30 });
+      side(p.x + vx * s, p.y + vy * s, ux, uy);
+      side(p.x - vx * s, p.y - vy * s, ux, uy);
+      side(p.x + ux * s, p.y + uy * s, vx, vy);
+    } else if (skill === 'anchorRing') {
+      // H1 锚雷环阵：一圈锚雷把玩家围在中间（二阶段 10 颗）。
+      const n = e.phase ? 10 : 8, rr = e.phase ? 175 : 150;
+      for (let k = 0; k < n; k++) e.marks.push({ x: p.x + Math.cos(k * TAU / n) * rr, y: p.y + Math.sin(k * TAU / n) * rr, mine: true });
+    } else if (skill === 'strafe' || skill === 'napalm') {
       const lineCount = skill === 'strafe' && e.phase ? 2 : 1;
       const length = 1300;
       for (let k = 0; k < lineCount; k++) {
@@ -2584,7 +2692,9 @@ export class Game {
   private bossNew(e: Enemy, skill: BossSkillKind, phase?: { windup: number; cooldown: number; damage: number; range: number }) {
     const p = this.player;
     const dmg = phase?.damage ?? 20;
-    switch (skill) {
+    const label = e.def.encounter?.skillLabels?.[skill];
+    const base = SKILL_BASE[skill] ?? skill;
+    switch (base) {
       case 'strafe':
       case 'napalm': {
         for (const line of e.lines) {
@@ -2593,10 +2703,10 @@ export class Game {
           v.altitude = 112;
           v.flying = true;
           v.throttle = 1;
-          v.airstrike = { endX: line.x1, endY: line.y1, skill, damage: dmg * .85, duration: e.phase ? 7 : 5 };
+          v.airstrike = { endX: line.x1, endY: line.y1, skill: base, damage: dmg * .85, duration: e.phase ? 7 : 5 };
         }
-        this.sfx.play(skill === 'strafe' ? 'lmg' : 'throw', e.x, e.y, 1.2);
-        this.text(e.x, e.y - 56, skill === 'strafe' ? '僚机扫射！' : '僚机投弹！', '#ffb03a', 22, true);
+        this.sfx.play(base === 'strafe' ? 'lmg' : 'throw', e.x, e.y, 1.2);
+        this.text(e.x, e.y - 56, label ? `${label}！` : base === 'strafe' ? '僚机扫射！' : '僚机投弹！', '#ffb03a', 22, true);
         break;
       }
       case 'scan': {
@@ -2640,9 +2750,9 @@ export class Game {
       case 'mines': {
         for (const mark of e.marks) {
           if (!mark.mine) continue;
-          this.mines.push({ x: mark.x, y: mark.y, t: 0, arm: 0.8, r: 70 });
+          this.mines.push({ x: mark.x, y: mark.y, t: 0, arm: 0.8, r: 70, label });
         }
-        this.text(e.x, e.y - 56, '冰霜地雷！', '#9fe6ff', 20, true);
+        this.text(e.x, e.y - 56, label ? `${label}！` : '冰霜地雷！', '#9fe6ff', 20, true);
         break;
       }
       default:
@@ -2658,7 +2768,12 @@ export class Game {
     e.specialT -= dt;
     switch (e.special) {
       case 'honkWind':
-        if (e.specialT <= 0) { this.honk(e, dist); e.special = null; e.castSkill = null; e.castCount++; e.honkCd = phase?.cooldown ?? (7 + Math.random() * 3); }
+        if (e.specialT <= 0) {
+          this.honk(e, dist);
+          // H1 三段震地：同一次施放内连续落地三次，每段之间 0.45 秒前摇。
+          if (e.castSkill === 'quake' && (e.echo ?? 0) < QUAKE_STEPS.length - 1) { e.echo = (e.echo ?? 0) + 1; e.specialT = .45; break; }
+          e.echo = 0; e.special = null; e.castSkill = null; e.castCount++; e.honkCd = phase?.cooldown ?? (7 + Math.random() * 3);
+        }
         break;
       case 'summonWind':
         if (e.specialT <= 0) {
@@ -2698,6 +2813,13 @@ export class Game {
         if (e.castSkill) {
           this.bossNew(e, e.castSkill, e.def.encounter?.phases[e.skillPhase]);
         }
+        if (e.castSkill === 'gunRun' && !p.dead) {
+          // H1 扫射突击：扫射落下后不进冷却，直接接一次冲锋（冲锋伤害仍取阶段 damage）。
+          const a = Math.atan2(p.y - e.y, p.x - e.x);
+          e.special = 'chargeWind'; e.specialT = .45; e.cdx = Math.cos(a); e.cdy = Math.sin(a); e.castSkill = 'charge';
+          e.honkCd = e.def.encounter?.phases[e.skillPhase].cooldown ?? 8; // 冲锋结束时才 castCount++，整招只占招式表一格
+          break;
+        }
         e.special = null; e.castSkill = null; e.castCount++;
         e.honkCd = e.def.encounter?.phases[e.skillPhase].cooldown ?? 8;
         break;
@@ -2709,9 +2831,9 @@ export class Game {
   private honk(e: Enemy, dist: number) {
     const p = this.player;
     const enc = e.def.encounter;
-    const skill = this.bossSkill(e);
+    const cast = this.bossSkill(e), skill = SKILL_BASE[cast] ?? cast;
     const phase = enc?.phases[e.skillPhase];
-    const range = phase?.range ?? 290;
+    const range = (phase?.range ?? 290) * (cast === 'quake' ? QUAKE_STEPS[e.echo ?? 0] ?? 1 : 1);
     if (e.type === 'frostMarshal' || e.type === 'duckKing') {
       const frost = e.type === 'frostMarshal';
       this.bossBursts.push({ kind: frost ? 'frost' : 'coins', x: e.x, y: e.y, range, age: 0, duration: frost ? 1.05 : 1.26 });
@@ -2843,10 +2965,10 @@ export class Game {
     if (flash) flash.z = b.z ?? 18;
     const z = z0 + ((b.z ?? z0) - z0) * before;
     const damage = b.dmg * (1 + (b.antiArmor ?? 0) * .5);
-    if (b.crit && !this.vehicleLocked(hit)) this.criticalImpact(x, y, damage, Math.atan2(b.vy, b.vx));
+    if (b.crit && !this.vehicleLocked(hit)) this.criticalImpact(x, y, Math.atan2(b.vy, b.vx));
     this.damageVehicle(hit, damage, b.from === 0, x, y, z);
     if (b.from === 0 && this.mapId === 'vehicleRange') this.rangeHits++;
-    if (b.explosive) this.booms.push({ x, y, t: .02, r: b.blastR ?? 112, dmg: b.blastDmg ?? 92, hostile: b.from === 1 });
+    if (b.explosive) this.booms.push({ x, y, t: .02, r: b.blastR ?? 112, dmg: b.blastDmg ?? 92, hostile: b.from === 1, bullet: b.from === 0 ? b : undefined });
     return true;
   }
 
@@ -2917,7 +3039,7 @@ export class Game {
             if (travel <= SHOTGUN_CLOSE_RANGE) hitDmg *= SHOTGUN_CLOSE_BONUS * (b.closeDamage ?? 1);
             else if (travel >= SHOTGUN_FAR_RANGE) hitDmg *= SHOTGUN_FAR_FALLOFF;
           }
-          this.damageEnemy(te, hitDmg, nx, ny, b.crit, hx, hy, false, b.from === 0 ? b.antiArmor ?? 0 : 0);
+          this.damageEnemy(te, hitDmg, nx, ny, b.crit, hx, hy, false, b.antiArmor ?? 0, 'weapon', b);
           this.stats.hits++;
           // MG passive: suppression slows the target for a short window.
           if (b.suppress && !te.dead) {
@@ -2935,7 +3057,7 @@ export class Game {
           }
           if (b.explosive) {
             // Rockets detonate where they land — damage falls off with distance.
-            this.booms.push({ x: hx, y: hy, t: 0.02, r: b.blastR ?? 165, dmg: b.blastDmg ?? 115 });
+            this.booms.push({ x: hx, y: hy, t: 0.02, r: b.blastR ?? 165, dmg: b.blastDmg ?? 115, bullet: b });
             bs[i] = bs[bs.length - 1]; bs.pop();
             continue;
           }
@@ -2981,7 +3103,7 @@ export class Game {
         this.impact(hx, hy, wnx, wny, ws);
         if (ws.kind === 'range_target' && b.from === 0 && !b.explosive) this.rangeHits++;
         if (b.explosive) {
-          this.booms.push({ x: hx, y: hy, t: 0.02, r: b.blastR ?? 165, dmg: b.blastDmg ?? 115, hostile: b.from === 1 });
+          this.booms.push({ x: hx, y: hy, t: 0.02, r: b.blastR ?? 165, dmg: b.blastDmg ?? 115, hostile: b.from === 1, bullet: b.from === 0 ? b : undefined });
           if (ws.kind === 'barrel' && !ws.dead) { ws.dead = true; this.booms.push({ x: ws.x, y: ws.y, t: 0.1, r: 150, dmg: 130, playerCredit: b.from === 0 }); }
           bs[i] = bs[bs.length - 1]; bs.pop();
           continue;
@@ -2996,7 +3118,7 @@ export class Game {
       b.x += dx; b.y += dy;
       b.life -= dt;
       if (b.life <= 0) {
-        if (b.explosive) this.booms.push({ x: b.x, y: b.y, t: 0.02, r: b.blastR ?? 165, dmg: b.blastDmg ?? 115, hostile: b.from === 1 });
+        if (b.explosive) this.booms.push({ x: b.x, y: b.y, t: 0.02, r: b.blastR ?? 165, dmg: b.blastDmg ?? 115, hostile: b.from === 1, bullet: b.from === 0 ? b : undefined });
         bs[i] = bs[bs.length - 1]; bs.pop();
       }
     }
@@ -3042,7 +3164,7 @@ export class Game {
     if (g.egg) { this.explode(g.x, g.y, 118, 60, true); return; }
     switch (g.kind) {
       case 'grenade':
-        this.explode(g.x, g.y, def.radius, def.damage);
+        this.explode(g.x, g.y, def.radius, def.damage, false, true, g);
         break;
       case 'smoke': {
         this.smokes.push({ x: g.x, y: g.y, r: def.radius, t: 0, dur: 9, pulse: Math.random() * 6 });
@@ -3075,7 +3197,7 @@ export class Game {
         break;
       }
       case 'fire': {
-        this.fires.push({ x: g.x, y: g.y, r: def.radius, t: 0, dur: 6, tick: 0 });
+        this.fires.push({ x: g.x, y: g.y, r: def.radius, t: 0, dur: 6, tick: 0, throwable: g });
         this.msg('燃烧区域形成，靠近会被灼烧', def.color);
         this.sfx.play('explosion', g.x, g.y, 0.35);
         break;
@@ -3113,7 +3235,7 @@ export class Game {
         // Napalm strips from the airbase boss burn only the player's side.
         if (!f.hostile) for (const e of this.enemies) {
           if (e.dead || Math.hypot(e.x - f.x, e.y - f.y) > f.r + e.r) continue;
-          this.damageEnemy(e, dmg, e.x - f.x, e.y - f.y, false, e.x, e.y - 10, true);
+          this.damageEnemy(e, dmg, e.x - f.x, e.y - f.y, false, e.x, e.y - 10, true, 0, 'weapon', f.throwable);
         }
         if (!p.dead && this.mode !== 'demo' && Math.hypot(p.x - f.x, p.y - f.y) < f.r + p.r) {
           if (this.activeVehicle && this.activeVehicle.altitude <= 26) this.damageVehicle(this.activeVehicle, dmg * .45, false, f.x, f.y);
@@ -3128,7 +3250,7 @@ export class Game {
     for (let i = this.booms.length - 1; i >= 0; i--) {
       const b = this.booms[i];
       b.t -= dt;
-      if (b.t <= 0) { this.booms.splice(i, 1); this.explode(b.x, b.y, b.r, b.dmg, b.hostile === true, b.playerCredit); }
+      if (b.t <= 0) { this.booms.splice(i, 1); this.explode(b.x, b.y, b.r, b.dmg, b.hostile === true, b.playerCredit, b.bullet); }
     }
   }
 
@@ -3141,7 +3263,7 @@ export class Game {
       if (m.arm > 0) { m.arm -= dt; continue; }
       if (!p.dead && this.mode !== 'demo' && Math.hypot(p.x - m.x, p.y - m.y) < m.r) {
         this.mines.splice(i, 1);
-        this.text(m.x, m.y - 40, '冰雷引爆！', '#9fe6ff', 18, true);
+        this.text(m.x, m.y - 40, `${m.label ?? '冰雷'}引爆！`, '#9fe6ff', 18, true);
         this.explode(m.x, m.y, m.r, 34, true);
         for (let q = 0; q < 10; q++) {
           const a = Math.random() * TAU, sp = rand(40, 180);
@@ -3196,7 +3318,7 @@ export class Game {
     return false;
   }
 
-  explode(x: number, y: number, radius: number, dmg: number, fromEnemy = false, playerCredit = !fromEnemy) {
+  explode(x: number, y: number, radius: number, dmg: number, fromEnemy = false, playerCredit = !fromEnemy, source?: KillSource) {
     const p = this.player;
     if (this.vehicles.length && dmg > 0) {
       if (this.mapId === 'vehicleRange') this.rangeHits += this.map.solids.filter(s => s.kind === 'range_target' && Math.hypot(s.x - x, s.y - y) < radius + s.r).length;
@@ -3213,7 +3335,7 @@ export class Game {
       if (!this.grid.los(x, y, e.x, e.y, F_SIGHT)) continue;
       const f = 1 - Math.max(0, d - e.r) / radius;
       const nd = d || 1;
-      this.damageEnemy(e, dmg * (0.3 + 0.7 * f), dx / nd, dy / nd, false, e.x, e.y - 8, true);
+      this.damageEnemy(e, dmg * (0.3 + 0.7 * f), dx / nd, dy / nd, false, e.x, e.y - 8, true, 0, 'weapon', source);
     }
     if (dmg > 0 && !p.dead && this.mode !== 'demo' && !this.activeVehicle) {
       const dx = p.x - x, dy = p.y - y, d = Math.hypot(dx, dy);
@@ -3345,6 +3467,7 @@ export class Game {
     for (let i = this.msgs.length - 1; i >= 0; i--) { const m = this.msgs[i]; m.t += rawDt; if (m.t > 3.4) this.msgs.splice(i, 1); }
     for (let i = this.dmgInds.length - 1; i >= 0; i--) { const d = this.dmgInds[i]; d.t -= rawDt * 1.1; if (d.t <= 0) this.dmgInds.splice(i, 1); }
     if (this.banner) { this.banner.t += rawDt; if (this.banner.t > this.banner.dur) this.banner = null; }
+    if (this.killBanner) { this.killBanner.t += rawDt; if (this.killBanner.t > this.killBanner.dur) this.killBanner = null; }
     const combat = this.combatBanner;
     if (combat) {
       combat.t += rawDt;
@@ -3371,14 +3494,14 @@ export class Game {
     const k = 1 - Math.exp(-dt * 7);
     c.x += (p.x + lx - c.x) * k;
     c.y += (p.y + ly - c.y) * k;
-    c.trauma = Math.max(0, c.trauma - dt * 1.5);
-    const sh = c.trauma * c.trauma * 22;
+    c.trauma = Math.max(0, c.trauma - dt * 2.2);
+    const sh = c.trauma * c.trauma * 12;
     const tt = this.realT * 40;
     c.sx = sh * (Math.sin(tt * 1.13) * 0.6 + Math.sin(tt * 2.71 + 1.3) * 0.4);
     c.sy = sh * (Math.sin(tt * 1.37 + 2.1) * 0.6 + Math.sin(tt * 2.29 + 0.7) * 0.4);
     c.kx *= Math.exp(-dt * 12); c.ky *= Math.exp(-dt * 12);
     c.punch *= Math.exp(-dt * 7);
-    const zt = this.ended ? (this.outcome === 'extract' ? 1.12 : 1.28) : 1;
+    const zt = this.ended ? (this.outcome === 'extract' && this.endSent ? 1.12 : 1.28) : 1;
     c.endZoom += (zt - c.endZoom) * (1 - Math.exp(-dt * 2.5));
     // 狙击/精确射手举枪时抬高视野（缩小 zoom 看得更远），切回其他枪平滑恢复。
     const w = p.weapons[p.cur];

@@ -1,0 +1,17 @@
+--- C:/Users/admin/AppData/Local/Temp/claude/54a2449a33cc0f36/d08e1619-a41b-473c-9b83-4410345a0f0c/scratchpad/i18n.preText.ts	2026-12-03 00:58:33.766879900 +0800
++++ src/i18n.ts	2026-12-03 00:58:34.017412200 +0800
+@@ -121,12 +121,12 @@
+   ['震地践踏', 'Quake Stomp'], ['鹅王冲撞', 'Goose King Charge'], ['呼叫小弟', 'Call Reinforcements'],
+   ['铁钩冲撞', 'Ironhook Charge'], ['抛锚布雷', 'Deploy Anchor Mines'], ['甲板重踏', 'Deck Stomp'],
+   ['炉心热浪', 'Furnace Heat Wave'], ['熔渣泼洒', 'Slag Splash'], ['熔炉冲锋', 'Furnace Charge'],
+-  ['蛋雷', 'Egg Mines'], ['孢子冲击', 'Spore Blast'],
++  ['蛋雷', 'Egg Mines'], ['孢子冲击', 'Spore Blast'], ['孢子云', 'Spore Cloud'], ['锚雷', 'Anchor Mines'], ['引爆！', ' detonated!'],
+   ['重甲震地', 'Armored Quake'], ['重机枪压制', 'Heavy Machine Gun Suppression'],
+   ['震地波无视掩体并击退，翻滚可躲；它会呼叫附近同伴围攻。看到冲撞路线就横向闪避，优先清掉召来的小弟', 'The shockwave ignores cover and knocks you back. Dodge-roll to evade. The boss calls nearby allies to swarm you. Dodge sideways out of its charge path and take out the reinforcements first.'],
+   ['看到红色冲撞路线后横向闪避，引它撞上货柜。绕开地雷落点，甲板重踏时翻滚出圈', 'Dodge sideways when the red charge path appears and lure the captain into a container. Steer clear of mine markers and roll out of the Deck Stomp zone.'],
+   ['橙圈内会受到热浪冲击，退圈或躲到实墙后。看到熔渣或冲锋预警就横向离开，绕开燃烧带', 'The orange zone is hit by a heat wave. Leave it or hide behind a solid wall. Move sideways out of the slag or charge warning and steer clear of burning ground.'],
+-  ['它会持续孵出小鸡与投弹母鸡，清掉巢边杂兵再输出首领。绕开蛋雷落点，孢子冲击蓄力时退到预警圈外', 'She keeps hatching chicks and bomber hens. Clear the minions around the nest, then attack the boss. Avoid Egg Mine markers and leave the warning circle as Spore Blast winds up.'],
++  ['它会持续孵出小鸡与投弹母鸡，清掉巢边杂兵再输出首领。绕开蛋雷落点，孢子云会沿预警线落下并留下毒雾，横向走出预警线', 'She keeps hatching chicks and bomber hens. Clear the minions around the nest, then attack the boss. Avoid Egg Mine markers; Spore Clouds fall along the warning line and leave toxic fog, so step sideways out of the line.'],
+   ['冰蓝圈内会被寒潮击退，且它的子弹会减速；霜羽元帅与铁壁统领同场。绕开布雷点，看到冰墙预警线就提早从两侧绕行', 'The ice-blue zone knocks you back, and the Marshal’s bullets slow you. The Frostfeather Marshal and Ironwall Commander fight together. Avoid mine markers and go around either end of the Ice Wall warning line before it rises.'],
+   ['黑红重甲正面免疫大半伤害，绕后或将它的护甲打穿；击杀必掉传说武器「玄铁破壁者」。震地时翻滚出圈，看到扫射预警线就横向离开', 'Its black-and-red armor blocks most frontal damage. Flank it or pierce the armor. It always drops the legendary Blacksteel Breaker. Roll out of the quake zone and move sideways out of the strafing lane as soon as it appears.'],
+   ['熔岩焦土、冰霜雪原与中央跑道', 'Lava fields, frozen tundra, and a central runway'],

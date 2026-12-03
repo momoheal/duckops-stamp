@@ -1,0 +1,39 @@
+{
+  "stage": "rollback",
+  "capturedAt": "2026-12-02T14:32:36.601Z",
+  "checks": [
+    {
+      "command": "npm run typecheck",
+      "exitCode": 0
+    },
+    {
+      "command": "npm run build",
+      "exitCode": 0
+    },
+    {
+      "command": "npm run typecheck:minigame",
+      "exitCode": 0
+    }
+  ],
+  "buildBytes": 3173895,
+  "gzipBytes": 1718575,
+  "baselineBytes": 3171494,
+  "deltaBytes": 2401,
+  "budgetBytes": 600000,
+  "preexistingProtectedHashes": {
+    "src/App.tsx": "4dc999a6a2fa6b260fad7b2803f6b3420af5dc266b1a6095fee28545b316599f"
+  },
+  "changedProtectedFiles": [],
+  "hashes": {
+    "src/game/game.ts": "ea357630304a7668618acdde87d7724101fa3fd97dc8e43cf4288c3f1f98b8c4",
+    "src/game/map.ts": "ee1ac74c94f32548ab4226b04b8892e0480ddfcc2f672ba9a6af59f80e7cab68",
+    "src/game/data.ts": "bc462dd02ed94f4cebe327831cea03967059d2b3ded40adf873568612d537f19",
+    "src/game/storage.ts": "414f8974fd72bf7b11688e50ba32d49d0c1c97ed875441a8ac11ede917f992f3",
+    "src/game/input.ts": "9cb11053a7c0e57e685f0be6584cebaf4e203aec7999e5cd4a688767ee082ad8",
+    "src/game/vehicles.ts": "a636635f31af0850dddcefdfaa7be8d04868f9f1116014e9c5e89f09e3a8001b",
+    "src/game/projectiles.ts": "24c6723b215336a677c9dcae6ddec12bd99225afa7c547b2c3db41854c781ddf",
+    "src/App.tsx": "4dc999a6a2fa6b260fad7b2803f6b3420af5dc266b1a6095fee28545b316599f"
+  },
+  "unexpectedChanges": [],
+  "passed": true
+}

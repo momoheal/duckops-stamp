@@ -289,7 +289,7 @@ export default function Armory({ save, onAction, onClose, mode }: {
                   {group.name}<span className="font-num text-white/45">{group.rows.reduce((n, item) => n + item.count, 0)} 件</span>
                   <span className="h-px flex-1 bg-white/10" />
                 </h3>
-                <ul className={cn('grid gap-2', group.rows.length > 1 && 'sm:grid-cols-2')}>
+                <ul className={cn('grid gap-2', group.rows.length > 1 ? 'sm:grid-cols-2' : 'mx-auto w-full max-w-sm')}>
                   {group.rows.map((item) => {
                     const def = gearDef(item.id)!;
                     const slot: 'weapon' | 'armor' = def.kind === 'armor' ? 'armor' : 'weapon';

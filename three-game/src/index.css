@@ -1196,6 +1196,46 @@ canvas {
 }
 .armory-body[data-empty="true"]:not(:has(.armory-loadout)) { grid-template-rows: 1fr; }
 
+/* Equipment step and its custom loadout sheet each own their scrolling pane. */
+@media (orientation: landscape) {
+  .lobby-step-body:has(> .kit-console) { overflow-y: hidden; }
+  .kit-console {
+    height: 100%;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .kit-console > :is(.kit-preview, .kit-options) { min-height: 0; }
+  .kit-console .kit-inspection { min-height: 0; }
+  .kit-console .kit-options > :is(.selection-reel, .kit-custom) { flex: none; }
+  .kit-console .doctrine-intel {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+  .lobby-dialog[data-variant="armory"] .lobby-dialog-content:has(> .armory-body > .armory-loadout) { overflow-y: hidden; }
+  .armory-body:has(> .armory-loadout) {
+    height: 100%;
+    min-height: 0;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .armory-body:has(> .armory-loadout) > :not(.armory-loadout) {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 440px) {
+  .kit-console { padding-block: 0; }
+  .kit-console > .kit-preview .kit-weapon-stage { min-height: 55px; }
+  .kit-console .kit-custom { padding-block: 3px; }
+  .kit-console .doctrine-intel { padding-block: 5px; }
+  .kit-console .doctrine-intel dl { row-gap: 2px; margin-top: 3px; }
+  .lobby .kit-console .kit-budget input { height: 32px; min-height: 32px; }
+  .armory-body:has(> .armory-loadout) { gap: 5px; padding-block: 5px; }
+}
+
 /* ===== 武器 3D 预览 ===== */
 .kit-weapon-stage { position: relative; overflow: hidden; }
 .kit-weapon-fallback { opacity: .14; }
@@ -1558,6 +1598,8 @@ button:has(> .fx-ripple) { position: relative; overflow: hidden; }
   position: relative;
   isolation: isolate;
   height: 100%;
+  max-height: calc(100dvh - 114px);
+  min-width: 0;
   min-height: 0;
   overflow: clip;
   touch-action: none;
@@ -1603,14 +1645,15 @@ button:has(> .fx-ripple) { position: relative; overflow: hidden; }
 .tactical-lobby .zone-card:not([aria-pressed="true"]):hover { color: var(--tac-text); }
 .zone-scroll-rail {
   position: absolute;
-  inset: 16px 4px;
-  left: auto;
-  width: 10px;
+  inset: 8px 7px 8px auto;
+  z-index: 12;
+  width: 14px;
   border: 1px solid #637565;
   border-radius: 5px;
   background: repeating-linear-gradient(0deg, #a2ae8860 0 1px, transparent 1px 9px), linear-gradient(90deg, #0b1614, #35443d, #0b1614);
   box-shadow: inset 0 1px 3px #020806;
-  pointer-events: none;
+  touch-action: none;
+  cursor: ns-resize;
 }
 .zone-scroll-rail span {
   position: absolute;

@@ -1,0 +1,1012 @@
+{
+  "stage": "M2",
+  "source": "http://localhost:5174/",
+  "capturedAt": "2026-12-02T21:39:28.398Z",
+  "shots": [
+    {
+      "file": "1280x720-duel.png",
+      "note": "对峙：玩家开火后坐（kick=4），BOSS 受击（flash=0.09）",
+      "viewport": [
+        1280,
+        720
+      ],
+      "points": {
+        "player": [
+          530,
+          391
+        ],
+        "boss": [
+          750,
+          329
+        ]
+      },
+      "state": {
+        "zoom": 1.1011955225786965,
+        "base": 1.1011955225786965,
+        "halfViewX": 581,
+        "halfViewY": 462
+      }
+    },
+    {
+      "file": "1280x720-run-hit.png",
+      "note": "奔跑中被击中（vx=190, flash=0.08），旁边鸭匪开火（kick=3）",
+      "viewport": [
+        1280,
+        720
+      ],
+      "points": {
+        "player": [
+          574,
+          360
+        ],
+        "bandit": [
+          739,
+          415
+        ]
+      },
+      "state": {
+        "zoom": 1.1011955225786965,
+        "base": 1.1011955225786965,
+        "halfViewX": 581,
+        "halfViewY": 462
+      }
+    },
+    {
+      "file": "1280x720-roll.png",
+      "note": "翻滚中段（rollT=0.18, vx=420）",
+      "viewport": [
+        1280,
+        720
+      ],
+      "points": {
+        "player": [
+          640,
+          360
+        ]
+      },
+      "state": {
+        "zoom": 1.1011955225786965,
+        "base": 1.1011955225786965,
+        "halfViewX": 581,
+        "halfViewY": 462
+      }
+    },
+    {
+      "file": "1280x720-wall.png",
+      "note": "贴墙：玩家贴实体左侧、鸭匪贴实体下侧（按碰撞半径接触）",
+      "viewport": [
+        1280,
+        720
+      ],
+      "points": {
+        "player": [
+          685,
+          370
+        ],
+        "bandit": [
+          595,
+          350
+        ]
+      },
+      "state": {
+        "zoom": 1.1011955225786965,
+        "base": 1.1011955225786965,
+        "halfViewX": 581,
+        "halfViewY": 462
+      },
+      "wall": {
+        "x": 1560,
+        "y": 1420,
+        "w": 110,
+        "h": 22,
+        "kind": "sandbag"
+      }
+    },
+    {
+      "file": "1280x720-boss-goose.png",
+      "note": "BOSS goose 一阶段，静止站立（无受击、无开火）",
+      "viewport": [
+        1280,
+        720
+      ],
+      "points": {
+        "boss": [
+          640,
+          360
+        ]
+      },
+      "state": {
+        "zoom": 1.1011955225786965,
+        "base": 1.1011955225786965,
+        "halfViewX": 581,
+        "halfViewY": 462
+      }
+    },
+    {
+      "file": "1280x720-boss-goose-back.png",
+      "note": "BOSS goose 一阶段 3/4 背面，看背负的专属件",
+      "viewport": [
+        1280,
+        720
+      ],
+      "points": {
+        "boss": [
+          640,
+          360
+        ]
+      },
+      "state": {
+        "zoom": 1.1011955225786965,
+        "base": 1.1011955225786965,
+        "halfViewX": 581,
+        "halfViewY": 462
+      }
+    },
+    {
+      "file": "1280x720-boss-goose-transform.png",
+      "note": "BOSS goose 进入二阶段 0.2 秒：变身闪白 + 鼓起 + 碎片 + 冲击环",
+      "viewport": [
+        1280,
+        720
+      ],
+      "points": {
+        "boss": [
+          640,
+          360
+        ]
+      },
+      "state": {
+        "zoom": 1.1011955225786965,
+        "base": 1.1011955225786965,
+        "halfViewX": 581,
+        "halfViewY": 462
+      }
+    },
+    {
+      "file": "1280x720-boss-goose-p2.png",
+      "note": "BOSS goose 二阶段外观（静止、无受击）：护甲脱落、眼睛发光、压暗、脚下光环",
+      "viewport": [
+        1280,
+        720
+      ],
+      "points": {
+        "boss": [
+          640,
+          360
+        ]
+      },
+      "state": {
+        "zoom": 1.1011955225786965,
+        "base": 1.1011955225786965,
+        "halfViewX": 581,
+        "halfViewY": 462
+      }
+    },
+    {
+      "file": "1280x720-boss-harborBoss.png",
+      "note": "BOSS harborBoss 一阶段，静止站立（无受击、无开火）",
+      "viewport": [
+        1280,
+        720
+      ],
+      "points": {
+        "boss": [
+          640,
+          360
+        ]
+      },
+      "state": {
+        "zoom": 1.1011955225786965,
+        "base": 1.1011955225786965,
+        "halfViewX": 581,
+        "halfViewY": 462
+      }
+    },
+    {
+      "file": "1280x720-boss-harborBoss-back.png",
+      "note": "BOSS harborBoss 一阶段 3/4 背面，看背负的专属件",
+      "viewport": [
+        1280,
+        720
+      ],
+      "points": {
+        "boss": [
+          640,
+          360
+        ]
+      },
+      "state": {
+        "zoom": 1.1011955225786965,
+        "base": 1.1011955225786965,
+        "halfViewX": 581,
+        "halfViewY": 462
+      }
+    },
+    {
+      "file": "1280x720-boss-harborBoss-transform.png",
+      "note": "BOSS harborBoss 进入二阶段 0.2 秒：变身闪白 + 鼓起 + 碎片 + 冲击环",
+      "viewport": [
+        1280,
+        720
+      ],
+      "points": {
+        "boss": [
+          640,
+          360
+        ]
+      },
+      "state": {
+        "zoom": 1.1011955225786965,
+        "base": 1.1011955225786965,
+        "halfViewX": 581,
+        "halfViewY": 462
+      }
+    },
+    {
+      "file": "1280x720-boss-harborBoss-p2.png",
+      "note": "BOSS harborBoss 二阶段外观（静止、无受击）：护甲脱落、眼睛发光、压暗、脚下光环",
+      "viewport": [
+        1280,
+        720
+      ],
+      "points": {
+        "boss": [
+          640,
+          360
+        ]
+      },
+      "state": {
+        "zoom": 1.1011955225786965,
+        "base": 1.1011955225786965,
+        "halfViewX": 581,
+        "halfViewY": 462
+      }
+    },
+    {
+      "file": "1280x720-boss-foundryBoss.png",
+      "note": "BOSS foundryBoss 一阶段，静止站立（无受击、无开火）",
+      "viewport": [
+        1280,
+        720
+      ],
+      "points": {
+        "boss": [
+          640,
+          360
+        ]
+      },
+      "state": {
+        "zoom": 1.1011955225786965,
+        "base": 1.1011955225786965,
+        "halfViewX": 581,
+        "halfViewY": 462
+      }
+    },
+    {
+      "file": "1280x720-boss-foundryBoss-back.png",
+      "note": "BOSS foundryBoss 一阶段 3/4 背面，看背负的专属件",
+      "viewport": [
+        1280,
+        720
+      ],
+      "points": {
+        "boss": [
+          640,
+          360
+        ]
+      },
+      "state": {
+        "zoom": 1.1011955225786965,
+        "base": 1.1011955225786965,
+        "halfViewX": 581,
+        "halfViewY": 462
+      }
+    },
+    {
+      "file": "1280x720-boss-broodQueen.png",
+      "note": "BOSS broodQueen 一阶段，静止站立（无受击、无开火）",
+      "viewport": [
+        1280,
+        720
+      ],
+      "points": {
+        "boss": [
+          640,
+          360
+        ]
+      },
+      "state": {
+        "zoom": 1.1011955225786965,
+        "base": 1.1011955225786965,
+        "halfViewX": 581,
+        "halfViewY": 462
+      }
+    },
+    {
+      "file": "1280x720-boss-broodQueen-back.png",
+      "note": "BOSS broodQueen 一阶段 3/4 背面，看背负的专属件",
+      "viewport": [
+        1280,
+        720
+      ],
+      "points": {
+        "boss": [
+          640,
+          360
+        ]
+      },
+      "state": {
+        "zoom": 1.1011955225786965,
+        "base": 1.1011955225786965,
+        "halfViewX": 581,
+        "halfViewY": 462
+      }
+    },
+    {
+      "file": "1280x720-boss-frostMarshal.png",
+      "note": "BOSS frostMarshal 一阶段，静止站立（无受击、无开火）",
+      "viewport": [
+        1280,
+        720
+      ],
+      "points": {
+        "boss": [
+          640,
+          360
+        ]
+      },
+      "state": {
+        "zoom": 1.1011955225786965,
+        "base": 1.1011955225786965,
+        "halfViewX": 581,
+        "halfViewY": 462
+      }
+    },
+    {
+      "file": "1280x720-boss-frostMarshal-back.png",
+      "note": "BOSS frostMarshal 一阶段 3/4 背面，看背负的专属件",
+      "viewport": [
+        1280,
+        720
+      ],
+      "points": {
+        "boss": [
+          640,
+          360
+        ]
+      },
+      "state": {
+        "zoom": 1.1011955225786965,
+        "base": 1.1011955225786965,
+        "halfViewX": 581,
+        "halfViewY": 462
+      }
+    },
+    {
+      "file": "1280x720-boss-ironGuard.png",
+      "note": "BOSS ironGuard 一阶段，静止站立（无受击、无开火）",
+      "viewport": [
+        1280,
+        720
+      ],
+      "points": {
+        "boss": [
+          640,
+          360
+        ]
+      },
+      "state": {
+        "zoom": 1.1011955225786965,
+        "base": 1.1011955225786965,
+        "halfViewX": 581,
+        "halfViewY": 462
+      }
+    },
+    {
+      "file": "1280x720-boss-ironGuard-back.png",
+      "note": "BOSS ironGuard 一阶段 3/4 背面，看背负的专属件",
+      "viewport": [
+        1280,
+        720
+      ],
+      "points": {
+        "boss": [
+          640,
+          360
+        ]
+      },
+      "state": {
+        "zoom": 1.1011955225786965,
+        "base": 1.1011955225786965,
+        "halfViewX": 581,
+        "halfViewY": 462
+      }
+    },
+    {
+      "file": "1280x720-boss-ironGuard-transform.png",
+      "note": "BOSS ironGuard 进入二阶段 0.2 秒：变身闪白 + 鼓起 + 碎片 + 冲击环",
+      "viewport": [
+        1280,
+        720
+      ],
+      "points": {
+        "boss": [
+          640,
+          360
+        ]
+      },
+      "state": {
+        "zoom": 1.1011955225786965,
+        "base": 1.1011955225786965,
+        "halfViewX": 581,
+        "halfViewY": 462
+      }
+    },
+    {
+      "file": "1280x720-boss-ironGuard-p2.png",
+      "note": "BOSS ironGuard 二阶段外观（静止、无受击）：护甲脱落、眼睛发光、压暗、脚下光环",
+      "viewport": [
+        1280,
+        720
+      ],
+      "points": {
+        "boss": [
+          640,
+          360
+        ]
+      },
+      "state": {
+        "zoom": 1.1011955225786965,
+        "base": 1.1011955225786965,
+        "halfViewX": 581,
+        "halfViewY": 462
+      }
+    },
+    {
+      "file": "1280x720-boss-duckKing.png",
+      "note": "BOSS duckKing 一阶段，静止站立（无受击、无开火）",
+      "viewport": [
+        1280,
+        720
+      ],
+      "points": {
+        "boss": [
+          640,
+          360
+        ]
+      },
+      "state": {
+        "zoom": 1.1011955225786965,
+        "base": 1.1011955225786965,
+        "halfViewX": 581,
+        "halfViewY": 462
+      }
+    },
+    {
+      "file": "1280x720-boss-duckKing-back.png",
+      "note": "BOSS duckKing 一阶段 3/4 背面，看背负的专属件",
+      "viewport": [
+        1280,
+        720
+      ],
+      "points": {
+        "boss": [
+          640,
+          360
+        ]
+      },
+      "state": {
+        "zoom": 1.1011955225786965,
+        "base": 1.1011955225786965,
+        "halfViewX": 581,
+        "halfViewY": 462
+      }
+    },
+    {
+      "file": "844x390-duel.png",
+      "note": "对峙：玩家开火后坐（kick=4），BOSS 受击（flash=0.09）",
+      "viewport": [
+        844,
+        390
+      ],
+      "points": {
+        "player": [
+          356,
+          214
+        ],
+        "boss": [
+          488,
+          176
+        ]
+      },
+      "state": {
+        "zoom": 0.6581073340708905,
+        "base": 0.6581073340708905,
+        "halfViewX": 641,
+        "halfViewY": 419
+      }
+    },
+    {
+      "file": "844x390-run-hit.png",
+      "note": "奔跑中被击中（vx=190, flash=0.08），旁边鸭匪开火（kick=3）",
+      "viewport": [
+        844,
+        390
+      ],
+      "points": {
+        "player": [
+          383,
+          195
+        ],
+        "bandit": [
+          481,
+          228
+        ]
+      },
+      "state": {
+        "zoom": 0.6581073340708905,
+        "base": 0.6581073340708905,
+        "halfViewX": 641,
+        "halfViewY": 419
+      }
+    },
+    {
+      "file": "844x390-roll.png",
+      "note": "翻滚中段（rollT=0.18, vx=420）",
+      "viewport": [
+        844,
+        390
+      ],
+      "points": {
+        "player": [
+          422,
+          195
+        ]
+      },
+      "state": {
+        "zoom": 0.6581073340708905,
+        "base": 0.6581073340708905,
+        "halfViewX": 641,
+        "halfViewY": 419
+      }
+    },
+    {
+      "file": "844x390-wall.png",
+      "note": "贴墙：玩家贴实体左侧、鸭匪贴实体下侧（按碰撞半径接触）",
+      "viewport": [
+        844,
+        390
+      ],
+      "points": {
+        "player": [
+          449,
+          201
+        ],
+        "bandit": [
+          395,
+          189
+        ]
+      },
+      "state": {
+        "zoom": 0.6581073340708905,
+        "base": 0.6581073340708905,
+        "halfViewX": 641,
+        "halfViewY": 419
+      },
+      "wall": {
+        "x": 1560,
+        "y": 1420,
+        "w": 110,
+        "h": 22,
+        "kind": "sandbag"
+      }
+    },
+    {
+      "file": "844x390-boss-goose.png",
+      "note": "BOSS goose 一阶段，静止站立（无受击、无开火）",
+      "viewport": [
+        844,
+        390
+      ],
+      "points": {
+        "boss": [
+          422,
+          195
+        ]
+      },
+      "state": {
+        "zoom": 0.6581073340708905,
+        "base": 0.6581073340708905,
+        "halfViewX": 641,
+        "halfViewY": 419
+      }
+    },
+    {
+      "file": "844x390-boss-goose-back.png",
+      "note": "BOSS goose 一阶段 3/4 背面，看背负的专属件",
+      "viewport": [
+        844,
+        390
+      ],
+      "points": {
+        "boss": [
+          422,
+          195
+        ]
+      },
+      "state": {
+        "zoom": 0.6581073340708905,
+        "base": 0.6581073340708905,
+        "halfViewX": 641,
+        "halfViewY": 419
+      }
+    },
+    {
+      "file": "844x390-boss-goose-transform.png",
+      "note": "BOSS goose 进入二阶段 0.2 秒：变身闪白 + 鼓起 + 碎片 + 冲击环",
+      "viewport": [
+        844,
+        390
+      ],
+      "points": {
+        "boss": [
+          422,
+          195
+        ]
+      },
+      "state": {
+        "zoom": 0.6581073340708905,
+        "base": 0.6581073340708905,
+        "halfViewX": 641,
+        "halfViewY": 419
+      }
+    },
+    {
+      "file": "844x390-boss-goose-p2.png",
+      "note": "BOSS goose 二阶段外观（静止、无受击）：护甲脱落、眼睛发光、压暗、脚下光环",
+      "viewport": [
+        844,
+        390
+      ],
+      "points": {
+        "boss": [
+          422,
+          195
+        ]
+      },
+      "state": {
+        "zoom": 0.6581073340708905,
+        "base": 0.6581073340708905,
+        "halfViewX": 641,
+        "halfViewY": 419
+      }
+    },
+    {
+      "file": "844x390-boss-harborBoss.png",
+      "note": "BOSS harborBoss 一阶段，静止站立（无受击、无开火）",
+      "viewport": [
+        844,
+        390
+      ],
+      "points": {
+        "boss": [
+          422,
+          195
+        ]
+      },
+      "state": {
+        "zoom": 0.6581073340708905,
+        "base": 0.6581073340708905,
+        "halfViewX": 641,
+        "halfViewY": 419
+      }
+    },
+    {
+      "file": "844x390-boss-harborBoss-back.png",
+      "note": "BOSS harborBoss 一阶段 3/4 背面，看背负的专属件",
+      "viewport": [
+        844,
+        390
+      ],
+      "points": {
+        "boss": [
+          422,
+          195
+        ]
+      },
+      "state": {
+        "zoom": 0.6581073340708905,
+        "base": 0.6581073340708905,
+        "halfViewX": 641,
+        "halfViewY": 419
+      }
+    },
+    {
+      "file": "844x390-boss-harborBoss-transform.png",
+      "note": "BOSS harborBoss 进入二阶段 0.2 秒：变身闪白 + 鼓起 + 碎片 + 冲击环",
+      "viewport": [
+        844,
+        390
+      ],
+      "points": {
+        "boss": [
+          422,
+          195
+        ]
+      },
+      "state": {
+        "zoom": 0.6581073340708905,
+        "base": 0.6581073340708905,
+        "halfViewX": 641,
+        "halfViewY": 419
+      }
+    },
+    {
+      "file": "844x390-boss-harborBoss-p2.png",
+      "note": "BOSS harborBoss 二阶段外观（静止、无受击）：护甲脱落、眼睛发光、压暗、脚下光环",
+      "viewport": [
+        844,
+        390
+      ],
+      "points": {
+        "boss": [
+          422,
+          195
+        ]
+      },
+      "state": {
+        "zoom": 0.6581073340708905,
+        "base": 0.6581073340708905,
+        "halfViewX": 641,
+        "halfViewY": 419
+      }
+    },
+    {
+      "file": "844x390-boss-foundryBoss.png",
+      "note": "BOSS foundryBoss 一阶段，静止站立（无受击、无开火）",
+      "viewport": [
+        844,
+        390
+      ],
+      "points": {
+        "boss": [
+          422,
+          195
+        ]
+      },
+      "state": {
+        "zoom": 0.6581073340708905,
+        "base": 0.6581073340708905,
+        "halfViewX": 641,
+        "halfViewY": 419
+      }
+    },
+    {
+      "file": "844x390-boss-foundryBoss-back.png",
+      "note": "BOSS foundryBoss 一阶段 3/4 背面，看背负的专属件",
+      "viewport": [
+        844,
+        390
+      ],
+      "points": {
+        "boss": [
+          422,
+          195
+        ]
+      },
+      "state": {
+        "zoom": 0.6581073340708905,
+        "base": 0.6581073340708905,
+        "halfViewX": 641,
+        "halfViewY": 419
+      }
+    },
+    {
+      "file": "844x390-boss-broodQueen.png",
+      "note": "BOSS broodQueen 一阶段，静止站立（无受击、无开火）",
+      "viewport": [
+        844,
+        390
+      ],
+      "points": {
+        "boss": [
+          422,
+          195
+        ]
+      },
+      "state": {
+        "zoom": 0.6581073340708905,
+        "base": 0.6581073340708905,
+        "halfViewX": 641,
+        "halfViewY": 419
+      }
+    },
+    {
+      "file": "844x390-boss-broodQueen-back.png",
+      "note": "BOSS broodQueen 一阶段 3/4 背面，看背负的专属件",
+      "viewport": [
+        844,
+        390
+      ],
+      "points": {
+        "boss": [
+          422,
+          195
+        ]
+      },
+      "state": {
+        "zoom": 0.6581073340708905,
+        "base": 0.6581073340708905,
+        "halfViewX": 641,
+        "halfViewY": 419
+      }
+    },
+    {
+      "file": "844x390-boss-frostMarshal.png",
+      "note": "BOSS frostMarshal 一阶段，静止站立（无受击、无开火）",
+      "viewport": [
+        844,
+        390
+      ],
+      "points": {
+        "boss": [
+          422,
+          195
+        ]
+      },
+      "state": {
+        "zoom": 0.6581073340708905,
+        "base": 0.6581073340708905,
+        "halfViewX": 641,
+        "halfViewY": 419
+      }
+    },
+    {
+      "file": "844x390-boss-frostMarshal-back.png",
+      "note": "BOSS frostMarshal 一阶段 3/4 背面，看背负的专属件",
+      "viewport": [
+        844,
+        390
+      ],
+      "points": {
+        "boss": [
+          422,
+          195
+        ]
+      },
+      "state": {
+        "zoom": 0.6581073340708905,
+        "base": 0.6581073340708905,
+        "halfViewX": 641,
+        "halfViewY": 419
+      }
+    },
+    {
+      "file": "844x390-boss-ironGuard.png",
+      "note": "BOSS ironGuard 一阶段，静止站立（无受击、无开火）",
+      "viewport": [
+        844,
+        390
+      ],
+      "points": {
+        "boss": [
+          422,
+          195
+        ]
+      },
+      "state": {
+        "zoom": 0.6581073340708905,
+        "base": 0.6581073340708905,
+        "halfViewX": 641,
+        "halfViewY": 419
+      }
+    },
+    {
+      "file": "844x390-boss-ironGuard-back.png",
+      "note": "BOSS ironGuard 一阶段 3/4 背面，看背负的专属件",
+      "viewport": [
+        844,
+        390
+      ],
+      "points": {
+        "boss": [
+          422,
+          195
+        ]
+      },
+      "state": {
+        "zoom": 0.6581073340708905,
+        "base": 0.6581073340708905,
+        "halfViewX": 641,
+        "halfViewY": 419
+      }
+    },
+    {
+      "file": "844x390-boss-ironGuard-transform.png",
+      "note": "BOSS ironGuard 进入二阶段 0.2 秒：变身闪白 + 鼓起 + 碎片 + 冲击环",
+      "viewport": [
+        844,
+        390
+      ],
+      "points": {
+        "boss": [
+          422,
+          195
+        ]
+      },
+      "state": {
+        "zoom": 0.6581073340708905,
+        "base": 0.6581073340708905,
+        "halfViewX": 641,
+        "halfViewY": 419
+      }
+    },
+    {
+      "file": "844x390-boss-ironGuard-p2.png",
+      "note": "BOSS ironGuard 二阶段外观（静止、无受击）：护甲脱落、眼睛发光、压暗、脚下光环",
+      "viewport": [
+        844,
+        390
+      ],
+      "points": {
+        "boss": [
+          422,
+          195
+        ]
+      },
+      "state": {
+        "zoom": 0.6581073340708905,
+        "base": 0.6581073340708905,
+        "halfViewX": 641,
+        "halfViewY": 419
+      }
+    },
+    {
+      "file": "844x390-boss-duckKing.png",
+      "note": "BOSS duckKing 一阶段，静止站立（无受击、无开火）",
+      "viewport": [
+        844,
+        390
+      ],
+      "points": {
+        "boss": [
+          422,
+          195
+        ]
+      },
+      "state": {
+        "zoom": 0.6581073340708905,
+        "base": 0.6581073340708905,
+        "halfViewX": 641,
+        "halfViewY": 419
+      }
+    },
+    {
+      "file": "844x390-boss-duckKing-back.png",
+      "note": "BOSS duckKing 一阶段 3/4 背面，看背负的专属件",
+      "viewport": [
+        844,
+        390
+      ],
+      "points": {
+        "boss": [
+          422,
+          195
+        ]
+      },
+      "state": {
+        "zoom": 0.6581073340708905,
+        "base": 0.6581073340708905,
+        "halfViewX": 641,
+        "halfViewY": 419
+      }
+    }
+  ],
+  "errors": [],
+  "warnings": [
+    "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.",
+    "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.",
+    "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.",
+    "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."
+  ]
+}

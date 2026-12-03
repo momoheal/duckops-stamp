@@ -1,0 +1,48 @@
+{
+  "stage": "perf-M3",
+  "source": "http://localhost:5174/",
+  "capturedAt": "2026-12-02T21:37:26.562Z",
+  "shots": [
+    {
+      "file": "1280x720-perf-crowd.png",
+      "note": "帧率实测场景：同屏 30 个角色",
+      "viewport": [
+        1280,
+        720
+      ],
+      "points": {
+        "player": [
+          640,
+          360
+        ]
+      },
+      "state": {
+        "zoom": 1.1011955225786965,
+        "base": 1.1011955225786965,
+        "halfViewX": 581,
+        "halfViewY": 462
+      },
+      "perf": {
+        "x1": {
+          "frames": 483,
+          "avgMs": 10.36,
+          "p95Ms": 16.7,
+          "maxMs": 41.7,
+          "fps": 96.5
+        },
+        "x4": {
+          "frames": 176,
+          "avgMs": 28.67,
+          "p95Ms": 49.8,
+          "maxMs": 79.1,
+          "fps": 34.9
+        }
+      }
+    }
+  ],
+  "errors": [],
+  "warnings": [
+    "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.",
+    "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."
+  ]
+}

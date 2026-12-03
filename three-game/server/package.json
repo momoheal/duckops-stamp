@@ -1,0 +1,6 @@
+{
+  "name": "duckops-taptap-login",
+  "private": true,
+  "engines": { "node": ">=22" },
+  "scripts": { "start": "node taptap-login.mjs" }
+}

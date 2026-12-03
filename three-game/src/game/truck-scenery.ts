@@ -2,6 +2,9 @@
 // Parts are centered in local coordinates, with the front along negative y.
 type TruckPart = readonly [x: number, y: number, z: number, w: number, h: number, d: number,
   color: string, shape?: 'truckTire' | 'drum'];
+// The map applies this once before both visual and collision footprints are evaluated.
+export const AMERICAN_TRUCK_SCALE = 1.4;
+
 type TruckKind = 'delivery_truck' | 'pickup_truck' | 'dump_truck' | 'container_truck' | 'flatbed';
 
 const FRAME = '#373d3b', TIRE = '#272a28', CHROME = '#bfc6c2', GLASS = '#36515b';

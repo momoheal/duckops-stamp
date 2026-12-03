@@ -1,0 +1,4 @@
+
+> duck-extraction-3d@0.1.0 typecheck
+> tsc --noEmit
+

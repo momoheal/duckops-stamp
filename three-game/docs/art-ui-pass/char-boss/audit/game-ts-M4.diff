@@ -1,0 +1,20 @@
+--- C:/Users/admin/AppData/Local/Temp/claude/54a2449a33cc0f36/d08e1619-a41b-473c-9b83-4410345a0f0c/scratchpad/game.preM4.ts	2026-12-03 05:40:41.580795200 +0800
++++ src/game/game.ts	2026-12-03 05:41:13.963416000 +0800
+@@ -1775,7 +1775,7 @@
+   private bossSkill(e: Enemy): BossSkillKind {
+     const enc = e.def.encounter;
+     if (e.castSkill) return e.castSkill;
+-    return enc?.skillCycle?.[e.castCount % enc.skillCycle.length] ?? enc?.skill ?? 'slam';
++    const cycle = enc?.phaseCycles?.[e.phase] ?? enc?.skillCycle; return cycle?.[e.castCount % cycle.length] ?? enc?.skill ?? 'slam';
+   }
+ 
+   private spawnGauntletStage() {
+@@ -2516,7 +2516,7 @@
+     if (!e.canSee || e.special) return;
+     const profile = e.def.encounter;
+     const phase = profile?.phases[e.phase];
+-    const next = profile?.skillCycle?.[e.castCount % profile.skillCycle.length] ?? profile?.skill ?? 'slam';
++    const cycle = profile?.phaseCycles?.[e.phase] ?? profile?.skillCycle, next = cycle?.[e.castCount % cycle.length] ?? profile?.skill ?? 'slam';
+     // Too close to charge? Substitute a stagger slam so a skill-cycling boss never stalls.
+     const skill = next === 'charge' && e.chargeCd <= 0 && dist <= 140 ? 'slam' : next;
+     e.castSkill = skill;

@@ -1,0 +1,212 @@
+{
+  "stage": "L2",
+  "source": "http://localhost:5174/",
+  "capturedAt": "2026-12-02T16:51:25.824Z",
+  "shots": [
+    {
+      "file": "1280x720-duel.png",
+      "note": "对峙：玩家开火后坐（kick=4），BOSS 受击（flash=0.09）",
+      "viewport": [
+        1280,
+        720
+      ],
+      "points": {
+        "player": [
+          536,
+          389
+        ],
+        "boss": [
+          744,
+          331
+        ]
+      },
+      "state": {
+        "zoom": 1.0351946227530089,
+        "base": 1.0351946227530089,
+        "halfViewX": 618,
+        "halfViewY": 492
+      }
+    },
+    {
+      "file": "1280x720-run-hit.png",
+      "note": "奔跑中被击中（vx=190, flash=0.08），旁边鸭匪开火（kick=3）",
+      "viewport": [
+        1280,
+        720
+      ],
+      "points": {
+        "player": [
+          578,
+          360
+        ],
+        "bandit": [
+          733,
+          411
+        ]
+      },
+      "state": {
+        "zoom": 1.0351946227530089,
+        "base": 1.0351946227530089,
+        "halfViewX": 618,
+        "halfViewY": 492
+      }
+    },
+    {
+      "file": "1280x720-roll.png",
+      "note": "翻滚中段（rollT=0.18, vx=420）",
+      "viewport": [
+        1280,
+        720
+      ],
+      "points": {
+        "player": [
+          640,
+          360
+        ]
+      },
+      "state": {
+        "zoom": 1.0351946227530089,
+        "base": 1.0351946227530089,
+        "halfViewX": 618,
+        "halfViewY": 492
+      }
+    },
+    {
+      "file": "1280x720-wall.png",
+      "note": "贴墙：玩家贴实体左侧、鸭匪贴实体下侧（按碰撞半径接触）",
+      "viewport": [
+        1280,
+        720
+      ],
+      "points": {
+        "player": [
+          682,
+          370
+        ],
+        "bandit": [
+          598,
+          350
+        ]
+      },
+      "state": {
+        "zoom": 1.0351946227530089,
+        "base": 1.0351946227530089,
+        "halfViewX": 618,
+        "halfViewY": 492
+      },
+      "wall": {
+        "x": 1560,
+        "y": 1420,
+        "w": 110,
+        "h": 22,
+        "kind": "sandbag"
+      }
+    },
+    {
+      "file": "844x390-duel.png",
+      "note": "对峙：玩家开火后坐（kick=4），BOSS 受击（flash=0.09）",
+      "viewport": [
+        844,
+        390
+      ],
+      "points": {
+        "player": [
+          360,
+          212
+        ],
+        "boss": [
+          484,
+          178
+        ]
+      },
+      "state": {
+        "zoom": 0.618663225063937,
+        "base": 0.618663225063937,
+        "halfViewX": 682,
+        "halfViewY": 446
+      }
+    },
+    {
+      "file": "844x390-run-hit.png",
+      "note": "奔跑中被击中（vx=190, flash=0.08），旁边鸭匪开火（kick=3）",
+      "viewport": [
+        844,
+        390
+      ],
+      "points": {
+        "player": [
+          385,
+          195
+        ],
+        "bandit": [
+          478,
+          226
+        ]
+      },
+      "state": {
+        "zoom": 0.618663225063937,
+        "base": 0.618663225063937,
+        "halfViewX": 682,
+        "halfViewY": 446
+      }
+    },
+    {
+      "file": "844x390-roll.png",
+      "note": "翻滚中段（rollT=0.18, vx=420）",
+      "viewport": [
+        844,
+        390
+      ],
+      "points": {
+        "player": [
+          422,
+          195
+        ]
+      },
+      "state": {
+        "zoom": 0.618663225063937,
+        "base": 0.618663225063937,
+        "halfViewX": 682,
+        "halfViewY": 446
+      }
+    },
+    {
+      "file": "844x390-wall.png",
+      "note": "贴墙：玩家贴实体左侧、鸭匪贴实体下侧（按碰撞半径接触）",
+      "viewport": [
+        844,
+        390
+      ],
+      "points": {
+        "player": [
+          447,
+          201
+        ],
+        "bandit": [
+          397,
+          189
+        ]
+      },
+      "state": {
+        "zoom": 0.618663225063937,
+        "base": 0.618663225063937,
+        "halfViewX": 682,
+        "halfViewY": 446
+      },
+      "wall": {
+        "x": 1560,
+        "y": 1420,
+        "w": 110,
+        "h": 22,
+        "kind": "sandbag"
+      }
+    }
+  ],
+  "errors": [],
+  "warnings": [
+    "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.",
+    "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.",
+    "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.",
+    "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."
+  ]
+}

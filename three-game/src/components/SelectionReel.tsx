@@ -37,7 +37,12 @@ export default function SelectionReel({ items, activeIndex, onPick, label, axis 
     track.style.transform = `translate3d(${axis === 'horizontal' ? -offset : 0}px, ${axis === 'vertical' ? -offset : 0}px, 0)`;
     reel.dataset.offset = offset.toFixed(3);
     reel.dataset.velocity = (state.velocity * state.pitch).toFixed(3);
-    if (wheel.current) wheel.current.style[axis === 'horizontal' ? 'left' : 'top'] = `${lastIndex ? clamp(state.offset / lastIndex, 0, 1) * 100 : 0}%`;
+    if (wheel.current) {
+      const percent = lastIndex ? clamp(state.offset / lastIndex, 0, 1) * 100 : 0;
+      wheel.current.style[axis === 'horizontal' ? 'left' : 'top'] = axis === 'vertical'
+        ? `calc(${percent}% + ${12 - percent * .24}px)` : `${percent}%`;
+      if (axis === 'vertical') wheel.current.parentElement?.setAttribute('aria-valuenow', String(Math.round(state.offset)));
+    }
     for (let i = 0; i < track.children.length; i++) {
       const row = track.children[i] as HTMLElement;
       const distance = i - state.offset;
@@ -208,6 +213,13 @@ export default function SelectionReel({ items, activeIndex, onPick, label, axis 
     if (start.dragging || Math.abs(motion.current.offset - Math.round(motion.current.offset)) > .004) schedule();
   }
 
+  function moveRail(event: PointerEvent<HTMLDivElement>) {
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const fraction = clamp((event.clientY - bounds.top - 12) / Math.max(1,bounds.height-24),0,1);
+    motion.current.offset = fraction * lastIndex;
+    paint();
+  }
+
   return (
     <div className={axis === 'vertical' ? 'zone-reel stagger-in' : 'selection-reel stagger-in'} ref={viewport}
       onPointerDown={begin} onPointerMove={drag} onPointerUp={release} onPointerCancel={release}
@@ -243,7 +255,32 @@ export default function SelectionReel({ items, activeIndex, onPick, label, axis 
           </li>
         ))}
       </ul>
-      <div className={axis === 'vertical' ? 'zone-scroll-rail' : 'selection-reel-rail'} aria-hidden="true"><span ref={wheel} /></div>
+      {axis === 'vertical' ? (
+        <div className="zone-scroll-rail" role="slider" tabIndex={0} aria-label={label + '滚动位置'}
+          aria-orientation="vertical" aria-valuemin={0} aria-valuemax={lastIndex} aria-valuenow={activeIndex}
+          onPointerDown={(event) => {
+            if (!event.isPrimary || event.button !== 0) return;
+            event.stopPropagation();
+            stop();
+            event.currentTarget.setPointerCapture(event.pointerId);
+            moveRail(event);
+          }}
+          onPointerMove={(event) => {
+            if (event.currentTarget.hasPointerCapture(event.pointerId)) moveRail(event);
+          }}
+          onLostPointerCapture={() => finish(Math.round(motion.current.offset))}
+          onKeyDown={(event) => {
+            const index = Math.round(motion.current.offset);
+            const next = event.key === 'ArrowUp' ? index-1 : event.key === 'ArrowDown' ? index+1
+              : event.key === 'Home' ? 0 : event.key === 'End' ? lastIndex : null;
+            if (next === null) return;
+            event.preventDefault();
+            event.stopPropagation();
+            goTo(clamp(next,0,lastIndex));
+          }}>
+          <span ref={wheel} />
+        </div>
+      ) : <div className="selection-reel-rail" aria-hidden="true"><span ref={wheel} /></div>}
     </div>
   );
 }

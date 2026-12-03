@@ -283,7 +283,15 @@ export type EnemyType = 'chicken' | 'bandit' | 'elite' | 'armored' | 'lookout' |
   | 'broodQueen' | 'frostMarshal' | 'ironGuard' | 'duckKing' | 'flameAce' | 'radarWarden';
 
 export type BossSkillKind = 'charge' | 'pulse' | 'slam' | 'summon'
-  | 'strafe' | 'napalm' | 'scan' | 'icewall' | 'mines';
+  | 'strafe' | 'napalm' | 'scan' | 'icewall' | 'mines'
+  // H1：六只 BOSS 的专属新招。都复用一个现有招式的结算（伤害路径与单次伤害不变），只改布局/次数。
+  | 'quake' | 'anchorRing' | 'slagRain' | 'sporeSplit' | 'iceBox' | 'gunRun';
+/** H1：新招对应的基础结算招式。 */
+export const SKILL_BASE: Partial<Record<BossSkillKind, BossSkillKind>> = {
+  quake: 'slam', anchorRing: 'mines', slagRain: 'napalm', sporeSplit: 'napalm', iceBox: 'icewall', gunRun: 'strafe',
+};
+/** H1：三段震地每一段的范围系数（不超过原 range）。 */
+export const QUAKE_STEPS = [.55, .78, 1];
 
 export interface BossPhase {
   windup: number;
@@ -296,6 +304,8 @@ export interface BossEncounter {
   skill: BossSkillKind;
   /** Bosses with several attacks cycle through these instead of a single skill. */
   skillCycle?: BossSkillKind[];
+  /** 可选：按阶段分别轮换（[一阶段, 二阶段]）；有它时优先于 skillCycle。只改选哪一招，伤害仍取 phases。 */
+  phaseCycles?: [BossSkillKind[], BossSkillKind[]];
   /** HUD label override for the signature skill. */
   skillName?: string;
   /** Current attack name shown in the boss HUD for each skill-cycle entry. */
@@ -357,7 +367,11 @@ export const ENEMIES: Record<EnemyType, EnemyDef> = {
     accuracy: 0.15, score: 15000, weapons: ['lmg'], dmgMul: 0.2, bulletSpeed: 700,
     prefMin: 150, prefMax: 380, burst: [10, 16], melee: 0, boss: true,
     encounter: {
-      skill: 'slam', warning: '震地波无视掩体并击退，翻滚可躲；它会呼叫附近同伴围攻',
+      skill: 'slam', warning: '震地波无视掩体并击退，翻滚可躲；它会呼叫附近同伴围攻。看到冲撞路线就横向闪避，优先清掉召来的小弟',
+      skillCycle: ['slam', 'charge', 'slam', 'summon'],
+      phaseCycles: [['slam', 'charge', 'quake', 'summon'], ['quake', 'charge', 'slam', 'summon', 'quake']],
+      skillLabels: { slam: '震地践踏', charge: '鹅王冲撞', summon: '呼叫小弟', quake: '三段震地' },
+      summon: { types: ['bandit', 'chicken'], counts: [2, 3] },
       phaseWarning: '震地更频繁、范围更大，呼叫的鸭匪更多', phaseAt: 0.5,
       phases: [
         { windup: 1.25, cooldown: 8, damage: 12, range: 300 },
@@ -372,7 +386,10 @@ export const ENEMIES: Record<EnemyType, EnemyDef> = {
     accuracy: 0.22, score: 11000, weapons: ['shotgun'], dmgMul: 0.22, bulletSpeed: 620,
     prefMin: 90, prefMax: 240, burst: [1, 1], melee: 0, boss: true,
     encounter: {
-      skill: 'charge', warning: '看到红色冲撞路线后横向闪避，引它撞上货柜',
+      skill: 'charge', warning: '看到红色冲撞路线后横向闪避，引它撞上货柜。绕开地雷落点，甲板重踏时翻滚出圈',
+      skillCycle: ['charge', 'mines', 'charge', 'slam'],
+      phaseCycles: [['charge', 'mines', 'charge', 'anchorRing'], ['anchorRing', 'charge', 'slam', 'mines', 'charge']],
+      skillLabels: { charge: '铁钩冲撞', mines: '锚雷', slam: '甲板重踏', anchorRing: '锚雷环阵' },
       phaseWarning: '冲撞预警缩短，冲得更远', phaseAt: 0.5,
       phases: [
         { windup: 1.15, cooldown: 9, damage: 17, range: 360 },
@@ -387,7 +404,10 @@ export const ENEMIES: Record<EnemyType, EnemyDef> = {
     accuracy: 0.16, score: 22000, weapons: ['rifle'], dmgMul: 0.26, bulletSpeed: 760,
     prefMin: 180, prefMax: 300, burst: [5, 8], melee: 0, boss: true,
     encounter: {
-      skill: 'pulse', warning: '橙圈内会受到热浪冲击，退圈或躲到实墙后',
+      skill: 'pulse', warning: '橙圈内会受到热浪冲击，退圈或躲到实墙后。看到熔渣或冲锋预警就横向离开，绕开燃烧带',
+      skillCycle: ['pulse', 'napalm', 'pulse', 'charge'],
+      phaseCycles: [['pulse', 'napalm', 'pulse', 'slagRain'], ['slagRain', 'charge', 'pulse', 'napalm', 'charge']],
+      skillLabels: { pulse: '炉心热浪', napalm: '熔渣泼洒', charge: '熔炉冲锋', slagRain: '熔渣雨' },
       phaseWarning: '热浪范围扩大，间隔缩短', phaseAt: 0.45,
       phases: [
         { windup: 1.3, cooldown: 9.5, damage: 18, range: 250 },
@@ -403,9 +423,11 @@ export const ENEMIES: Record<EnemyType, EnemyDef> = {
     accuracy: 0.16, score: 32000, weapons: ['smg'], dmgMul: 0.24, bulletSpeed: 700,
     prefMin: 180, prefMax: 360, burst: [5, 8], melee: 0, boss: true,
     encounter: {
-      skill: 'summon', skillName: '孵巢潮', skillLabels: { summon: '孵巢爆发' }, hitText: '鸭后孵巢翻涌！', ringColor: 'rgba(180,255,140,0.95)',
+      skill: 'summon', skillName: '孵巢潮', skillLabels: { summon: '孵巢爆发', mines: '蛋雷', napalm: '孢子云', sporeSplit: '孢子囊分裂' }, hitText: '鸭后孵巢翻涌！', ringColor: 'rgba(180,255,140,0.95)',
+      skillCycle: ['summon', 'mines', 'summon', 'napalm'],
+      phaseCycles: [['summon', 'mines', 'summon', 'sporeSplit'], ['summon', 'sporeSplit', 'mines', 'napalm']],
       summon: { types: ['chicken', 'hen', 'bandit'], counts: [4, 6] },
-      warning: '它会持续孵出小鸡与投弹母鸡，清掉巢边杂兵再输出首领',
+      warning: '它会持续孵出小鸡与投弹母鸡，清掉巢边杂兵再输出首领。绕开蛋雷落点，孢子云会沿预警线落下并留下毒雾，横向走出预警线',
       phaseWarning: '孵化速度翻倍，每波数量增加，还会带出精英鸭匪', phaseAt: 0.5,
       phases: [
         { windup: 1.4, cooldown: 10, damage: 0, range: 620 },
@@ -426,8 +448,10 @@ export const ENEMIES: Record<EnemyType, EnemyDef> = {
     accuracy: 0.14, score: 30000, weapons: ['frostmp9'], dmgMul: 0.26, bulletSpeed: 800,
     prefMin: 260, prefMax: 460, burst: [6, 10], melee: 0, boss: true,
     encounter: {
-      skill: 'pulse', skillName: '极夜寒潮', skillLabels: { pulse: '霜环爆发' }, hitText: '霜羽释放寒潮！', ringColor: 'rgba(105,215,255,0.98)',
-      warning: '冰蓝圈内会被寒潮击退，且它的子弹会减速；霜羽元帅与铁壁统领同场',
+      skill: 'pulse', skillName: '极夜寒潮', skillLabels: { pulse: '霜环爆发', icewall: '冰墙封锁', mines: '冰霜地雷', iceBox: '冰墙围合' }, hitText: '霜羽释放寒潮！', ringColor: 'rgba(105,215,255,0.98)',
+      skillCycle: ['pulse', 'icewall', 'pulse', 'mines'],
+      phaseCycles: [['pulse', 'icewall', 'pulse', 'iceBox'], ['iceBox', 'mines', 'pulse', 'icewall', 'pulse']],
+      warning: '冰蓝圈内会被寒潮击退，且它的子弹会减速；霜羽元帅与铁壁统领同场。绕开布雷点，看到冰墙预警线就提早从两侧绕行',
       phaseWarning: '寒潮范围扩大、预警缩短', phaseAt: 0.45,
       phases: [
         { windup: 1.2, cooldown: 8.5, damage: 20, range: 300 },
@@ -448,8 +472,10 @@ export const ENEMIES: Record<EnemyType, EnemyDef> = {
     accuracy: 0.2, score: 34000, weapons: ['lmg'], dmgMul: 0.26, bulletSpeed: 720,
     prefMin: 120, prefMax: 280, burst: [8, 12], melee: 0, boss: true, frontArmor: true,
     encounter: {
-      skill: 'charge', skillName: '钢铁破阵', skillLabels: { charge: '铁壁冲锋' }, ringColor: 'rgba(255,92,72,0.98)',
-      warning: '黑红重甲正面免疫大半伤害，绕后或将它的护甲打穿；击杀必掉传说武器「玄铁破壁者」',
+      skill: 'charge', skillName: '钢铁破阵', skillLabels: { charge: '铁壁冲锋', slam: '重甲震地', strafe: '重机枪压制', gunRun: '扫射突击' }, ringColor: 'rgba(255,92,72,0.98)',
+      skillCycle: ['charge', 'slam', 'strafe'],
+      phaseCycles: [['charge', 'slam', 'gunRun'], ['gunRun', 'charge', 'slam', 'strafe', 'slam']],
+      warning: '黑红重甲正面免疫大半伤害，绕后或将它的护甲打穿；击杀必掉传说武器「玄铁破壁者」。震地时翻滚出圈，看到扫射预警线就横向离开',
       phaseWarning: '冲撞更频繁、距离更远', phaseAt: 0.5,
       phases: [
         { windup: 1.3, cooldown: 8, damage: 22, range: 380 },
@@ -635,12 +661,13 @@ export const LOADOUTS: Loadout[] = [
 ];
 
 export const KIT_STYLES = [
+  { id: 'armor', name: '跑刀', note: 'M9 手枪 · 无护甲 · 1 绷带', pack: 1,
+    tiers: [[null, 0, 1, 0, {}]] },
   { id: 'balanced', name: '均衡', note: '火力、护甲与补给均衡', pack: 2,
     tiers: [['m1911', 1, 1, 0, {}], ['smg', 2, 2, 0, { grenade: 1 }], ['rifle', 3, 2, 1, { grenade: 1, smoke: 1 }], ['mini14', 4, 3, 1, { grenade: 2, smoke: 1 }], ['sr25', 5, 3, 2, { grenade: 2, smoke: 2 }]] },
-  { id: 'breach', name: '强攻', note: '优先武器与投掷物', pack: 1,
-    tiers: [['revolver', 0, 1, 0, { grenade: 1 }], ['mp9', 1, 1, 0, { grenade: 2, flash: 1 }], ['s12k', 1, 2, 0, { grenade: 2, flash: 2, fire: 1 }], ['m79', 2, 2, 1, { grenade: 3, flash: 2, fire: 1 }], ['m32', 2, 3, 1, { grenade: 3, flash: 1, fire: 2 }]] },
-  { id: 'armor', name: '厚甲', note: '优先护甲与治疗', pack: 3,
-    tiers: [['pistol', 1, 2, 0, {}], ['shotgun', 3, 2, 1, {}], ['ak', 4, 3, 2, { smoke: 1 }], ['lmg', 5, 3, 2, { smoke: 1 }], ['sniper', 6, 3, 3, { smoke: 2 }]] },
+  { id: 'breach', name: '强攻', note: '优先武器与投掷物', pack: 3,
+    tiers: [['revolver', 0, 1, 0, { grenade: 1 }], ['mp9', 1, 1, 0, { grenade: 2, flash: 1 }], ['s12k', 1, 2, 0, { grenade: 2, flash: 2, fire: 1 }], ['m79', 2, 2, 1, { grenade: 3, flash: 2, fire: 1 }], ['m32', 2, 3, 1, { grenade: 3, flash: 1, fire: 2 }],
+      ['m32', 4, 3, 1, { grenade: 3, flash: 1, fire: 2, smoke: 1 }]] },
 ] satisfies { id: string; name: string; note: string; pack: number; tiers: [string | null, number, number, number, Partial<Record<ThrowableId, number>>][] }[];
 
 const budgetKits = KIT_STYLES.flatMap((style) => style.tiers.map(([primary, grade, bandages, medkits, items], i): Loadout => {

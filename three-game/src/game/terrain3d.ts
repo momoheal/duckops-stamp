@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Game } from './game';
 import { FIELD_INSET, ROAD_EDGE_WIDTH, ROYAL_PLAZA_BORDER_WIDTH, fieldRows } from './map';
+import { drawStorageFloorMarks } from './scenery';
 
 const biome = {
   island: ['#75885a', '#bbab80'], harbor: ['#71827e', '#a7a99b'],
@@ -196,20 +197,33 @@ export function createTerrain(game: Game) {
     if (f.roofed || (game.mapId === 'airbase' && (f.name === '熔岩焦土' || f.name === '冰霜雪原'))) continue;
     paintFloor(f);
   }
-  c.lineCap = c.lineJoin = 'round';
-  const strokeRoads = () => {
+  const approaches = map.doorPaving ?? [];
+  const mainCount = map.roads.length - approaches.length;
+  c.lineJoin = 'bevel';
+  const traceRoad = (path: number[]) => {
     c.beginPath();
-    for (const path of map.roads) {
-      c.moveTo(path[0],path[1]);
-      for (let i = 2; i < path.length; i += 2) c.lineTo(path[i],path[i+1]);
-    }
-    c.stroke();
+    c.moveTo(path[0], path[1]);
+    for (let i = 2; i < path.length; i += 2) c.lineTo(path[i], path[i + 1]);
   };
-  // Paint the complete road network in layers so later road edges cannot cut
-  // dark seams through earlier pavement at crossings.
-  c.lineWidth = ROAD_EDGE_WIDTH; c.strokeStyle = '#65634f'; strokeRoads();
-  c.lineWidth = 60; c.strokeStyle = road; strokeRoads();
-  c.setLineDash([15,22]); c.lineWidth = 2; c.strokeStyle = '#d7cba4'; strokeRoads(); c.setLineDash([]);
+  const paintRoads = (edge: boolean) => {
+    c.strokeStyle = edge ? '#65634f' : road;
+    c.fillStyle = c.strokeStyle;
+    for (const [i, path] of map.roads.entries()) {
+      c.lineCap = i < mainCount ? 'round' : 'butt';
+      c.lineWidth = (map.roadWidths?.[i] ?? ROAD_EDGE_WIDTH) - (edge ? 0 : 8);
+      traceRoad(path);
+      c.stroke();
+    }
+    for (const p of approaches) {
+      const inset = edge ? 0 : 4;
+      c.fillRect(p.x + inset, p.y + inset, p.w - inset * 2, p.h - inset * 2);
+    }
+  };
+  paintRoads(true);
+  paintRoads(false);
+  c.setLineDash([15,22]); c.lineWidth = 2; c.strokeStyle = '#d7cba4';
+  for (const path of map.roads.slice(0, mainCount)) { traceRoad(path); c.stroke(); }
+  c.setLineDash([]);
   const junctions: {x:number;y:number}[] = [];
   for (let a=0;a<map.roads.length;a++)for(let b=a+1;b<map.roads.length;b++) {
     const first=map.roads[a],second=map.roads[b];
@@ -228,6 +242,45 @@ export function createTerrain(game: Game) {
   c.fillStyle=road;
   for(const junction of junctions) {
     c.beginPath(); c.arc(junction.x,junction.y,19,0,Math.PI*2); c.fill();
+  }
+  // Grain, tire wear and curb joints are baked into the terrain's existing texture.
+  const nearJunction = (x: number, y: number) => junctions.some(p => Math.hypot(x - p.x, y - p.y) < 42);
+  for (const [index, path] of map.roads.entries()) {
+    const half = (map.roadWidths?.[index] ?? ROAD_EDGE_WIDTH) / 2;
+    for (let i = 0; i + 3 < path.length; i += 2) {
+      const ax = path[i], ay = path[i + 1], dx = path[i + 2] - ax, dy = path[i + 3] - ay;
+      const length = Math.hypot(dx, dy);
+      if (length < 8) continue;
+      const ux = dx / length, uy = dy / length;
+      c.save();
+      c.transform(ux, uy, -uy, ux, ax, ay);
+      for (let j = 0; j < length * half / 105; j++) {
+        const x = noise() * length, y = (noise() * 2 - 1) * (half - 6);
+        c.fillStyle = j % 3 ? 'rgba(36,31,30,.16)' : 'rgba(244,239,216,.26)';
+        c.fillRect(x, y, 1.1 + noise() * 1.6, 1.1 + noise() * 1.2);
+      }
+      for (const side of [-1, 1]) {
+        c.fillStyle = 'rgba(44,40,38,.12)';
+        for (let x = 12; x + 12 < length; x += 32) {
+          if (!nearJunction(ax + ux * x, ay + uy * x)) c.fillRect(x, side * half * .45 - 1.5, Math.min(28, length - x), 3);
+        }
+        c.fillStyle = 'rgba(38,33,35,.30)';
+        for (let x = 18; x + 12 < length; x += 23) {
+          if (!nearJunction(ax + ux * x, ay + uy * x)) c.fillRect(x, side * (half - 2.4) - 2.4, 1.35, 4.8);
+        }
+      }
+      c.restore();
+    }
+  }
+  for (const p of approaches) {
+    c.save();
+    c.beginPath(); c.rect(p.x + 5, p.y + 5, p.w - 10, p.h - 10); c.clip();
+    for (let y = p.y + 12; y < p.y + p.h; y += 18) {
+      c.fillStyle = 'rgba(39,34,29,.17)';
+      c.fillRect(p.x, y, p.w, 1.25);
+      for (let x = p.x + ((y - p.y) % 4 ? 14 : 7); x < p.x + p.w; x += 23) c.fillRect(x, y, 1, 18);
+    }
+    c.restore();
   }
   const waterPath = () => {
     c.beginPath();
@@ -270,7 +323,10 @@ export function createTerrain(game: Game) {
       }
     }
   }
-  for (const f of map.floors) if (f.roofed) paintFloor(f);
+  for (const f of map.floors) if (f.roofed) {
+    paintFloor(f);
+    drawStorageFloorMarks(c, f);
+  }
   for (const p of map.pads) {
     if (p.type !== 'nest_ground') continue;
     const rx = p.w / 2, ry = p.h / 2;

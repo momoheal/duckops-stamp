@@ -1,0 +1,3050 @@
+{
+  "stage": "rollback",
+  "capturedAt": "2026-12-02T14:41:20.064Z",
+  "source": "http://127.0.0.1:4189/",
+  "browser": {
+    "protocolVersion": "1.3",
+    "product": "Chrome/158.0.8127.36",
+    "revision": "@14d6f648e8cd7ad750a4044200ce94d3321be260",
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "jsVersion": "15.8.62.31"
+  },
+  "method": "Existing project CDP screenshot pattern in isolated temporary Chrome profile; fixture state applies only in browser memory.",
+  "resolutions": [
+    [
+      1280,
+      720
+    ],
+    [
+      844,
+      390
+    ]
+  ],
+  "mobile": false,
+  "deviceScaleFactor": 1,
+  "shots": [
+    {
+      "file": "1280x720-main-menu.png",
+      "note": "Normal UI with isolated fixture save; first formal map locked after island.",
+      "state": {
+        "stage": "home",
+        "mode": "demo",
+        "mapId": "island",
+        "t": 2.4552000000000036,
+        "player": {
+          "x": -500,
+          "y": -500
+        },
+        "viewport": [
+          1280,
+          720
+        ],
+        "touchMode": false
+      },
+      "mobile": false,
+      "interaction": {
+        "buttons": [
+          {
+            "label": "背包",
+            "rect": {
+              "x": 958.875,
+              "y": 10.390625,
+              "width": 84.375,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "设置",
+            "rect": {
+              "x": 1046.25,
+              "y": 10.390625,
+              "width": 84.375,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "静音",
+            "rect": {
+              "x": 1133.625,
+              "y": 10.390625,
+              "width": 98.375,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "准备出击",
+            "rect": {
+              "x": 918.421875,
+              "y": 639.21875,
+              "width": 307.1875,
+              "height": 54.390625
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "重玩新手行动",
+            "rect": {
+              "x": 918.421875,
+              "y": 591.21875,
+              "width": 307.1875,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "靶场",
+            "rect": {
+              "x": 918.421875,
+              "y": 543.21875,
+              "width": 307.1875,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "武器博物馆",
+            "rect": {
+              "x": 918.421875,
+              "y": 495.21875,
+              "width": 307.1875,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          }
+        ],
+        "touchButtons": [],
+        "clippedButtonCount": 0,
+        "coveredButtonCount": 0,
+        "documentOverflow": {
+          "x": false,
+          "y": false
+        },
+        "note": "Scrollable list items may intentionally lie outside viewport; center hit-test flags require visual review. Canvas touch positions are layout geometry including conditionally hidden actions."
+      }
+    },
+    {
+      "file": "1280x720-character-select.png",
+      "note": "Normal first preparation step.",
+      "state": {
+        "stage": "character",
+        "mode": "demo",
+        "mapId": "island",
+        "t": 3.739000000000008,
+        "player": {
+          "x": -500,
+          "y": -500
+        },
+        "viewport": [
+          1280,
+          720
+        ],
+        "touchMode": false
+      },
+      "mobile": false,
+      "interaction": {
+        "buttons": [
+          {
+            "label": "选择角色",
+            "rect": {
+              "x": 777.140625,
+              "y": 9,
+              "width": 60.578125,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "选择装备",
+            "rect": {
+              "x": 837.71875,
+              "y": 9,
+              "width": 60.578125,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "选择战区",
+            "rect": {
+              "x": 898.296875,
+              "y": 9,
+              "width": 60.578125,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "背包",
+            "rect": {
+              "x": 974.875,
+              "y": 9,
+              "width": 84.375,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "设置",
+            "rect": {
+              "x": 1062.25,
+              "y": 9,
+              "width": 84.375,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "静音",
+            "rect": {
+              "x": 1149.625,
+              "y": 9,
+              "width": 98.375,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "均衡小黄移速 100%护甲 60突击步枪 / 冲锋枪 · 换弹时间 −8%",
+            "rect": {
+              "x": 294.6001892089844,
+              "y": 145.67056274414062,
+              "width": 315.9871520996094,
+              "height": 425.6589050292969
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "重甲铁头移速 80%护甲 105霰弹枪 / 发射器 · 受到爆炸伤害 −12%",
+            "rect": {
+              "x": 560.3177490234375,
+              "y": 160.55123901367188,
+              "width": 293.2261962890625,
+              "height": 395.8974914550781
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "侦察快羽移速 125%护甲 33手枪 / 狙击枪 · 移动速度 +4%",
+            "rect": {
+              "x": 51.643577575683594,
+              "y": 160.55123901367188,
+              "width": 293.22613525390625,
+              "height": 395.8974914550781
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "返回",
+            "rect": {
+              "x": 32,
+              "y": 668,
+              "width": 76,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "下一步：选择装备",
+            "rect": {
+              "x": 848,
+              "y": 668,
+              "width": 400,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          }
+        ],
+        "touchButtons": [],
+        "clippedButtonCount": 0,
+        "coveredButtonCount": 0,
+        "documentOverflow": {
+          "x": false,
+          "y": false
+        },
+        "note": "Scrollable list items may intentionally lie outside viewport; center hit-test flags require visual review. Canvas touch positions are layout geometry including conditionally hidden actions."
+      }
+    },
+    {
+      "file": "1280x720-equipment.png",
+      "note": "Normal equipment step with assault kit.",
+      "state": {
+        "stage": "equipment",
+        "mode": "demo",
+        "mapId": "island",
+        "t": 4.680533333333343,
+        "player": {
+          "x": -500,
+          "y": -500
+        },
+        "viewport": [
+          1280,
+          720
+        ],
+        "touchMode": false
+      },
+      "mobile": false,
+      "interaction": {
+        "buttons": [
+          {
+            "label": "选择角色",
+            "rect": {
+              "x": 777.140625,
+              "y": 9,
+              "width": 60.578125,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "选择装备",
+            "rect": {
+              "x": 837.71875,
+              "y": 9,
+              "width": 60.578125,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "选择战区",
+            "rect": {
+              "x": 898.296875,
+              "y": 9,
+              "width": 60.578125,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "背包",
+            "rect": {
+              "x": 974.875,
+              "y": 9,
+              "width": 84.375,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "设置",
+            "rect": {
+              "x": 1062.25,
+              "y": 9,
+              "width": 84.375,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "静音",
+            "rect": {
+              "x": 1149.625,
+              "y": 9,
+              "width": 98.375,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "",
+            "rect": {
+              "x": 127.796875,
+              "y": 573.34375,
+              "width": 363.59375,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "强攻优先武器与投掷物",
+            "rect": {
+              "x": 571.4435424804688,
+              "y": 83.15230560302734,
+              "width": 191.1751708984375,
+              "height": 67.08600616455078
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "均衡火力、护甲与补给均衡",
+            "rect": {
+              "x": 780.138671875,
+              "y": 80.3713150024414,
+              "width": 213.28515625,
+              "height": 72.64800262451172
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "厚甲优先护甲与治疗",
+            "rect": {
+              "x": 1010.9437866210938,
+              "y": 83.15230560302734,
+              "width": 191.17510986328125,
+              "height": 67.08600616455078
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "自定义配装",
+            "rect": {
+              "x": 1140.8125,
+              "y": 579.5,
+              "width": 99.1875,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "返回",
+            "rect": {
+              "x": 32,
+              "y": 668,
+              "width": 76,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "下一步：选择战区",
+            "rect": {
+              "x": 848,
+              "y": 668,
+              "width": 400,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          }
+        ],
+        "touchButtons": [],
+        "clippedButtonCount": 0,
+        "coveredButtonCount": 0,
+        "documentOverflow": {
+          "x": false,
+          "y": false
+        },
+        "note": "Scrollable list items may intentionally lie outside viewport; center hit-test flags require visual review. Canvas touch positions are layout geometry including conditionally hidden actions."
+      }
+    },
+    {
+      "file": "1280x720-map-select.png",
+      "note": "Normal map picker; island selected, progression locks visible.",
+      "state": {
+        "stage": "map",
+        "mode": "demo",
+        "mapId": "island",
+        "t": 5.905800000000003,
+        "player": {
+          "x": -500,
+          "y": -500
+        },
+        "viewport": [
+          1280,
+          720
+        ],
+        "touchMode": false
+      },
+      "mobile": false,
+      "interaction": {
+        "buttons": [
+          {
+            "label": "选择角色",
+            "rect": {
+              "x": 777.140625,
+              "y": 9,
+              "width": 60.578125,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "选择装备",
+            "rect": {
+              "x": 837.71875,
+              "y": 9,
+              "width": 60.578125,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "选择战区",
+            "rect": {
+              "x": 898.296875,
+              "y": 9,
+              "width": 60.578125,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "背包",
+            "rect": {
+              "x": 974.875,
+              "y": 9,
+              "width": 84.375,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "设置",
+            "rect": {
+              "x": 1062.25,
+              "y": 9,
+              "width": 84.375,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "静音",
+            "rect": {
+              "x": 1149.625,
+              "y": 9,
+              "width": 98.375,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "",
+            "rect": {
+              "x": 51,
+              "y": 401.390625,
+              "width": 44,
+              "height": 24
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "鸭鸭岛入门 · 推荐预算 ¥35,000鹅老大",
+            "rect": {
+              "x": 752.809814453125,
+              "y": 308.6887512207031,
+              "width": 480.22412109375,
+              "height": 75.27874755859375
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "返回",
+            "rect": {
+              "x": 32,
+              "y": 643.6875,
+              "width": 76,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "开始行动",
+            "rect": {
+              "x": 848,
+              "y": 643.6875,
+              "width": 400,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          }
+        ],
+        "touchButtons": [],
+        "clippedButtonCount": 0,
+        "coveredButtonCount": 0,
+        "documentOverflow": {
+          "x": false,
+          "y": false
+        },
+        "note": "Scrollable list items may intentionally lie outside viewport; center hit-test flags require visual review. Canvas touch positions are layout geometry including conditionally hidden actions."
+      }
+    },
+    {
+      "file": "1280x720-island-start.png",
+      "note": "Actual island spawn; simulation frozen in this disposable tab for repeatable review. R2 measures the unmodified camera projection during the opening.",
+      "state": {
+        "mode": "raid",
+        "mapId": "island",
+        "t": 0.3,
+        "player": {
+          "x": 1110,
+          "y": 105
+        },
+        "viewport": [
+          1280,
+          720
+        ],
+        "touchMode": false
+      },
+      "mobile": false,
+      "interaction": {
+        "buttons": [],
+        "touchButtons": [],
+        "clippedButtonCount": 0,
+        "coveredButtonCount": 0,
+        "documentOverflow": {
+          "x": false,
+          "y": false
+        },
+        "note": "Scrollable list items may intentionally lie outside viewport; center hit-test flags require visual review. Canvas touch positions are layout geometry including conditionally hidden actions."
+      }
+    },
+    {
+      "file": "1280x720-combat.png",
+      "note": "Browser-only staged island fight using existing spawnEnemy and bullet data, with combat effect samples in P2.",
+      "state": {
+        "mode": "raid",
+        "mapId": "island",
+        "t": 24,
+        "player": {
+          "x": 1110,
+          "y": 105
+        },
+        "viewport": [
+          1280,
+          720
+        ],
+        "touchMode": false
+      },
+      "mobile": false,
+      "interaction": {
+        "buttons": [],
+        "touchButtons": [],
+        "clippedButtonCount": 0,
+        "coveredButtonCount": 0,
+        "documentOverflow": {
+          "x": false,
+          "y": false
+        },
+        "note": "Scrollable list items may intentionally lie outside viewport; center hit-test flags require visual review. Canvas touch positions are layout geometry including conditionally hidden actions."
+      }
+    },
+    {
+      "file": "1280x720-combat-banner.png",
+      "note": "Existing three-kill score and banner triggered through actual kill processing.",
+      "state": {
+        "mode": "raid",
+        "mapId": "island",
+        "t": 24,
+        "player": {
+          "x": 1110,
+          "y": 105
+        },
+        "viewport": [
+          1280,
+          720
+        ],
+        "touchMode": false
+      },
+      "mobile": false,
+      "interaction": {
+        "buttons": [],
+        "touchButtons": [],
+        "clippedButtonCount": 0,
+        "coveredButtonCount": 0,
+        "documentOverflow": {
+          "x": false,
+          "y": false
+        },
+        "note": "Scrollable list items may intentionally lie outside viewport; center hit-test flags require visual review. Canvas touch positions are layout geometry including conditionally hidden actions."
+      }
+    },
+    {
+      "file": "1280x720-boss-fight.png",
+      "note": "Browser-only island boss fixture at 65% HP; existing game models/HUD render it.",
+      "state": {
+        "mode": "raid",
+        "mapId": "island",
+        "t": 48,
+        "boss": "goose",
+        "player": {
+          "x": 1440,
+          "y": 1450
+        },
+        "viewport": [
+          1280,
+          720
+        ],
+        "touchMode": false
+      },
+      "mobile": false,
+      "interaction": {
+        "buttons": [],
+        "touchButtons": [],
+        "clippedButtonCount": 0,
+        "coveredButtonCount": 0,
+        "documentOverflow": {
+          "x": false,
+          "y": false
+        },
+        "note": "Scrollable list items may intentionally lie outside viewport; center hit-test flags require visual review. Canvas touch positions are layout geometry including conditionally hidden actions."
+      }
+    },
+    {
+      "file": "1280x720-warehouse-single.png",
+      "note": "Isolated warehouse with one MP5 and no other equipment cards.",
+      "state": {
+        "stage": "home",
+        "mode": "demo",
+        "mapId": "island",
+        "t": 1.2601333333333342,
+        "player": {
+          "x": -500,
+          "y": -500
+        },
+        "viewport": [
+          1280,
+          720
+        ],
+        "touchMode": false
+      },
+      "mobile": false,
+      "interaction": {
+        "buttons": [
+          {
+            "label": "背包",
+            "rect": {
+              "x": 958.875,
+              "y": 10.390625,
+              "width": 84.375,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": true,
+            "coveredBy": "DIALOG.lobby-dialog sheet-drawer"
+          },
+          {
+            "label": "设置",
+            "rect": {
+              "x": 1046.25,
+              "y": 10.390625,
+              "width": 84.375,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": true,
+            "coveredBy": "DIALOG.lobby-dialog sheet-drawer"
+          },
+          {
+            "label": "静音",
+            "rect": {
+              "x": 1133.625,
+              "y": 10.390625,
+              "width": 98.375,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": true,
+            "coveredBy": "DIALOG.lobby-dialog sheet-drawer"
+          },
+          {
+            "label": "准备出击",
+            "rect": {
+              "x": 918.421875,
+              "y": 639.21875,
+              "width": 307.1875,
+              "height": 54.390625
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": true,
+            "coveredBy": "DIV.lobby-dialog-content scroll-y"
+          },
+          {
+            "label": "重玩新手行动",
+            "rect": {
+              "x": 918.421875,
+              "y": 591.21875,
+              "width": 307.1875,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": true,
+            "coveredBy": "DIV.lobby-dialog-content scroll-y"
+          },
+          {
+            "label": "靶场",
+            "rect": {
+              "x": 918.421875,
+              "y": 543.21875,
+              "width": 307.1875,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": true,
+            "coveredBy": "DIV.lobby-dialog-content scroll-y"
+          },
+          {
+            "label": "武器博物馆",
+            "rect": {
+              "x": 918.421875,
+              "y": 495.21875,
+              "width": 307.1875,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": true,
+            "coveredBy": "DIV.lobby-dialog-content scroll-y"
+          },
+          {
+            "label": "关闭",
+            "rect": {
+              "x": 1013.8125,
+              "y": 93,
+              "width": 57.1875,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "装备",
+            "rect": {
+              "x": 209,
+              "y": 139,
+              "width": 44,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "药品与投掷物",
+            "rect": {
+              "x": 257,
+              "y": 139,
+              "width": 92,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "商店",
+            "rect": {
+              "x": 353,
+              "y": 139,
+              "width": 44,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "角色强化",
+            "rect": {
+              "x": 401,
+              "y": 139,
+              "width": 68,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "全部",
+            "rect": {
+              "x": 209,
+              "y": 200,
+              "width": 46.78125,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "手枪",
+            "rect": {
+              "x": 259.78125,
+              "y": 200,
+              "width": 46.78125,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "冲锋枪",
+            "rect": {
+              "x": 310.5625,
+              "y": 200,
+              "width": 58.78125,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "霰弹枪",
+            "rect": {
+              "x": 373.34375,
+              "y": 200,
+              "width": 58.78125,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "突击步枪",
+            "rect": {
+              "x": 436.125,
+              "y": 200,
+              "width": 70.78125,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "精确射手",
+            "rect": {
+              "x": 510.90625,
+              "y": 200,
+              "width": 70.78125,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "狙击枪",
+            "rect": {
+              "x": 585.6875,
+              "y": 200,
+              "width": 58.78125,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "机枪",
+            "rect": {
+              "x": 648.46875,
+              "y": 200,
+              "width": 46.78125,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "发射器",
+            "rect": {
+              "x": 699.25,
+              "y": 200,
+              "width": 58.78125,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "护甲",
+            "rect": {
+              "x": 762.03125,
+              "y": 200,
+              "width": 46.78125,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "卖出 ¥9,000",
+            "rect": {
+              "x": 872.203125,
+              "y": 290,
+              "width": 90.796875,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "高装药 伤害+25% ¥5,400",
+            "rect": {
+              "x": 217,
+              "y": 456,
+              "width": 157.703125,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": true,
+            "coveredBy": "DIV.lobby-dialog-content scroll-y"
+          },
+          {
+            "label": "扩容弹匣 弹匣+50% ¥5,400",
+            "rect": {
+              "x": 380.703125,
+              "y": 456,
+              "width": 170.125,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": true,
+            "coveredBy": "DIV.lobby-dialog-content scroll-y"
+          },
+          {
+            "label": "快速弹夹 装填−40% ¥5,400",
+            "rect": {
+              "x": 556.828125,
+              "y": 456,
+              "width": 173.203125,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": true,
+            "coveredBy": "DIV.lobby-dialog-content scroll-y"
+          },
+          {
+            "label": "轻量复进 射速+20% ¥5,400",
+            "rect": {
+              "x": 736.03125,
+              "y": 456,
+              "width": 169.78125,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": true,
+            "coveredBy": "DIV.lobby-dialog-content scroll-y"
+          },
+          {
+            "label": "稳定枪机 后坐−35% ¥5,400",
+            "rect": {
+              "x": 217,
+              "y": 506,
+              "width": 172.640625,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": true,
+            "coveredBy": "DIV.lobby-dialog-content scroll-y"
+          },
+          {
+            "label": "扩容弹鼓 弹匣+100% ¥5,400",
+            "rect": {
+              "x": 395.640625,
+              "y": 506,
+              "width": 173.96875,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": true,
+            "coveredBy": "DIV.lobby-dialog-content scroll-y"
+          },
+          {
+            "label": "!过载枪机 射速+40%·会卡壳 ¥5,400",
+            "rect": {
+              "x": 575.609375,
+              "y": 506,
+              "width": 215.140625,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": true,
+            "coveredBy": "DIV.lobby-dialog-content scroll-y"
+          }
+        ],
+        "touchButtons": [],
+        "clippedButtonCount": 0,
+        "coveredButtonCount": 14,
+        "documentOverflow": {
+          "x": false,
+          "y": false
+        },
+        "note": "Scrollable list items may intentionally lie outside viewport; center hit-test flags require visual review. Canvas touch positions are layout geometry including conditionally hidden actions."
+      }
+    },
+    {
+      "file": "1280x720-zone-2-scrollbar.png",
+      "note": "Unlocked second theater. In the fixes build, CDP pointer drag selects zone 2 using only the scrollbar.",
+      "state": {
+        "stage": "map",
+        "mode": "demo",
+        "mapId": "island",
+        "t": 2.8632333333333366,
+        "player": {
+          "x": -500,
+          "y": -500
+        },
+        "viewport": [
+          1280,
+          720
+        ],
+        "touchMode": false
+      },
+      "mobile": false,
+      "interaction": {
+        "buttons": [
+          {
+            "label": "选择角色",
+            "rect": {
+              "x": 777.140625,
+              "y": 9,
+              "width": 60.578125,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "选择装备",
+            "rect": {
+              "x": 837.71875,
+              "y": 9,
+              "width": 60.578125,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "选择战区",
+            "rect": {
+              "x": 898.296875,
+              "y": 9,
+              "width": 60.578125,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "背包",
+            "rect": {
+              "x": 974.875,
+              "y": 9,
+              "width": 84.375,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "设置",
+            "rect": {
+              "x": 1062.25,
+              "y": 9,
+              "width": 84.375,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "静音",
+            "rect": {
+              "x": 1149.625,
+              "y": 9,
+              "width": 98.375,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "",
+            "rect": {
+              "x": 51,
+              "y": 401.390625,
+              "width": 44,
+              "height": 24
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "鸭鸭岛入门 · 推荐预算 ¥35,000鹅老大",
+            "rect": {
+              "x": 774.6793212890625,
+              "y": 232.91995239257812,
+              "width": 415.36474609375,
+              "height": 67.93524169921875
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "盐雾货港普通 · 推荐预算 ¥47,000铁钩船长",
+            "rect": {
+              "x": 752.809814453125,
+              "y": 308.8762512207031,
+              "width": 480.22412109375,
+              "height": 75.27874755859375
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "返回",
+            "rect": {
+              "x": 32,
+              "y": 643.6875,
+              "width": 76,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "开始行动",
+            "rect": {
+              "x": 848,
+              "y": 643.6875,
+              "width": 400,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          }
+        ],
+        "touchButtons": [],
+        "clippedButtonCount": 0,
+        "coveredButtonCount": 0,
+        "documentOverflow": {
+          "x": false,
+          "y": false
+        },
+        "note": "Scrollable list items may intentionally lie outside viewport; center hit-test flags require visual review. Canvas touch positions are layout geometry including conditionally hidden actions."
+      }
+    },
+    {
+      "file": "844x390-main-menu.png",
+      "note": "Normal UI with isolated fixture save; first formal map locked after island.",
+      "state": {
+        "stage": "home",
+        "mode": "demo",
+        "mapId": "island",
+        "t": 2.0510666666666704,
+        "player": {
+          "x": -500,
+          "y": -500
+        },
+        "viewport": [
+          844,
+          390
+        ],
+        "touchMode": false
+      },
+      "mobile": false,
+      "interaction": {
+        "buttons": [
+          {
+            "label": "背包",
+            "rect": {
+              "x": 554.875,
+              "y": 10.390625,
+              "width": 84.375,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "设置",
+            "rect": {
+              "x": 642.25,
+              "y": 10.390625,
+              "width": 84.375,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "静音",
+            "rect": {
+              "x": 729.625,
+              "y": 10.390625,
+              "width": 98.375,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "准备出击",
+            "rect": {
+              "x": 621.234375,
+              "y": 325.40625,
+              "width": 202.546875,
+              "height": 44.796875
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "重玩新手行动",
+            "rect": {
+              "x": 621.234375,
+              "y": 277.40625,
+              "width": 202.546875,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "靶场",
+            "rect": {
+              "x": 621.234375,
+              "y": 229.40625,
+              "width": 202.546875,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "武器博物馆",
+            "rect": {
+              "x": 621.234375,
+              "y": 181.40625,
+              "width": 202.546875,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          }
+        ],
+        "touchButtons": [],
+        "clippedButtonCount": 0,
+        "coveredButtonCount": 0,
+        "documentOverflow": {
+          "x": false,
+          "y": false
+        },
+        "note": "Scrollable list items may intentionally lie outside viewport; center hit-test flags require visual review. Canvas touch positions are layout geometry including conditionally hidden actions."
+      }
+    },
+    {
+      "file": "844x390-character-select.png",
+      "note": "Normal first preparation step.",
+      "state": {
+        "stage": "character",
+        "mode": "demo",
+        "mapId": "island",
+        "t": 3.2514666666666727,
+        "player": {
+          "x": -500,
+          "y": -500
+        },
+        "viewport": [
+          844,
+          390
+        ],
+        "touchMode": false
+      },
+      "mobile": false,
+      "interaction": {
+        "buttons": [
+          {
+            "label": "选择角色",
+            "rect": {
+              "x": 385.53125,
+              "y": 9,
+              "width": 51.859375,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "选择装备",
+            "rect": {
+              "x": 437.390625,
+              "y": 9,
+              "width": 51.859375,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "选择战区",
+            "rect": {
+              "x": 489.25,
+              "y": 9,
+              "width": 51.859375,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "背包",
+            "rect": {
+              "x": 553.546875,
+              "y": 9,
+              "width": 84.375,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "设置",
+            "rect": {
+              "x": 640.921875,
+              "y": 9,
+              "width": 84.375,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "静音",
+            "rect": {
+              "x": 728.296875,
+              "y": 9,
+              "width": 98.375,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "均衡小黄移速 100%护甲 60突击步枪 / 冲锋枪 · 换弹时间 −8%",
+            "rect": {
+              "x": 207.83538818359375,
+              "y": 76.23118591308594,
+              "width": 180.6573486328125,
+              "height": 234.53761291503906
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "重甲铁头移速 80%护甲 105霰弹枪 / 发射器 · 受到爆炸伤害 −12%",
+            "rect": {
+              "x": 360.6890869140625,
+              "y": 86.15084838867188,
+              "width": 163.0965576171875,
+              "height": 214.69830322265625
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "侦察快羽移速 125%护甲 33手枪 / 狙击枪 · 移动速度 +4%",
+            "rect": {
+              "x": 72.54251098632812,
+              "y": 86.15084838867188,
+              "width": 163.09652709960938,
+              "height": 214.69830322265625
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "返回",
+            "rect": {
+              "x": 17.328125,
+              "y": 338,
+              "width": 76,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "下一步：选择装备",
+            "rect": {
+              "x": 426.671875,
+              "y": 338,
+              "width": 400,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          }
+        ],
+        "touchButtons": [],
+        "clippedButtonCount": 0,
+        "coveredButtonCount": 0,
+        "documentOverflow": {
+          "x": false,
+          "y": false
+        },
+        "note": "Scrollable list items may intentionally lie outside viewport; center hit-test flags require visual review. Canvas touch positions are layout geometry including conditionally hidden actions."
+      }
+    },
+    {
+      "file": "844x390-equipment.png",
+      "note": "Normal equipment step with assault kit.",
+      "state": {
+        "stage": "equipment",
+        "mode": "demo",
+        "mapId": "island",
+        "t": 4.268033333333338,
+        "player": {
+          "x": -500,
+          "y": -500
+        },
+        "viewport": [
+          844,
+          390
+        ],
+        "touchMode": false
+      },
+      "mobile": false,
+      "interaction": {
+        "buttons": [
+          {
+            "label": "选择角色",
+            "rect": {
+              "x": 385.53125,
+              "y": 9,
+              "width": 51.859375,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "选择装备",
+            "rect": {
+              "x": 437.390625,
+              "y": 9,
+              "width": 51.859375,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "选择战区",
+            "rect": {
+              "x": 489.25,
+              "y": 9,
+              "width": 51.859375,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "背包",
+            "rect": {
+              "x": 553.546875,
+              "y": 9,
+              "width": 84.375,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "设置",
+            "rect": {
+              "x": 640.921875,
+              "y": 9,
+              "width": 84.375,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "静音",
+            "rect": {
+              "x": 728.296875,
+              "y": 9,
+              "width": 98.375,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "",
+            "rect": {
+              "x": 77.328125,
+              "y": 288.09375,
+              "width": 251.9375,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "强攻优先武器与投掷物",
+            "rect": {
+              "x": 379.788818359375,
+              "y": 68.25200653076172,
+              "width": 123.5274658203125,
+              "height": 43.80847930908203
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "均衡火力、护甲与补给均衡",
+            "rect": {
+              "x": 516.9945068359375,
+              "y": 66.24235534667969,
+              "width": 137.854736328125,
+              "height": 47.827789306640625
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "厚甲优先护甲与治疗",
+            "rect": {
+              "x": 668.5274658203125,
+              "y": 68.25200653076172,
+              "width": 123.5274658203125,
+              "height": 43.80847930908203
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "自定义配装",
+            "rect": {
+              "x": 719.484375,
+              "y": 288.59375,
+              "width": 99.1875,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "返回",
+            "rect": {
+              "x": 17.328125,
+              "y": 338,
+              "width": 76,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "下一步：选择战区",
+            "rect": {
+              "x": 426.671875,
+              "y": 338,
+              "width": 400,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          }
+        ],
+        "touchButtons": [],
+        "clippedButtonCount": 0,
+        "coveredButtonCount": 0,
+        "documentOverflow": {
+          "x": false,
+          "y": false
+        },
+        "note": "Scrollable list items may intentionally lie outside viewport; center hit-test flags require visual review. Canvas touch positions are layout geometry including conditionally hidden actions."
+      }
+    },
+    {
+      "file": "844x390-map-select.png",
+      "note": "Normal map picker; island selected, progression locks visible.",
+      "state": {
+        "stage": "map",
+        "mode": "demo",
+        "mapId": "island",
+        "t": 5.435000000000009,
+        "player": {
+          "x": -500,
+          "y": -500
+        },
+        "viewport": [
+          844,
+          390
+        ],
+        "touchMode": false
+      },
+      "mobile": false,
+      "interaction": {
+        "buttons": [
+          {
+            "label": "选择角色",
+            "rect": {
+              "x": 385.53125,
+              "y": 9,
+              "width": 51.859375,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "选择装备",
+            "rect": {
+              "x": 437.390625,
+              "y": 9,
+              "width": 51.859375,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "选择战区",
+            "rect": {
+              "x": 489.25,
+              "y": 9,
+              "width": 51.859375,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "背包",
+            "rect": {
+              "x": 553.546875,
+              "y": 9,
+              "width": 84.375,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "设置",
+            "rect": {
+              "x": 640.921875,
+              "y": 9,
+              "width": 84.375,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "静音",
+            "rect": {
+              "x": 728.296875,
+              "y": 9,
+              "width": 98.375,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "",
+            "rect": {
+              "x": 28.984375,
+              "y": 194.75,
+              "width": 44,
+              "height": 24
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "鸭鸭岛入门 · 推荐预算 ¥35,000鹅老大",
+            "rect": {
+              "x": 502.23529052734375,
+              "y": 164.94827270507812,
+              "width": 304.7169189453125,
+              "height": 57.10345458984375
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "返回",
+            "rect": {
+              "x": 17.328125,
+              "y": 338,
+              "width": 57.1875,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "开始行动",
+            "rect": {
+              "x": 287.75,
+              "y": 338,
+              "width": 400,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          }
+        ],
+        "touchButtons": [],
+        "clippedButtonCount": 0,
+        "coveredButtonCount": 0,
+        "documentOverflow": {
+          "x": false,
+          "y": false
+        },
+        "note": "Scrollable list items may intentionally lie outside viewport; center hit-test flags require visual review. Canvas touch positions are layout geometry including conditionally hidden actions."
+      }
+    },
+    {
+      "file": "844x390-island-start.png",
+      "note": "Actual island spawn; simulation frozen in this disposable tab for repeatable review. R2 measures the unmodified camera projection during the opening.",
+      "state": {
+        "mode": "raid",
+        "mapId": "island",
+        "t": 0.3,
+        "player": {
+          "x": 80,
+          "y": 900
+        },
+        "viewport": [
+          844,
+          390
+        ],
+        "touchMode": false
+      },
+      "mobile": false,
+      "interaction": {
+        "buttons": [],
+        "touchButtons": [],
+        "clippedButtonCount": 0,
+        "coveredButtonCount": 0,
+        "documentOverflow": {
+          "x": false,
+          "y": false
+        },
+        "note": "Scrollable list items may intentionally lie outside viewport; center hit-test flags require visual review. Canvas touch positions are layout geometry including conditionally hidden actions."
+      }
+    },
+    {
+      "file": "844x390-combat.png",
+      "note": "Browser-only staged island fight using existing spawnEnemy and bullet data, with combat effect samples in P2.",
+      "state": {
+        "mode": "raid",
+        "mapId": "island",
+        "t": 24,
+        "player": {
+          "x": 80,
+          "y": 900
+        },
+        "viewport": [
+          844,
+          390
+        ],
+        "touchMode": false
+      },
+      "mobile": false,
+      "interaction": {
+        "buttons": [],
+        "touchButtons": [],
+        "clippedButtonCount": 0,
+        "coveredButtonCount": 0,
+        "documentOverflow": {
+          "x": false,
+          "y": false
+        },
+        "note": "Scrollable list items may intentionally lie outside viewport; center hit-test flags require visual review. Canvas touch positions are layout geometry including conditionally hidden actions."
+      }
+    },
+    {
+      "file": "844x390-combat-banner.png",
+      "note": "Existing three-kill score and banner triggered through actual kill processing.",
+      "state": {
+        "mode": "raid",
+        "mapId": "island",
+        "t": 24,
+        "player": {
+          "x": 80,
+          "y": 900
+        },
+        "viewport": [
+          844,
+          390
+        ],
+        "touchMode": false
+      },
+      "mobile": false,
+      "interaction": {
+        "buttons": [],
+        "touchButtons": [],
+        "clippedButtonCount": 0,
+        "coveredButtonCount": 0,
+        "documentOverflow": {
+          "x": false,
+          "y": false
+        },
+        "note": "Scrollable list items may intentionally lie outside viewport; center hit-test flags require visual review. Canvas touch positions are layout geometry including conditionally hidden actions."
+      }
+    },
+    {
+      "file": "844x390-boss-fight.png",
+      "note": "Browser-only island boss fixture at 65% HP; existing game models/HUD render it.",
+      "state": {
+        "mode": "raid",
+        "mapId": "island",
+        "t": 48,
+        "boss": "goose",
+        "player": {
+          "x": 1440,
+          "y": 1450
+        },
+        "viewport": [
+          844,
+          390
+        ],
+        "touchMode": false
+      },
+      "mobile": false,
+      "interaction": {
+        "buttons": [],
+        "touchButtons": [],
+        "clippedButtonCount": 0,
+        "coveredButtonCount": 0,
+        "documentOverflow": {
+          "x": false,
+          "y": false
+        },
+        "note": "Scrollable list items may intentionally lie outside viewport; center hit-test flags require visual review. Canvas touch positions are layout geometry including conditionally hidden actions."
+      }
+    },
+    {
+      "file": "844x390-warehouse-single.png",
+      "note": "Isolated warehouse with one MP5 and no other equipment cards.",
+      "state": {
+        "stage": "home",
+        "mode": "demo",
+        "mapId": "island",
+        "t": 1.205133333333334,
+        "player": {
+          "x": -500,
+          "y": -500
+        },
+        "viewport": [
+          844,
+          390
+        ],
+        "touchMode": false
+      },
+      "mobile": false,
+      "interaction": {
+        "buttons": [
+          {
+            "label": "背包",
+            "rect": {
+              "x": 554.875,
+              "y": 10.390625,
+              "width": 84.375,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": true,
+            "coveredBy": "DIV.lobby-dialog-heading"
+          },
+          {
+            "label": "设置",
+            "rect": {
+              "x": 642.25,
+              "y": 10.390625,
+              "width": 84.375,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": true,
+            "coveredBy": "SPAN."
+          },
+          {
+            "label": "静音",
+            "rect": {
+              "x": 729.625,
+              "y": 10.390625,
+              "width": 98.375,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": true,
+            "coveredBy": "BUTTON.lobby-button"
+          },
+          {
+            "label": "准备出击",
+            "rect": {
+              "x": 621.234375,
+              "y": 325.40625,
+              "width": 202.546875,
+              "height": 44.796875
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": true,
+            "coveredBy": "DIV.lobby-dialog-content scroll-y"
+          },
+          {
+            "label": "重玩新手行动",
+            "rect": {
+              "x": 621.234375,
+              "y": 277.40625,
+              "width": 202.546875,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": true,
+            "coveredBy": "DIV.lobby-dialog-content scroll-y"
+          },
+          {
+            "label": "靶场",
+            "rect": {
+              "x": 621.234375,
+              "y": 229.40625,
+              "width": 202.546875,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": true,
+            "coveredBy": "DIV.armory-gear-line"
+          },
+          {
+            "label": "武器博物馆",
+            "rect": {
+              "x": 621.234375,
+              "y": 181.40625,
+              "width": 202.546875,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": true,
+            "coveredBy": "SUMMARY."
+          },
+          {
+            "label": "关闭",
+            "rect": {
+              "x": 765.15625,
+              "y": 17,
+              "width": 57.1875,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "装备",
+            "rect": {
+              "x": 21.65625,
+              "y": 63,
+              "width": 44,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "药品与投掷物",
+            "rect": {
+              "x": 69.65625,
+              "y": 63,
+              "width": 92,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "商店",
+            "rect": {
+              "x": 165.65625,
+              "y": 63,
+              "width": 44,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "角色强化",
+            "rect": {
+              "x": 213.65625,
+              "y": 63,
+              "width": 68,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "全部",
+            "rect": {
+              "x": 21.65625,
+              "y": 116.65625,
+              "width": 46.78125,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "手枪",
+            "rect": {
+              "x": 72.4375,
+              "y": 116.65625,
+              "width": 46.78125,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "冲锋枪",
+            "rect": {
+              "x": 123.21875,
+              "y": 116.65625,
+              "width": 58.78125,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "霰弹枪",
+            "rect": {
+              "x": 186,
+              "y": 116.65625,
+              "width": 58.78125,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "突击步枪",
+            "rect": {
+              "x": 248.78125,
+              "y": 116.65625,
+              "width": 70.78125,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "精确射手",
+            "rect": {
+              "x": 323.5625,
+              "y": 116.65625,
+              "width": 70.78125,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "狙击枪",
+            "rect": {
+              "x": 398.34375,
+              "y": 116.65625,
+              "width": 58.78125,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "机枪",
+            "rect": {
+              "x": 461.125,
+              "y": 116.65625,
+              "width": 46.78125,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "发射器",
+            "rect": {
+              "x": 511.90625,
+              "y": 116.65625,
+              "width": 58.78125,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "护甲",
+            "rect": {
+              "x": 574.6875,
+              "y": 116.65625,
+              "width": 46.78125,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "卖出 ¥9,000",
+            "rect": {
+              "x": 623.546875,
+              "y": 206.65625,
+              "width": 90.796875,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "高装药 伤害+25% ¥5,400",
+            "rect": {
+              "x": 29.65625,
+              "y": 372.65625,
+              "width": 157.703125,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": true,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "扩容弹匣 弹匣+50% ¥5,400",
+            "rect": {
+              "x": 193.359375,
+              "y": 372.65625,
+              "width": 170.125,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": true,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "快速弹夹 装填−40% ¥5,400",
+            "rect": {
+              "x": 369.484375,
+              "y": 372.65625,
+              "width": 173.203125,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": true,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "轻量复进 射速+20% ¥5,400",
+            "rect": {
+              "x": 548.6875,
+              "y": 372.65625,
+              "width": 169.78125,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": true,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "稳定枪机 后坐−35% ¥5,400",
+            "rect": {
+              "x": 29.65625,
+              "y": 422.65625,
+              "width": 172.640625,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": true,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "扩容弹鼓 弹匣+100% ¥5,400",
+            "rect": {
+              "x": 208.296875,
+              "y": 422.65625,
+              "width": 173.96875,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": true,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "!过载枪机 射速+40%·会卡壳 ¥5,400",
+            "rect": {
+              "x": 388.265625,
+              "y": 422.65625,
+              "width": 215.140625,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": true,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          }
+        ],
+        "touchButtons": [],
+        "clippedButtonCount": 7,
+        "coveredButtonCount": 7,
+        "documentOverflow": {
+          "x": false,
+          "y": false
+        },
+        "note": "Scrollable list items may intentionally lie outside viewport; center hit-test flags require visual review. Canvas touch positions are layout geometry including conditionally hidden actions."
+      }
+    },
+    {
+      "file": "844x390-zone-2-scrollbar.png",
+      "note": "Unlocked second theater. In the fixes build, CDP pointer drag selects zone 2 using only the scrollbar.",
+      "state": {
+        "stage": "map",
+        "mode": "demo",
+        "mapId": "island",
+        "t": 2.8512333333333353,
+        "player": {
+          "x": -500,
+          "y": -500
+        },
+        "viewport": [
+          844,
+          390
+        ],
+        "touchMode": false
+      },
+      "mobile": false,
+      "interaction": {
+        "buttons": [
+          {
+            "label": "选择角色",
+            "rect": {
+              "x": 385.53125,
+              "y": 9,
+              "width": 51.859375,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "选择装备",
+            "rect": {
+              "x": 437.390625,
+              "y": 9,
+              "width": 51.859375,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "选择战区",
+            "rect": {
+              "x": 489.25,
+              "y": 9,
+              "width": 51.859375,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "背包",
+            "rect": {
+              "x": 553.546875,
+              "y": 9,
+              "width": 84.375,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "设置",
+            "rect": {
+              "x": 640.921875,
+              "y": 9,
+              "width": 84.375,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "静音",
+            "rect": {
+              "x": 728.296875,
+              "y": 9,
+              "width": 98.375,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "",
+            "rect": {
+              "x": 28.984375,
+              "y": 194.75,
+              "width": 44,
+              "height": 24
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "鸭鸭岛入门 · 推荐预算 ¥35,000鹅老大",
+            "rect": {
+              "x": 514.681640625,
+              "y": 105.76002502441406,
+              "width": 263.1947021484375,
+              "height": 51.09080505371094
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "盐雾货港普通 · 推荐预算 ¥47,000铁钩船长",
+            "rect": {
+              "x": 502.23529052734375,
+              "y": 164.94827270507812,
+              "width": 304.7169189453125,
+              "height": 57.10345458984375
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": true,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "返回",
+            "rect": {
+              "x": 17.328125,
+              "y": 338,
+              "width": 57.1875,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          },
+          {
+            "label": "开始行动",
+            "rect": {
+              "x": 275.28125,
+              "y": 338,
+              "width": 400,
+              "height": 44
+            },
+            "disabled": false,
+            "clipped": false,
+            "inScrollContainer": false,
+            "centerCovered": false,
+            "coveredBy": null
+          }
+        ],
+        "touchButtons": [],
+        "clippedButtonCount": 0,
+        "coveredButtonCount": 0,
+        "documentOverflow": {
+          "x": false,
+          "y": false
+        },
+        "note": "Scrollable list items may intentionally lie outside viewport; center hit-test flags require visual review. Canvas touch positions are layout geometry including conditionally hidden actions."
+      }
+    }
+  ],
+  "errors": [],
+  "warnings": [
+    {
+      "kind": "warning",
+      "detail": "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."
+    },
+    {
+      "kind": "warning",
+      "detail": "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."
+    },
+    {
+      "kind": "warning",
+      "detail": "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."
+    },
+    {
+      "kind": "warning",
+      "detail": "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."
+    }
+  ],
+  "streakChecks": [
+    {
+      "viewport": [
+        1280,
+        720
+      ],
+      "triple": {
+        "checks": [
+          {
+            "kill": 3,
+            "message": "三杀",
+            "bannerPoints": 450,
+            "scoredBonus": 450
+          }
+        ],
+        "gained": 2550
+      },
+      "five": {
+        "checks": [
+          {
+            "kill": 3,
+            "message": "三杀",
+            "bannerPoints": 450,
+            "scoredBonus": 450
+          },
+          {
+            "kill": 4,
+            "message": "四杀",
+            "bannerPoints": 600,
+            "scoredBonus": 600
+          },
+          {
+            "kill": 5,
+            "message": "五杀",
+            "bannerPoints": 750,
+            "scoredBonus": 750
+          }
+        ],
+        "gained": 5100
+      }
+    },
+    {
+      "viewport": [
+        844,
+        390
+      ],
+      "triple": {
+        "checks": [
+          {
+            "kill": 3,
+            "message": "三杀",
+            "bannerPoints": 450,
+            "scoredBonus": 450
+          }
+        ],
+        "gained": 2550
+      },
+      "five": {
+        "checks": [
+          {
+            "kill": 3,
+            "message": "三杀",
+            "bannerPoints": 450,
+            "scoredBonus": 450
+          },
+          {
+            "kill": 4,
+            "message": "四杀",
+            "bannerPoints": 600,
+            "scoredBonus": 600
+          },
+          {
+            "kill": 5,
+            "message": "五杀",
+            "bannerPoints": 750,
+            "scoredBonus": 750
+          }
+        ],
+        "gained": 5100
+      }
+    }
+  ]
+}

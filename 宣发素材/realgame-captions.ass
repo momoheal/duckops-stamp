@@ -1,0 +1,22 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1280
+PlayResY: 720
+ScaledBorderAndShadow: yes
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Cap,Microsoft YaHei,40,&H00F2F2F2,&H000000FF,&H00101010,&H78000000,-1,0,0,0,100,100,1,0,1,2,1,2,40,40,36,1
+Style: End,Microsoft YaHei,44,&H00FFD23F,&H000000FF,&H00101010,&H78000000,-1,0,0,0,100,100,1,0,1,2,1,2,40,40,40,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.60,0:00:03.20,Cap,,0,0,0,,{\fad(120,120)}自己做了大半年 · 今天把翻车也剪进来
+Dialogue: 0,0:00:08.40,0:00:11.20,Cap,,0,0,0,,{\fad(120,120)}正式行动 · 鸭鸭岛 · 小黄
+Dialogue: 0,0:00:13.20,0:00:15.60,Cap,,0,0,0,,{\fad(120,120)}空降进场 · 6 分钟倒计时
+Dialogue: 0,0:00:16.60,0:00:19.00,Cap,,0,0,0,,{\fad(120,120)}搜箱子 · 能带走的才划算
+Dialogue: 0,0:00:21.20,0:00:23.60,Cap,,0,0,0,,{\fad(120,120)}枪声一响 · 就有人围过来
+Dialogue: 0,0:00:24.60,0:00:27.20,Cap,,0,0,0,,{\fad(120,120)}贪了一个箱 · 血见底了
+Dialogue: 0,0:00:27.40,0:00:29.80,Cap,,0,0,0,,{\fad(120,120)}没跑掉 · 这就是真实的一局
+Dialogue: 0,0:00:29.40,0:00:31.00,End,,0,0,0,,{\fad(120,100)}带得走的才算你的 · 评论区告诉我机型

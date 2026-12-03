@@ -1,5 +1,5 @@
 import { supplyIcon } from '../game/supply-icons';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { cn } from '../utils/cn';
 import { KIT_STYLES, THROWABLE_IDS, THROWABLES, WEAPONS, budgetLoadout, findLoadout, RARITY_COLORS, RARITY_NAMES, RARITY_RGB, characterArmor, characterWeaponBonus, weaponCategory, fmtMoney, fmtTime, getCharacter, type CharacterId, type Loadout } from '../game/data';
 import { getRaidMap, type RaidMapId } from '../game/map';
@@ -157,11 +157,12 @@ function Help() {
   );
 }
 
-export function StartScreen({ save, kit: sel, mapId, onMap, onWarehouse, onUseWarehouse, onCharacter, onKit, onDeploy, onTraining, onRange, onDebugMode, muted, onMute, sfx }: {
+export function StartScreen({ save, account, kit: sel, mapId, onMap, onWarehouse, onUseWarehouse, onCharacter, onKit, onDeploy, onTraining, onRange, onDebugMode, onAddStash, muted, onMute, sfx }: {
   save: SaveData; kit: Loadout; mapId: RaidMapId; onMap: (id: RaidMapId) => void;
+  account?: ReactNode;
   onWarehouse: (action: WarehouseAction) => GearItem | undefined; onUseWarehouse: () => void;
   onCharacter: (id: CharacterId) => void; onKit: (k: string) => void;
-  onDeploy: () => void; onTraining: () => void; onRange: () => void; onDebugMode: (enabled: boolean) => void; muted: boolean; onMute: () => void;
+  onDeploy: () => void; onTraining: () => void; onRange: () => void; onDebugMode: (enabled: boolean) => void; onAddStash: (amount: number) => void; muted: boolean; onMute: () => void;
   sfx: Sfx;
 }) {
   const [step, setStep] = useState<'home' | 'character' | 'equipment' | 'map'>('home');
@@ -173,6 +174,7 @@ export function StartScreen({ save, kit: sel, mapId, onMap, onWarehouse, onUseWa
   };
   const [panel, setPanel] = useState<'warehouse' | 'loadout' | 'museum' | 'settings' | 'rank' | 'help' | 'debug' | 'privacy' | null>(null);
   const [debugError, setDebugError] = useState(false);
+  const [stashInput, setStashInput] = useState('');
   const [training, setTraining] = useState(false);
   const titleTaps = useRef({ count: 0, lastAt: 0 });
   const stepBody = useRef<HTMLDivElement>(null);
@@ -224,7 +226,7 @@ export function StartScreen({ save, kit: sel, mapId, onMap, onWarehouse, onUseWa
   const [budget, setBudget] = useState(() => Math.max(35000, sel.cost));
   const sliderMax = Math.min(Math.floor(save.stash / 500) * 500, budgetLoadout(kitStyle, Infinity).cost);
   const shownBudget = Math.min(sliderMax, budget);
-  const doctrines = [KIT_STYLES[1], KIT_STYLES[0], KIT_STYLES[2]];
+  const doctrines = [...KIT_STYLES].sort((a,b) => budgetLoadout(a.id,Infinity).cost - budgetLoadout(b.id,Infinity).cost);
   const doctrine = doctrines.find((style) => style.id === kitStyle) ?? doctrines[1];
   const chooseBudget = (style: string, amount: number) => {
     setKitStyle(style);
@@ -266,6 +268,7 @@ export function StartScreen({ save, kit: sel, mapId, onMap, onWarehouse, onUseWa
 
         {step === 'home' ? (
           <div className="lobby-home scroll-y">
+            {!panel && account}
             <div className="lobby-home-actions">
               <button type="button" className="lobby-button lobby-primary" onClick={() => startPreparation(!canStartRaid)}>
                 {canStartRaid ? '准备出击' : '新手行动'}
@@ -386,6 +389,43 @@ export function StartScreen({ save, kit: sel, mapId, onMap, onWarehouse, onUseWa
             <div className="space-y-4 p-4 sm:p-5">
               <p className="font-black text-emerald-200">调试模式已开启</p>
               <p className="text-sm text-white/70">全部正式战区可以进入。调试状态保存在本机。</p>
+              <div className="space-y-3 rounded-lg border border-white/15 bg-black/30 p-3">
+                <p className="flex items-baseline justify-between text-sm font-bold text-white/80">
+                  <span>账户余额调整</span>
+                  <span className="font-num text-base text-[#ffd23f]">¥{fmtMoney(save.stash)}</span>
+                </p>
+                <div className="grid grid-cols-3 gap-2">
+                  {[100000, 1000000, 10000000].map((amount) => (
+                    <button key={amount} type="button"
+                      onClick={() => { onAddStash(amount); sfx.play('ui'); }}
+                      className="min-h-10 rounded-lg border border-white/20 px-2 font-num text-xs font-bold text-white/85 hover:bg-white/10 active:scale-95">
+                      +{amount >= 10000000 ? '1000万' : amount >= 1000000 ? '100万' : '10万'}
+                    </button>
+                  ))}
+                </div>
+                <form className="flex gap-2" onSubmit={(event) => {
+                  event.preventDefault();
+                  const amount = Number.parseInt(stashInput.trim(), 10);
+                  if (!Number.isFinite(amount) || amount <= 0) return;
+                  onAddStash(Math.min(amount, 999_999_999));
+                  sfx.play('ui');
+                  setStashInput('');
+                }}>
+                  <input
+                    value={stashInput}
+                    onChange={(event) => setStashInput(event.target.value.replace(/[^\d]/g, ''))}
+                    inputMode="numeric"
+                    maxLength={9}
+                    placeholder="自定义金额"
+                    aria-label="自定义金额"
+                    className="min-h-10 w-full rounded-lg border border-white/20 bg-black/40 px-3 font-num text-white outline-none focus:border-[#ffd23f]"
+                  />
+                  <button type="submit" className="min-h-10 shrink-0 rounded-lg bg-[#ffd23f] px-4 text-sm font-black text-[#1d1500] hover:bg-[#ffe27d]">增加</button>
+                  <button type="button" onClick={() => { onAddStash(-save.stash); sfx.play('ui'); }}
+                    className="min-h-10 shrink-0 rounded-lg border border-red-400/40 px-3 text-sm font-bold text-red-300 hover:bg-red-400/10">清零</button>
+                </form>
+                <p className="text-[11px] text-white/45">仅调整余额，不影响战绩与库存。</p>
+              </div>
               <button type="button" onClick={() => { onDebugMode(false); setPanel(null); }} className="min-h-11 rounded-lg border border-white/20 px-4 font-bold text-white/85 hover:bg-white/10">关闭调试模式</button>
             </div>
           ) : (

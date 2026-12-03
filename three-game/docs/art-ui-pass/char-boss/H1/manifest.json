@@ -1,0 +1,500 @@
+{
+  "stage": "H1",
+  "source": "http://localhost:5174/",
+  "capturedAt": "2026-12-02T22:47:26.337Z",
+  "shots": [
+    {
+      "file": "1280x720-duel.png",
+      "note": "对峙：玩家开火后坐（kick=4），BOSS 受击（flash=0.09）",
+      "viewport": [
+        1280,
+        720
+      ],
+      "points": {
+        "player": [
+          530,
+          391
+        ],
+        "boss": [
+          750,
+          329
+        ]
+      },
+      "state": {
+        "zoom": 1.1011955225786965,
+        "base": 1.1011955225786965,
+        "halfViewX": 581,
+        "halfViewY": 462
+      }
+    },
+    {
+      "file": "1280x720-run-hit.png",
+      "note": "奔跑中被击中（vx=190, flash=0.08），旁边鸭匪开火（kick=3）",
+      "viewport": [
+        1280,
+        720
+      ],
+      "points": {
+        "player": [
+          574,
+          360
+        ],
+        "bandit": [
+          739,
+          415
+        ]
+      },
+      "state": {
+        "zoom": 1.1011955225786965,
+        "base": 1.1011955225786965,
+        "halfViewX": 581,
+        "halfViewY": 462
+      }
+    },
+    {
+      "file": "1280x720-roll.png",
+      "note": "翻滚中段（rollT=0.18, vx=420）",
+      "viewport": [
+        1280,
+        720
+      ],
+      "points": {
+        "player": [
+          640,
+          360
+        ]
+      },
+      "state": {
+        "zoom": 1.1011955225786965,
+        "base": 1.1011955225786965,
+        "halfViewX": 581,
+        "halfViewY": 462
+      }
+    },
+    {
+      "file": "1280x720-wall.png",
+      "note": "贴墙：玩家贴实体左侧、鸭匪贴实体下侧（按碰撞半径接触）",
+      "viewport": [
+        1280,
+        720
+      ],
+      "points": {
+        "player": [
+          685,
+          370
+        ],
+        "bandit": [
+          595,
+          350
+        ]
+      },
+      "state": {
+        "zoom": 1.1011955225786965,
+        "base": 1.1011955225786965,
+        "halfViewX": 581,
+        "halfViewY": 462
+      },
+      "wall": {
+        "x": 1560,
+        "y": 1420,
+        "w": 110,
+        "h": 22,
+        "kind": "sandbag"
+      }
+    },
+    {
+      "file": "1280x720-h1-goose-quake.png",
+      "note": "鹅老大·三段震地：第 2 段蓄力（三道台阶环，当前段高亮，脚下三颗计数灯亮 2 颗）",
+      "viewport": [
+        1280,
+        720
+      ],
+      "points": {
+        "player": [
+          458,
+          418
+        ],
+        "boss": [
+          822,
+          302
+        ]
+      },
+      "state": {
+        "zoom": 1.1011955225786965,
+        "base": 1.1011955225786965,
+        "halfViewX": 581,
+        "halfViewY": 462
+      }
+    },
+    {
+      "file": "1280x720-h1-harbor-anchorRing.png",
+      "note": "铁钩船长·锚雷环阵：8 颗锚雷围住玩家，黄铜锚链连成一圈",
+      "viewport": [
+        1280,
+        720
+      ],
+      "points": {
+        "player": [
+          458,
+          418
+        ],
+        "boss": [
+          822,
+          302
+        ]
+      },
+      "state": {
+        "zoom": 1.1011955225786965,
+        "base": 1.1011955225786965,
+        "halfViewX": 581,
+        "halfViewY": 462
+      }
+    },
+    {
+      "file": "1280x720-h1-foundry-slagRain.png",
+      "note": "炉心监工·熔渣雨：三条平行熔渣带，空中熔渣滴下坠",
+      "viewport": [
+        1280,
+        720
+      ],
+      "points": {
+        "player": [
+          458,
+          418
+        ],
+        "boss": [
+          822,
+          302
+        ]
+      },
+      "state": {
+        "zoom": 1.1011955225786965,
+        "base": 1.1011955225786965,
+        "halfViewX": 581,
+        "halfViewY": 462
+      }
+    },
+    {
+      "file": "1280x720-h1-brood-sporeSplit.png",
+      "note": "孵巢鸭后·孢子囊分裂：三颗孢子囊扇形外飞并裂成两颗",
+      "viewport": [
+        1280,
+        720
+      ],
+      "points": {
+        "player": [
+          458,
+          418
+        ],
+        "boss": [
+          822,
+          302
+        ]
+      },
+      "state": {
+        "zoom": 1.1011955225786965,
+        "base": 1.1011955225786965,
+        "halfViewX": 581,
+        "halfViewY": 462
+      }
+    },
+    {
+      "file": "1280x720-h1-frost-iceBox.png",
+      "note": "霜羽元帅·冰墙围合：玩家左右和身后长出冰棱，只留朝向 BOSS 的缺口",
+      "viewport": [
+        1280,
+        720
+      ],
+      "points": {
+        "player": [
+          458,
+          418
+        ],
+        "boss": [
+          822,
+          302
+        ]
+      },
+      "state": {
+        "zoom": 1.1011955225786965,
+        "base": 1.1011955225786965,
+        "halfViewX": 581,
+        "halfViewY": 462
+      }
+    },
+    {
+      "file": "1280x720-h1-ironGuard-gunRun.png",
+      "note": "铁壁统领·扫射突击：两条交叉扫射线 + X 准星 + 冲锋虚线",
+      "viewport": [
+        1280,
+        720
+      ],
+      "points": {
+        "player": [
+          458,
+          418
+        ],
+        "boss": [
+          822,
+          302
+        ]
+      },
+      "state": {
+        "zoom": 1.1011955225786965,
+        "base": 1.1011955225786965,
+        "halfViewX": 581,
+        "halfViewY": 462
+      }
+    },
+    {
+      "file": "844x390-duel.png",
+      "note": "对峙：玩家开火后坐（kick=4），BOSS 受击（flash=0.09）",
+      "viewport": [
+        844,
+        390
+      ],
+      "points": {
+        "player": [
+          356,
+          214
+        ],
+        "boss": [
+          488,
+          176
+        ]
+      },
+      "state": {
+        "zoom": 0.6581073340708905,
+        "base": 0.6581073340708905,
+        "halfViewX": 641,
+        "halfViewY": 419
+      }
+    },
+    {
+      "file": "844x390-run-hit.png",
+      "note": "奔跑中被击中（vx=190, flash=0.08），旁边鸭匪开火（kick=3）",
+      "viewport": [
+        844,
+        390
+      ],
+      "points": {
+        "player": [
+          383,
+          195
+        ],
+        "bandit": [
+          481,
+          228
+        ]
+      },
+      "state": {
+        "zoom": 0.6581073340708905,
+        "base": 0.6581073340708905,
+        "halfViewX": 641,
+        "halfViewY": 419
+      }
+    },
+    {
+      "file": "844x390-roll.png",
+      "note": "翻滚中段（rollT=0.18, vx=420）",
+      "viewport": [
+        844,
+        390
+      ],
+      "points": {
+        "player": [
+          422,
+          195
+        ]
+      },
+      "state": {
+        "zoom": 0.6581073340708905,
+        "base": 0.6581073340708905,
+        "halfViewX": 641,
+        "halfViewY": 419
+      }
+    },
+    {
+      "file": "844x390-wall.png",
+      "note": "贴墙：玩家贴实体左侧、鸭匪贴实体下侧（按碰撞半径接触）",
+      "viewport": [
+        844,
+        390
+      ],
+      "points": {
+        "player": [
+          449,
+          201
+        ],
+        "bandit": [
+          395,
+          189
+        ]
+      },
+      "state": {
+        "zoom": 0.6581073340708905,
+        "base": 0.6581073340708905,
+        "halfViewX": 641,
+        "halfViewY": 419
+      },
+      "wall": {
+        "x": 1560,
+        "y": 1420,
+        "w": 110,
+        "h": 22,
+        "kind": "sandbag"
+      }
+    },
+    {
+      "file": "844x390-h1-goose-quake.png",
+      "note": "鹅老大·三段震地：第 2 段蓄力（三道台阶环，当前段高亮，脚下三颗计数灯亮 2 颗）",
+      "viewport": [
+        844,
+        390
+      ],
+      "points": {
+        "player": [
+          313,
+          230
+        ],
+        "boss": [
+          531,
+          160
+        ]
+      },
+      "state": {
+        "zoom": 0.6581073340708905,
+        "base": 0.6581073340708905,
+        "halfViewX": 641,
+        "halfViewY": 419
+      }
+    },
+    {
+      "file": "844x390-h1-harbor-anchorRing.png",
+      "note": "铁钩船长·锚雷环阵：8 颗锚雷围住玩家，黄铜锚链连成一圈",
+      "viewport": [
+        844,
+        390
+      ],
+      "points": {
+        "player": [
+          313,
+          230
+        ],
+        "boss": [
+          531,
+          160
+        ]
+      },
+      "state": {
+        "zoom": 0.6581073340708905,
+        "base": 0.6581073340708905,
+        "halfViewX": 641,
+        "halfViewY": 419
+      }
+    },
+    {
+      "file": "844x390-h1-foundry-slagRain.png",
+      "note": "炉心监工·熔渣雨：三条平行熔渣带，空中熔渣滴下坠",
+      "viewport": [
+        844,
+        390
+      ],
+      "points": {
+        "player": [
+          313,
+          230
+        ],
+        "boss": [
+          531,
+          160
+        ]
+      },
+      "state": {
+        "zoom": 0.6581073340708905,
+        "base": 0.6581073340708905,
+        "halfViewX": 641,
+        "halfViewY": 419
+      }
+    },
+    {
+      "file": "844x390-h1-brood-sporeSplit.png",
+      "note": "孵巢鸭后·孢子囊分裂：三颗孢子囊扇形外飞并裂成两颗",
+      "viewport": [
+        844,
+        390
+      ],
+      "points": {
+        "player": [
+          313,
+          230
+        ],
+        "boss": [
+          531,
+          160
+        ]
+      },
+      "state": {
+        "zoom": 0.6581073340708905,
+        "base": 0.6581073340708905,
+        "halfViewX": 641,
+        "halfViewY": 419
+      }
+    },
+    {
+      "file": "844x390-h1-frost-iceBox.png",
+      "note": "霜羽元帅·冰墙围合：玩家左右和身后长出冰棱，只留朝向 BOSS 的缺口",
+      "viewport": [
+        844,
+        390
+      ],
+      "points": {
+        "player": [
+          313,
+          230
+        ],
+        "boss": [
+          531,
+          160
+        ]
+      },
+      "state": {
+        "zoom": 0.6581073340708905,
+        "base": 0.6581073340708905,
+        "halfViewX": 641,
+        "halfViewY": 419
+      }
+    },
+    {
+      "file": "844x390-h1-ironGuard-gunRun.png",
+      "note": "铁壁统领·扫射突击：两条交叉扫射线 + X 准星 + 冲锋虚线",
+      "viewport": [
+        844,
+        390
+      ],
+      "points": {
+        "player": [
+          313,
+          230
+        ],
+        "boss": [
+          531,
+          160
+        ]
+      },
+      "state": {
+        "zoom": 0.6581073340708905,
+        "base": 0.6581073340708905,
+        "halfViewX": 641,
+        "halfViewY": 419
+      }
+    }
+  ],
+  "errors": [],
+  "warnings": [
+    "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.",
+    "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.",
+    "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.",
+    "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."
+  ]
+}

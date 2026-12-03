@@ -1,0 +1,120 @@
+--- C:/Users/admin/AppData/Local/Temp/claude/54a2449a33cc0f36/d08e1619-a41b-473c-9b83-4410345a0f0c/scratchpad/render3d.preAir.ts	2026-12-03 06:57:48.465102500 +0800
++++ src/game/render3d.ts	2026-12-03 07:00:40.267307600 +0800
+@@ -480,6 +480,10 @@
+   private ghosts: DeathGhost[] = [];
+   private hitHold = new WeakMap<object, { flash: number; until: number; x: number; y: number; walk: number }>();
+   private lastHurtT = 0;
++  /** 空袭载具是哪只 BOSS 派的（用航线终点匹配 BOSS 的 lines 得出，只做一次）。 */
++  private strikeOwner = new WeakMap<object, string>();
++  /** 前摇期间记下每只 BOSS 的航线（bossNew 结算后会清空 lines，载具出生时就查不到了）。 */
++  private recentLines: { e: Enemy; lines: readonly { x1: number; y1: number }[] }[] = [];
+   private hurtGlow = 0;
+   private hurtScene = new THREE.Scene();
+   private hurtCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+@@ -3413,8 +3417,11 @@
+       for (const part of v.wreck?.fragments ?? []) {
+         if (visible(part.x, part.y, 195)) this.vehicleFragment(v.kind, part);
+       }
++      const owner = v.airstrike ? this.airstrikeOwner(g, v) : '';
+       if (!visible(v.x, v.y, 215)) continue;
+-      if (v.airstrike && this.mapId === 'hatchery') {
++      if (v.airstrike && owner === 'foundryBoss') { this.slagDrone(v); continue; }
++      if (v.airstrike && owner === 'ironGuard') { this.armoredTransport(v); continue; }
++      if (v.airstrike && owner === 'broodQueen') {
+         // 孵化场的“孢子云”投放者画成一团飞行孢子囊，而不是战斗机（判定不变）。
+         const z = v.altitude;
+         this.stamp('round', v.x + 6, v.y + 8, .3, 54, 1, 40, '#1b1d17', 0, .35);
+@@ -3566,6 +3573,10 @@
+       const phase=enc?.phases[e.skillPhase];
+       const progress=phase&&phase.windup>0?1-e.specialT/phase.windup:0;
+       const kind=e.castSkill?SKILL_BASE[e.castSkill]??e.castSkill:null;
++      if(e.lines.length) {
++        const rec=this.recentLines.find(r=>r.e===e);
++        if(rec) rec.lines=e.lines; else { this.recentLines.push({e,lines:e.lines}); if(this.recentLines.length>8) this.recentLines.shift(); }
++      }
+       this.newMoveTelegraph(e,progress);
+       if(kind==='strafe'||kind==='napalm') {
+         for(const line of e.lines) {
+@@ -3907,6 +3918,82 @@
+     return now < this.hitStopUntil;
+   }
+ 
++  private airstrikeOwner(g: Game, v: Vehicle) {
++    let owner = this.strikeOwner.get(v);
++    if (owner === undefined) {
++      owner = '';
++      const s = v.airstrike!;
++      const hit = (lines: readonly { x1: number; y1: number }[]) => lines.some(l => l.x1 === s.endX && l.y1 === s.endY);
++      owner = g.enemies.find(e => hit(e.lines))?.type ?? this.recentLines.find(r => hit(r.lines))?.e.type
++        // 兜底：单 BOSS 会派空袭的地图（帝陵等多 BOSS 地图靠上面的航线匹配）。
++        ?? ({ foundry: 'foundryBoss', outpost: 'ironGuard', hatchery: 'broodQueen' } as Record<string, string>)[this.mapId] ?? '';
++      this.strikeOwner.set(v, owner);
++    }
++    return owner;
++  }
++
++  /** 空袭载具：赤炉工厂——四旋翼熔渣吊桶无人机（判定、航线、伤害仍是原空袭）。 */
++  private slagDrone(v: Vehicle) {
++    const z = v.altitude, h = v.heading, c = Math.cos(h), s = Math.sin(h), t = this.animT;
++    const at = (f: number, d: number) => [v.x + c * f - s * d, v.y + s * f + c * d] as const;
++    this.stamp('round', v.x + 8, v.y + 10, .3, 70, 1, 70, '#1b1d17', 0, .3);
++    // 机身与十字机臂
++    this.stamp('block', v.x, v.y, z + 10, 34, 10, 30, '#3d3732', h);
++    this.stamp('block', v.x, v.y, z + 16, 22, 5, 20, '#e0a020', h);
++    for (const a of [Math.PI / 4, -Math.PI / 4]) this.stamp('block', v.x, v.y, z + 12, 84, 4, 6, '#2b2724', h + a);
++    for (const [f, d] of [[30, 30], [30, -30], [-30, 30], [-30, -30]]) {
++      const [x, y] = at(f, d);
++      this.stamp('drum', x, y, z + 15, 10, 8, 10, '#2b2724', 0);
++      this.stamp('drum', x, y, z + 19, 34, 1.5, 34, '#8a8278', 0, .45);
++      this.stampGlow('round', x, y, z + 20, 30, 2, 30, '#d8d0c4', t * 40, .18);
++    }
++    const [ex, ey] = at(18, 0);
++    this.stampGlow('round', ex, ey, z + 12, 7, 6, 7, '#ff3a2a', 0, .6 + .4 * Math.sin(t * 12));
++    // 吊链 + 熔渣桶
++    for (const d of [-9, 9]) { const [x, y] = at(0, d); this.stamp('block', x, y, z - 6, 2, 26, 2, '#4a443e', h); }
++    this.stamp('drum', v.x, v.y, z - 30, 34, 22, 34, '#6a4430', 0);
++    this.stamp('drum', v.x, v.y, z - 18, 38, 3, 38, '#3a2a20', 0);
++    this.stamp('drum', v.x, v.y, z - 17, 28, 2, 28, '#ff7a2a', 0);
++    this.stampGlow('round', v.x, v.y, z - 15, 34, 10, 34, '#ffd27a', 0, .55 + .2 * Math.sin(t * 7));
++    for (let k = 0; k < 3; k++) {
++      const drop = (t * 1.8 + k / 3) % 1, [x, y] = at(-6 + k * 6, k * 5 - 5);
++      this.stamp('round', x, y, z - 42 - drop * (z - 50), 7, 10, 7, '#ff9a3a', 0, 1 - drop * .5);
++    }
++  }
++
++  /** 空袭载具：铁壁统领——双涵道装甲运输艇，机头挂转管机枪（判定、航线、伤害仍是原空袭）。 */
++  private armoredTransport(v: Vehicle) {
++    const z = v.altitude, h = v.heading, c = Math.cos(h), s = Math.sin(h), t = this.animT;
++    const at = (f: number, d: number) => [v.x + c * f - s * d, v.y + s * f + c * d] as const;
++    this.stamp('round', v.x + 8, v.y + 10, .3, 100, 1, 64, '#1b1d17', h, .25);
++    // 船形装甲舱：主舱 + 楔形机头 + 侧裙装甲 + 顶部舱盖
++    this.stamp('block', v.x, v.y, z + 6, 86, 26, 40, '#6d747a', h);
++    const [nx, ny] = at(50, 0);
++    this.stamp('block', nx, ny, z + 2, 22, 18, 32, '#5f666c', h, 1, -.35);
++    for (const d of [-22, 22]) { const [x, y] = at(-4, d); this.stamp('block', x, y, z + 2, 78, 18, 6, '#545b61', h); }
++    const [cx, cy] = at(26, 0);
++    this.stamp('block', cx, cy, z + 20, 18, 6, 26, '#22282c', h);
++    this.stamp('block', v.x - 10 * c, v.y - 10 * s, z + 20, 40, 4, 30, '#7d858b', h);
++    this.stamp('block', v.x, v.y, z + 20.5, 60, 2, 4, '#ff6a4a', h);
++    // 双涵道风扇
++    for (const d of [-36, 36]) {
++      const [x, y] = at(-8, d);
++      this.stamp('drum', x, y, z + 8, 40, 12, 40, '#4a5056', 0);
++      this.stamp('drum', x, y, z + 14.5, 32, 1.5, 32, '#2a2f33', 0);
++      this.stampGlow('round', x, y, z + 15, 28, 2, 28, '#cfd6dc', t * 50, .22);
++    }
++    // 尾翼
++    const [tx, ty] = at(-46, 0);
++    this.stamp('block', tx, ty, z + 18, 14, 22, 4, '#5f666c', h);
++    this.stamp('block', tx, ty, z + 10, 10, 4, 46, '#5f666c', h);
++    // 机头下转管机枪 + 枪口闪烁
++    const [gx, gy] = at(58, 0);
++    this.stamp('block', gx, gy, z - 8, 30, 6, 6, '#2b2f33', h);
++    const [mx, my] = at(74, 0);
++    if (v.airstrike?.skill === 'strafe') this.stampGlow('round', mx, my, z - 8, 18, 14, 18, '#ffc35a', 0, .5 + .5 * Math.sin(t * 40));
++    for (const d of [-20, 20]) { const [x, y] = at(-40, d); this.stampGlow('round', x, y, z + 12, 7, 6, 7, '#ff4a3a', 0, .5 + .5 * Math.sin(t * 9 + d)); }
++  }
++
+   /** D：击杀残影——被击退约 50 单位并以脚为支点向后倒下，0.35 秒后淡出。 */
+   private drawGhosts() {
+     for (const ghost of this.ghosts) {

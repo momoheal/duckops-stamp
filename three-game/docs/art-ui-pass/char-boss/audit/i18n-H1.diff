@@ -1,0 +1,11 @@
+--- C:/Users/admin/AppData/Local/Temp/claude/54a2449a33cc0f36/d08e1619-a41b-473c-9b83-4410345a0f0c/scratchpad/i18n.preH1.ts	2026-12-03 06:39:53.994474900 +0800
++++ src/i18n.ts	2026-12-03 06:40:57.529008900 +0800
+@@ -121,7 +121,7 @@
+   ['震地践踏', 'Quake Stomp'], ['鹅王冲撞', 'Goose King Charge'], ['呼叫小弟', 'Call Reinforcements'],
+   ['铁钩冲撞', 'Ironhook Charge'], ['抛锚布雷', 'Deploy Anchor Mines'], ['甲板重踏', 'Deck Stomp'],
+   ['炉心热浪', 'Furnace Heat Wave'], ['熔渣泼洒', 'Slag Splash'], ['熔炉冲锋', 'Furnace Charge'],
+-  ['蛋雷', 'Egg Mines'], ['孢子冲击', 'Spore Blast'], ['孢子云', 'Spore Cloud'], ['锚雷', 'Anchor Mines'], ['引爆！', ' detonated!'],
++  ['蛋雷', 'Egg Mines'], ['孢子冲击', 'Spore Blast'], ['孢子云', 'Spore Cloud'], ['三段震地', 'Triple Quake'], ['锚雷环阵', 'Anchor Ring'], ['熔渣雨', 'Slag Rain'], ['孢子囊分裂', 'Spore Split'], ['冰墙围合', 'Ice Cage'], ['扫射突击', 'Gun Run'], ['锚雷', 'Anchor Mines'], ['引爆！', ' detonated!'],
+   ['重甲震地', 'Armored Quake'], ['重机枪压制', 'Heavy Machine Gun Suppression'],
+   ['震地波无视掩体并击退，翻滚可躲；它会呼叫附近同伴围攻。看到冲撞路线就横向闪避，优先清掉召来的小弟', 'The shockwave ignores cover and knocks you back. Dodge-roll to evade. The boss calls nearby allies to swarm you. Dodge sideways out of its charge path and take out the reinforcements first.'],
+   ['看到红色冲撞路线后横向闪避，引它撞上货柜。绕开地雷落点，甲板重踏时翻滚出圈', 'Dodge sideways when the red charge path appears and lure the captain into a container. Steer clear of mine markers and roll out of the Deck Stomp zone.'],

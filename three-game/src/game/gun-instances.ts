@@ -4,18 +4,21 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildGunModel, hasGunModel } from './gun-models';
 import { modsKey, type TuneType } from './warehouse';
+import { createCelGradient } from './cel-shading';
 
-const cache = new Map<string, THREE.BufferGeometry>();
+type GunGeometry = { geometry: THREE.BufferGeometry; muzzle: THREE.Vector3 };
+const cache = new Map<string, GunGeometry>();
 const white = new THREE.Color('#ffffff');
 
 /** 合并某把枪的全部零件：烘焙世界变换与材质颜色到顶点色。 */
-export function gunGeometry(id: string, mods: readonly TuneType[] = []): THREE.BufferGeometry {
+export function gunGeometry(id: string, mods: readonly TuneType[] = []): GunGeometry {
   const key = `${id}|${modsKey(mods)}`;
   const hit = cache.get(key);
   if (hit) return hit;
   const useId = hasGunModel(id) ? id : 'rifle';
   const model = buildGunModel(useId, mods);
   model.group.updateMatrixWorld(true);
+  const muzzle = model.muzzle?.getWorldPosition(new THREE.Vector3()) ?? new THREE.Vector3(1.5, .1, 0);
   const parts: THREE.BufferGeometry[] = [];
   model.group.traverse((obj) => {
     const mesh = obj as THREE.Mesh;
@@ -44,11 +47,12 @@ export function gunGeometry(id: string, mods: readonly TuneType[] = []): THREE.B
     if (mesh.isMesh && mesh.geometry) mesh.geometry.dispose();
   });
   const geometry = merged ?? new THREE.BufferGeometry();
-  cache.set(key, geometry);
-  return geometry;
+  const result = { geometry, muzzle };
+  cache.set(key, result);
+  return result;
 }
 
-/** 枪械统一材质：顶点色 + 平面着色，近似展厅的金属/哑光混合质感。 */
-export function gunMaterial(): THREE.MeshStandardMaterial {
-  return new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.55, metalness: 0.32 });
+/** Weapons share the scene's cel bands so their baked colors do not read as separate PBR props. */
+export function gunMaterial(): THREE.MeshToonMaterial {
+  return new THREE.MeshToonMaterial({ vertexColors:true, gradientMap:createCelGradient() });
 }

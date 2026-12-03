@@ -3,7 +3,7 @@ import { ARMOR_ART_CELL, ENEMIES, EXTRACT_TIME, RARITY_COLORS, RARITY_RGB, SEARC
 import { F_SIGHT, ROAD_EDGE_WIDTH, ROYAL_PLAZA_BORDER_WIDTH, type FloorType, type GameMap, type RaidMapId, type Solid } from './map';
 import { bagUi, hudScale, type Input } from './input';
 import { FEATHER_COLORS, P_CASING, P_DEBRIS, P_DUST, P_FEATHER, P_FIRE, P_MUZZLE, P_RING, P_SMOKE, P_SPARK, P_STAR, TAU, type CombatBanner, type Container, type Enemy, type Game } from './game';
-import { drawScenery } from './scenery';
+import { LOOT_BOX_FINISH, STORAGE_RACK_FINISH, STORAGE_RACK_STOCK, drawScenery, drawStorageFloorMarks } from './scenery';
 import { weaponIconDataUrl } from './gear-icons';
 import { isCivilianVehicle, vehicleRamDamage, VEHICLES, type TankCondition, type TankPart, type Vehicle } from './vehicles';
 import { PROJECTILES, PROJECTILE_CORE, PROJECTILE_EDGE, PROJECTILE_INNER, projectileFrame, type ProjectileVisual } from './projectiles';
@@ -202,7 +202,7 @@ export function drawDuck(
 
 function mapRoads(m: GameMap) {
   const rp = new Path2D();
-  for (const r of m.roads) {
+  for (const r of m.roads.slice(0, m.roads.length - (m.doorPaving?.length ?? 0))) {
     rp.moveTo(r[0], r[1]);
     for (let i = 2; i < r.length; i += 2) rp.lineTo(r[i], r[i + 1]);
   }
@@ -566,7 +566,8 @@ export class Renderer {
     this.canvas.width = Math.round(w * this.dpr);
     this.canvas.height = Math.round(h * this.dpr);
     // 稍微收近的取景：3D 正交镜头比 2D 显得远，把基准缩放提高一档。
-    const target = this.touchDevice ? 680000 : 860000;
+    // 角色与 BOSS 专项（12-03）：两档各收近约 6%（缩放 ×1.064），主要靠模型放大解决“人物太小”。
+    const target = this.touchDevice ? 600000 : 760000;
     game.cam.base = Math.max(0.5, Math.min(1.7, Math.sqrt((w * h) / target)));
     game.viewW = w; game.viewH = h;
     game.maxParticles = this.quality >= 2 ? 700 : this.quality === 1 ? 450 : 260;
@@ -777,7 +778,7 @@ export class Renderer {
           }
         } else this.drawVehicleHealth(pos.x - width / 2, pos.y, width, 6, v.hp / v.maxHp, v.hostile);
       }
-      this.drawHUD(g, inp, mode);
+      this.drawHUD(g, inp, mode, project);
     }
     if (g.bagOpen) this.drawBag(g);
   }
@@ -970,6 +971,26 @@ export class Renderer {
     }
     ctx.stroke(this.roadPath);
     ctx.setLineDash([]);
+    const paving = g.map.doorPaving ?? [];
+    ctx.lineCap = 'butt';
+    ctx.lineJoin = 'bevel';
+    for (const [index, p] of paving.entries()) {
+      const i = g.map.roads.length - paving.length + index;
+      const path = g.map.roads[i];
+      const width = g.map.roadWidths?.[i] ?? 69;
+      ctx.beginPath();
+      ctx.moveTo(path[0], path[1]);
+      for (let j = 2; j < path.length; j += 2) ctx.lineTo(path[j], path[j + 1]);
+      ctx.lineWidth = width;
+      ctx.strokeStyle = ctx.fillStyle = style.shoulder;
+      ctx.stroke();
+      ctx.fillRect(p.x, p.y, p.w, p.h);
+      ctx.lineWidth = width - 8;
+      ctx.strokeStyle = ctx.fillStyle = style.base;
+      ctx.stroke();
+      ctx.fillRect(p.x + 4, p.y + 4, p.w - 8, p.h - 8);
+    }
+
   }
 
   private drawWater(g: Game) {
@@ -1057,6 +1078,7 @@ export class Renderer {
       ctx.strokeStyle = 'rgba(0,0,0,0.16)';
       ctx.lineWidth = 14;
       ctx.strokeRect(f.x + 20, f.y + 20, f.w - 40, f.h - 40);
+      drawStorageFloorMarks(ctx, f);
     }
   }
 
@@ -1237,13 +1259,12 @@ export class Renderer {
     const ctx = this.ctx;
     for (const p of props) {
       if (!this.inView(p.x, p.y, 80 * p.scale)) continue;
+      const stock = p.kind === 'vending_machine'
+        ? g.containers.find(c => c.type === 'vending' && c.x === p.x && c.y === p.y) : undefined;
       drawScenery(ctx, p);
-      if (p.kind === 'vending_machine') {
-        const stock = g.containers.find((c) => c.type === 'vending' && c.x === p.x && c.y === p.y);
-        if (stock && stock.revealed >= stock.items.length) {
-          ctx.fillStyle = 'rgba(10,18,20,0.48)';
-          ctx.fillRect(p.x - 18 * p.scale, p.y - 44 * p.scale, 28 * p.scale, 54 * p.scale);
-        }
+      if (stock && stock.revealed >= stock.items.length) {
+        ctx.fillStyle = 'rgba(10,18,20,0.48)';
+        ctx.fillRect(p.x - 18 * p.scale, p.y - 44 * p.scale, 28 * p.scale, 54 * p.scale);
       }
     }
   }
@@ -1259,7 +1280,15 @@ export class Renderer {
         ctx.globalAlpha = 0.92;
         drawDuck(ctx, c.x, c.y, c.angle, c.w / 2, st, 0, false, null, 0, type === 'chicken' ? 1 : def.boss ? 2 : 0, true);
         ctx.globalAlpha = 1;
-      } else if (c.type !== 'vending') this.drawCrate(c, t);
+      } else if (c.type === 'vending') {
+        if (!g.map.props.some(p => p.kind === 'vending_machine' && p.x === c.x && p.y === c.y)) {
+          drawScenery(ctx, { kind: 'vending_machine', x: c.x, y: c.y, rot: 0, scale: Math.min(c.w / 56, c.h / 104) });
+          if (done) {
+            ctx.fillStyle = 'rgba(10,18,20,.28)';
+            ctx.fillRect(c.x - c.w / 2, c.y - c.h / 2, c.w, c.h);
+          }
+        }
+      } else this.drawCrate(c, t);
       if (!done) {
         const by = c.y - (c.body ? 22 : c.h / 2 + 12) + Math.sin(t * 3 + c.id) * 3;
         ctx.fillStyle = c.revealed > 0 ? '#ffe9a0' : '#fff6cf';
@@ -1287,8 +1316,9 @@ export class Renderer {
     const ctx = this.ctx;
     const sh = c.shake > 0 ? Math.sin(t * 70) * c.shake * 8 : 0;
     const w = c.w, h = c.h, x = c.x - w / 2 + sh, y = c.y - h / 2;
-    ctx.fillStyle = 'rgba(0,0,0,0.28)';
-    ctx.fillRect(x + 3, y + 4, w, h);
+    ctx.fillStyle = 'rgba(32,29,26,.24)';
+    rr(ctx, x - 1, y + 1.5, w + 3.5, h + 3, 4);
+    ctx.fill();
     const done = c.revealed >= c.items.length;
     const rounded = (rx: number, ry: number, rw: number, rh: number, radius: number, fill: string, stroke?: string, width = 1) => {
       rr(ctx, rx, ry, rw, rh, radius);
@@ -1297,29 +1327,43 @@ export class Renderer {
     };
     switch (c.type) {
       case 'crate':
-        ctx.fillStyle = '#a3723f'; ctx.fillRect(x, y, w, h);
-        ctx.fillStyle = '#8a5d30'; ctx.fillRect(x, y + h / 3, w, 2); ctx.fillRect(x, y + (2 * h) / 3, w, 2);
-        ctx.strokeStyle = '#6a4522'; ctx.lineWidth = 2.5; ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
-        ctx.beginPath(); ctx.moveTo(x + 2, y + 2); ctx.lineTo(x + w - 2, y + h - 2); ctx.stroke();
-        break;
       case 'toolbox':
-        ctx.fillStyle = '#c23b2f'; rr(ctx, x, y, w, h, 3); ctx.fill();
-        ctx.fillStyle = '#a02e24'; ctx.fillRect(x, y + h * 0.45, w, 3);
-        ctx.strokeStyle = '#3a3a3a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x + w * 0.3, y + 4); ctx.lineTo(x + w * 0.7, y + 4); ctx.stroke();
-        break;
       case 'medbox':
-        ctx.fillStyle = '#eeeae0'; rr(ctx, x, y, w, h, 3); ctx.fill();
-        ctx.strokeStyle = '#a9a397'; ctx.lineWidth = 1.5; ctx.stroke();
-        ctx.fillStyle = '#d9383a'; ctx.fillRect(c.x + sh - 3, c.y - 8, 6, 16); ctx.fillRect(c.x + sh - 8, c.y - 3, 16, 6);
-        break;
       case 'weaponcase':
-        ctx.fillStyle = '#3f4a35'; rr(ctx, x, y, w, h, 4); ctx.fill();
-        ctx.strokeStyle = '#252b1f'; ctx.lineWidth = 2; ctx.stroke();
-        ctx.fillStyle = '#c9c2a5'; ctx.fillRect(x + 7, y + h / 2 - 3, 5, 6); ctx.fillRect(x + w - 12, y + h / 2 - 3, 5, 6);
-        ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(x + 3, y + 3, w - 6, 3);
+      case 'duffel': {
+        const { wood, lid, trim, lock } = LOOT_BOX_FINISH;
+        rounded(x, y, w, h, c.type === 'duffel' ? 6 : 3, wood, trim, 2.5);
+        ctx.fillStyle = c.type === 'duffel' ? '#b3835c' : lid;
+        ctx.fillRect(x + 4, y + 4, w - 8, h - 8);
+        ctx.fillStyle = trim;
+        for (const offset of [.16, .84]) ctx.fillRect(x + w * offset - 1.3, y + 2, 2.6, h - 4);
+        rounded(x + w * .37, y + h * .62, w * .26, h * .2, 1.5, trim);
+        rounded(x + w * .42, y + h * .65, w * .16, h * .13, 1, lock);
+        if (c.type === 'crate') {
+          ctx.fillStyle = '#945d32'; ctx.fillRect(x + w * .24, y + h * .44, w * .52, 1);
+          ctx.fillStyle = '#e7b477'; ctx.fillRect(x + w * .24, y + h * .27, w * .52, 1.2);
+          ctx.fillStyle = '#c8b28b'; ctx.fillRect(x + w * .59, y + h * .47, w * .13, 2);
+        } else if (c.type === 'toolbox' || c.type === 'weaponcase') {
+          ctx.fillStyle = '#566165'; ctx.fillRect(x + w * .27, y + h * .33, w * .46, 2.2);
+          if (c.type === 'weaponcase') {
+            ctx.fillStyle = '#dfbd54';
+            for (const offset of [.32, .56]) ctx.fillRect(x + w * offset, y + h * .33, w * .095, 2.2);
+          } else {
+            ctx.fillStyle = '#c7cbc1'; ctx.fillRect(x + w * .27, y + h * .47, w * .46, 1.5);
+          }
+        } else if (c.type === 'duffel') {
+          ctx.fillStyle = '#d8b38c'; ctx.fillRect(x + w * .22, y + h * .34, w * .56, 1.4);
+          ctx.fillStyle = '#645043'; ctx.fillRect(x + w * .59, y + h * .4, w * .14, h * .15);
+        } else {
+          rounded(x + w * .38, y + h * .19, w * .24, h * .37, 1.8, '#ebe1ce');
+          rounded(x + w * .413, y + h * .33, w * .174, h * .09, 1, '#ac5147');
+          rounded(x + w * .47, y + h * .25, w * .06, h * .24, 1, '#ac5147');
+          ctx.fillStyle = '#ebbe91'; ctx.fillRect(x + w * .22, y + h * .7, w * .09, 1.2);
+        }
         break;
+      }
       case 'pc':
-        rounded(x, y, w, h, 3, '#252a31', '#171b20', 1.2);
+        rounded(x, y, w, h, 3, '#604b3b', '#302822', 1.2);
         rounded(x + 3, y + 3, w - 6, h - 6, 2, '#414852');
         for (let vent = 0; vent < 3; vent++) ctx.fillRect(x + 5, y + 12 + vent * 4, w * 0.42, 1.3);
         ctx.fillStyle = (Math.sin(t * 4 + c.id) > 0 && !done) ? '#4ad1ff' : '#1f6f8a';
@@ -1336,12 +1380,13 @@ export class Renderer {
         ctx.fillStyle = '#69d8e8';
         ctx.fillRect(x + screenW * 0.61, y + screenH * 0.54, screenW * 0.16, 2);
         rounded(x + screenW * 0.36, y + screenH - 1, screenW * 0.18, h * 0.12, 1.5, '#6d7680');
-        rounded(x + screenW * 0.2, y + h * 0.69, screenW * 0.56, h * 0.11, 1.5, '#454c55', '#242930', 0.8);
+        rounded(x + screenW * 0.2, y + h * 0.69, screenW * 0.56, h * 0.11, 1.5, '#624d3b', '#302822', 0.8);
         for (let key = 0; key < 6; key++) ctx.fillRect(x + screenW * 0.23 + key * screenW * 0.075, y + h * 0.72, 1.5, 1.1);
+        rounded(x + w * .64, y + h * .82, w * .16, 2.1, .8, '#d0a274');
         break;
       }
       case 'laptop': {
-        rounded(x + 1, y + 1, w - 2, h - 2, 3, '#303943', '#171c21', 1.2);
+        rounded(x + 1, y + 1, w - 2, h - 2, 3, '#614b3b', '#302822', 1.2);
         rounded(x + 4, y + 3, w - 8, h * 0.43, 2, done ? '#253f4b' : '#28758d', '#1a272e', 0.8);
         ctx.fillStyle = 'rgba(184,244,255,0.8)';
         ctx.fillRect(x + 7, y + 6, w * 0.42, 1.4);
@@ -1351,18 +1396,17 @@ export class Renderer {
           ctx.fillRect(x + 5 + key * (w - 10) / 6, y + h * 0.59 + row * 3, 2.2, 1.3);
         }
         rounded(x + w * 0.38, y + h * 0.78, w * 0.24, h * 0.12, 1.2, '#697782');
+        rounded(x + w * .42, y + h * .92, w * .18, 2, .8, '#d0a274');
         break;
       }
       case 'safe':
-        ctx.fillStyle = '#6f7780'; ctx.fillRect(x, y, w, h);
-        ctx.strokeStyle = '#454b52'; ctx.lineWidth = 3; ctx.strokeRect(x + 1.5, y + 1.5, w - 3, h - 3);
+        rounded(x, y, w, h, 2, '#ab784d', '#563a29', 2);
+        rounded(x + 3, y + 3, w - 6, h - 6, 1.5, '#454f53', '#282e30', 1.2);
+        rounded(x + 4, y + h * .3, 2.5, h * .36, .7, '#869294');
+        rounded(x + w * .72, y + h * .42, 3, h * .2, .7, '#d1a768');
         ctx.fillStyle = '#c9ced4'; ctx.beginPath(); ctx.arc(c.x + sh, c.y, 6, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#4c585b'; ctx.beginPath(); ctx.arc(c.x + sh, c.y, 3.2, 0, TAU); ctx.fill();
         ctx.strokeStyle = '#454b52'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(c.x + sh, c.y); ctx.lineTo(c.x + sh + Math.cos(t + c.id) * 5, c.y + Math.sin(t + c.id) * 5); ctx.stroke();
-        break;
-      case 'duffel':
-        ctx.fillStyle = '#5b6b3a'; rr(ctx, x, y, w, h, 10); ctx.fill();
-        ctx.fillStyle = '#3e4a27'; ctx.fillRect(x + w * 0.28, y, 4, h); ctx.fillRect(x + w * 0.66, y, 4, h);
-        ctx.strokeStyle = '#2b331b'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x + 6, y + h / 2); ctx.lineTo(x + w - 6, y + h / 2); ctx.stroke();
         break;
       case 'treasure_chest':
         ctx.fillStyle = '#493321'; rr(ctx, x, y + h * 0.18, w, h * 0.78, 4); ctx.fill();
@@ -1866,15 +1910,42 @@ export class Renderer {
         ctx.fillStyle = 'rgba(0,0,0,0.2)';
         for (let x = s.x + 20; x < s.x + s.w - 10; x += 40) ctx.fillRect(x, s.y + 4, 3, s.h - 8);
       } else if (s.kind === 'rack') {
-        ctx.fillStyle = '#4f5459';
-        ctx.fillRect(s.x, s.y, s.w, s.h);
-        const bc = ['#b88a4a', '#8a6a3a', '#6d7f8c', '#a14a3a'];
-        const horiz = s.w > s.h;
-        const n = Math.floor((horiz ? s.w : s.h) / 26);
-        for (let i = 0; i < n; i++) {
-          ctx.fillStyle = bc[(i + s.v) % 4];
-          if (horiz) ctx.fillRect(s.x + 3 + i * 26, s.y + 3, 22, s.h - 6); else ctx.fillRect(s.x + 3, s.y + 3 + i * 26, s.w - 6, 22);
+        const { back, top, shelf, edge, brace, grid } = STORAGE_RACK_FINISH;
+        const horizontal = s.w >= s.h, length = Math.max(s.w, s.h), depth = Math.min(s.w, s.h);
+        ctx.save();
+        ctx.translate(s.x + s.w / 2, s.y + s.h / 2);
+        if (!horizontal) ctx.rotate(Math.PI / 2);
+        ctx.fillStyle = 'rgba(33,39,37,.23)';
+        ctx.fillRect(2 - length / 2, 2 - depth / 2, length + 2, depth + 2);
+        ctx.fillStyle = back;
+        ctx.fillRect(-length / 2, -depth / 2, length, depth);
+        ctx.save();
+        ctx.beginPath(); ctx.rect(-length / 2, -depth * .23, length, depth * .34); ctx.clip();
+        ctx.strokeStyle = grid;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let u = -length / 2; u < length / 2 + 8; u += 8) {
+          ctx.moveTo(u, -depth * .23); ctx.lineTo(u - depth * .36, depth * .11);
         }
+        ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = top;
+        ctx.fillRect(-length / 2, -depth * .5, length, depth * .27);
+        ctx.fillStyle = shelf;
+        ctx.fillRect(-length / 2, depth * .11, length, depth * .39);
+        ctx.fillStyle = edge;
+        ctx.fillRect(-length / 2, depth * .44, length, Math.max(1, depth * .06));
+        for (const item of STORAGE_RACK_STOCK) {
+          const w = Math.min(27, length * item.width), d = depth * item.depth * .67;
+          ctx.fillStyle = item.color;
+          ctx.fillRect(item.u * length - w / 2, depth * (.28 + item.v / 2) - d / 2, w, d);
+        }
+        ctx.fillStyle = brace;
+        ctx.beginPath();
+        ctx.rect(-length / 2 + 3, -depth / 2, 4, depth);
+        ctx.rect(length / 2 - 7, -depth / 2, 4, depth);
+        ctx.fill();
+        ctx.restore();
       }
     }
   }
@@ -2182,7 +2253,7 @@ export class Renderer {
     return `${s}\u2026`;
   }
 
-  private drawHUD(g: Game, inp: Input, mode: string) {
+  private drawHUD(g: Game, inp: Input, mode: string, project?: (x:number,y:number,height?:number) => {x:number;y:number}) {
     const ctx = this.ctx, W = this.W, H = this.H;
     const touch = inp.touchMode;
     const u = hudScale(W, H, touch);
@@ -2357,7 +2428,7 @@ export class Renderer {
     for (const [i, b] of activeBosses.entries()) {
       const bw = Math.min(420 * u, W * (narrow ? 0.8 : 0.5)), bx = W / 2 - bw / 2, by = topY + 4 + i * barStep;
       const enc = b.def.encounter;
-      const skill = b.castSkill ?? enc?.skillCycle?.[b.castCount % enc.skillCycle.length] ?? enc?.skill;
+      const cycle = enc?.phaseCycles?.[b.phase] ?? enc?.skillCycle, skill = b.castSkill ?? cycle?.[b.castCount % cycle.length] ?? enc?.skill;
       const skillTag = skill ? skillLabels[skill] : '';
       const shownSkill = skill ? enc?.skillLabels?.[skill] ?? skillTag : '';
       const bossTint = enc?.ringColor ?? '#ffb37a';
@@ -2371,19 +2442,32 @@ export class Renderer {
     }
     if (activeBosses.length) msgY = topY + 4 + activeBosses.length * barStep + 4 * u;
     // --- messages
-    for (let i = 0; i < g.msgs.length; i++) {
-      const m = g.msgs[i];
+    // 战报不再从屏幕正上方往下堆（会一路压到主角和敌人头上）：
+    // 宽屏放进左上信息面板下方的侧栏，窄屏只在顶部居中留最新 2 条。
+    const msgSide = !narrow;
+    const shownMsgs = g.msgs.slice(msgSide ? -4 : -2);
+    const msgLeft = 12, msgTop = 12 + ph + 8 * u, msgStep = 21 * u;
+    const msgMaxW = Math.max(120 * u, Math.min(300 * u, W / 2 - 160 * u));
+    for (let i = 0; i < shownMsgs.length; i++) {
+      const m = shownMsgs[i];
       const a = Math.min(1, m.t * 6) * Math.min(1, (3.4 - m.t) * 2);
-      ctx.globalAlpha = Math.max(0, a);
-      ctx.font = `700 ${13 * u}px ${FONT_CN}`;
-      const tw = ctx.measureText(m.text).width + 22;
-      const y = msgY + i * 24 * u + (touch ? 0 : 0);
-      ctx.fillStyle = 'rgba(14,16,20,0.62)';
-      rr(ctx, W / 2 - tw / 2, y, tw, 20 * u, 10 * u);
+      ctx.globalAlpha = Math.max(0, a) * 0.92;
+      ctx.font = `700 ${12 * u}px ${FONT_CN}`;
+      const tw = Math.min(msgSide ? msgMaxW : W - 24, ctx.measureText(m.text).width + 18);
+      const y = msgSide ? msgTop + i * msgStep : msgY + i * msgStep;
+      const x = msgSide ? msgLeft : W / 2 - tw / 2;
+      ctx.fillStyle = 'rgba(14,16,20,0.58)';
+      rr(ctx, x, y, tw, 18 * u, 9 * u);
       ctx.fill();
-      this.txt(m.text, W / 2, y + 10 * u + 1, 13 * u, m.color, 'center', 700);
+      if (msgSide) this.txt(m.text, x + 9, y + 9 * u + 1, 12 * u, m.color, 'left', 700, FONT_CN, tw - 18);
+      else this.txt(m.text, W / 2, y + 9 * u + 1, 12 * u, m.color, 'center', 700, FONT_CN, tw - 18);
     }
     ctx.globalAlpha = 1;
+    const msgColBottom = msgSide ? msgTop + shownMsgs.length * msgStep : 12 + ph;
+    const centerMsgBottom = msgSide ? msgY : msgY + shownMsgs.length * msgStep;
+    // 横幅统一放在顶部这一条“横幅道”里，离主角越远越好；撤离环在场时让到它下面。
+    const ringBottom = g.exZone && !g.ended ? H * 0.24 + 34 * u + 34 * u : 0;
+    const laneTop = Math.max(centerMsgBottom + 6 * u, ringBottom, narrow ? 0 : 14);
 
     // --- extraction progress
     if (g.exZone && !g.ended) {
@@ -2446,7 +2530,6 @@ export class Renderer {
     this.drawLoot(g, u, touch);
 
     const combat = !g.ended ? g.combatBanner : undefined;
-    const combatY = Math.min(H * .49, Math.max(H * .31, msgY + 62 * u));
 
     // --- banner
     if (g.banner) {
@@ -2455,24 +2538,90 @@ export class Renderer {
       const s = b.t < 0.25 ? 1 + (0.25 - b.t) * 2.2 : 1;
       ctx.save();
       ctx.globalAlpha = Math.max(0, a);
-      ctx.translate(W / 2, combat ? combatY + 80 * u : H * 0.36);
+      // 原先在 H*0.36、主角正上方，会挡住迎面来的敌人；现在收进顶部横幅道并缩小。
+      const bandW = Math.min(W * 0.56, 540 * u), half = bandW / 2;
+      ctx.translate(W / 2, laneTop + 29 * u);
       ctx.scale(s, s);
-      const grd = ctx.createLinearGradient(-W * 0.35, 0, W * 0.35, 0);
+      const grd = ctx.createLinearGradient(-half, 0, half, 0);
       grd.addColorStop(0, 'rgba(10,12,16,0)');
-      grd.addColorStop(0.5, 'rgba(10,12,16,0.75)');
+      grd.addColorStop(0.5, 'rgba(10,12,16,0.62)');
       grd.addColorStop(1, 'rgba(10,12,16,0)');
       ctx.fillStyle = grd;
-      ctx.fillRect(-W * 0.35, -36 * u, W * 0.7, 76 * u);
-      ctx.font = `900 ${40 * u}px ${FONT_CN}`;
+      ctx.fillRect(-half, -27 * u, bandW, 56 * u);
+      ctx.font = `900 ${28 * u}px ${FONT_CN}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.lineWidth = 6;
+      ctx.lineWidth = 5;
       ctx.strokeStyle = 'rgba(0,0,0,0.6)';
-      ctx.strokeText(b.text, 0, -6 * u);
+      ctx.strokeText(b.text, 0, -6 * u, bandW * 0.9);
       ctx.fillStyle = b.color;
-      ctx.fillText(b.text, 0, -6 * u);
-      this.txt(b.sub, 0, 26 * u, 15 * u, '#f2efe6', 'center', 600);
+      ctx.fillText(b.text, 0, -6 * u, bandW * 0.9);
+      this.txt(b.sub, 0, 17 * u, 12.5 * u, '#f2efe6', 'center', 600, FONT_CN, bandW * 0.9);
       ctx.restore();
+    }
+
+    // --- 大尺度击杀横幅
+    // 只承载高价值事件（三杀以上 / 一枪一雷多杀 / 首领击倒 / 载具摧毁）。
+    // 位置规则：固定在顶部横幅道（首领血条/撤离环下方），不再贴着主角头顶——
+    // 主角上方正是迎面敌人出现的地方。横幅道离主角太近时缩字号，再不够就降级成小条。
+    if (g.killBanner && !g.ended && !g.banner && !(g.tutorialT > 0 && g.tutorialT < 7.6)) {
+      const kb = g.killBanner;
+      const ps = project?.(p.x, p.y, p.r) ?? {
+        x: W / 2 + (p.x - g.cam.x - g.cam.kx) * g.cam.zoom,
+        y: H / 2 + (p.y - g.cam.y - g.cam.ky) * g.cam.zoom,
+      };
+      const hasSub = !!kb.sub;
+      const factor = hasSub ? 2.35 : 1.78;
+      const clearance = Math.max(H * 0.16, p.r * 4 * g.cam.zoom);
+      const topSafe = laneTop;
+      const avail = ps.y - clearance - topSafe;
+      const target = Math.min(H * 0.06, W * 0.036);
+      const fs = Math.min(target, avail / factor);
+      const accent = kb.kind === 'boss' ? '#ffd565' : kb.kind === 'vehicle' ? '#a9e6f2'
+        : kb.kind === 'source' ? '#8fe0ff' : '#ffa15c';
+      if (fs >= target * 0.6) {
+        const hBand = fs * factor;
+        const bw = Math.min(W * 0.56, fs * 9.5);
+        const cy = topSafe + hBand / 2;
+        const tin = Math.min(1, kb.t / 0.14);
+        const alpha = Math.max(0, Math.min(tin, Math.min(1, (kb.dur - kb.t) / 0.34)));
+        if (alpha > 0.01) {
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.translate(W / 2, cy - (1 - tin) * 10 * u);
+          const pop = 1 + (1 - tin) * (1 - tin) * 0.3;
+          ctx.scale(pop, pop);
+          const bg = ctx.createLinearGradient(-bw / 2, 0, bw / 2, 0);
+          bg.addColorStop(0, 'rgba(8,10,12,0)');
+          bg.addColorStop(0.26, 'rgba(8,10,12,0.66)');
+          bg.addColorStop(0.74, 'rgba(8,10,12,0.66)');
+          bg.addColorStop(1, 'rgba(8,10,12,0)');
+          ctx.fillStyle = bg;
+          ctx.fillRect(-bw / 2, -hBand / 2, bw, hBand);
+          ctx.fillStyle = accent;
+          ctx.globalAlpha = alpha * 0.85;
+          const lw = bw * 0.34 * Math.min(1, tin * 1.5);
+          ctx.fillRect(-lw / 2, hBand / 2 - 2 * u, lw, 2.2 * u);
+          ctx.globalAlpha = alpha;
+          if (hasSub) this.txt(kb.sub, 0, -hBand / 2 + fs * 0.38, fs * 0.34, '#e8dcc0', 'center', 800);
+          const ty = hasSub ? 0 : -fs * 0.08;
+          ctx.font = `900 ${fs}px ${FONT_CN}`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.lineJoin = 'round';
+          ctx.lineWidth = fs * 0.17;
+          ctx.strokeStyle = 'rgba(0,0,0,0.7)';
+          ctx.strokeText(kb.text, 0, ty);
+          ctx.fillStyle = accent;
+          ctx.fillText(kb.text, 0, ty);
+          if (kb.points > 0) this.txt(`+${fmtMoney(kb.points)}`, 0, hBand / 2 - fs * 0.28, fs * 0.33, '#ffd86a', 'center', 800, FONT_NUM);
+          ctx.restore();
+        }
+      } else {
+        // 空间实在不够：降级成顶部小条，至少不丢反馈
+        const sH = 26 * u, sW = Math.min(205 * u, W - 24);
+        this.drawCombatBanner(kb, (W - sW) / 2, narrow ? Math.max(topSafe, 14 + ph + 6 * u) : topSafe, sW, sH, u);
+      }
     }
 
     // --- training objective
@@ -2520,7 +2669,30 @@ export class Renderer {
       ctx.globalAlpha = 1;
     }
 
-    if (combat) this.drawCombatBanner(combat, W, combatY, u);
+    if (combat) {
+      const player = project?.(p.x,p.y,p.r) ?? {
+        x: W/2 + (p.x-g.cam.x-g.cam.kx)*g.cam.zoom,
+        y: H/2 + (p.y-g.cam.y-g.cam.ky)*g.cam.zoom,
+      };
+      const height = 26*u, clearance = Math.max(34*u,p.r*3*g.cam.zoom);
+      const width = Math.min(205*u, W-24);
+      const noticesBottom = centerMsgBottom + 5*u;
+      const gap = touch ? 52*u : 6;
+      const spaces = [
+        { left: 20+pw, right: mx-gap, top: noticesBottom },
+        { left: 12, right: Math.min(mx-8,W/2-140*u), top: msgColBottom + 6*u },
+      ];
+      for (const space of spaces) {
+        const w = Math.min(width,space.right-space.left);
+        if (w < 105*u || space.top+height > H*.43) continue;
+        const x = space.left + (space.right-space.left-w)/2;
+        const y = space.top;
+        if (x < player.x+clearance && x+w > player.x-clearance &&
+          y < player.y+clearance && y+height > player.y-clearance) continue;
+        this.drawCombatBanner(combat,x,y,w,height,u);
+        break;
+      }
+    }
 
     // --- controls
     if (!touch) {
@@ -2528,56 +2700,18 @@ export class Renderer {
     } else if (!g.ended) this.drawTouch(g, inp, u);
   }
 
-  private drawCombatBanner(b: CombatBanner, w: number, y: number, u: number) {
+  private drawCombatBanner(b: CombatBanner, x: number, y: number, width: number, height: number, u: number) {
     const ctx = this.ctx;
     const accent = b.kind === 'boss' ? '#ffd565' : b.kind === 'vehicle' ? '#a3e3ed' : '#ff9e58';
-    const width = Math.min(w - 24, 480 * u), left = -width / 2, right = width / 2;
-    const h = 62 * u, slope = 22 * u;
-    const enter = Math.min(1, b.t / .18);
-    const rest = (1 - enter) ** 3;
-    const reducedMotion = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     ctx.save();
-    ctx.globalAlpha = Math.min(1, b.t / .08, (b.dur - b.t) / .22);
-    ctx.translate(w / 2 - (reducedMotion ? 0 : rest * 35 * u), y - h / 2);
-
-    ctx.beginPath();
-    ctx.moveTo(left + slope, 0);
-    ctx.lineTo(right, 0);
-    ctx.lineTo(right - slope, h);
-    ctx.lineTo(left, h);
-    ctx.closePath();
-    ctx.fillStyle = 'rgba(14,18,20,.94)';
-    ctx.fill();
-    ctx.strokeStyle = accent;
-    ctx.lineWidth = 1.4 * u;
-    ctx.stroke();
-
-    const cut = right - Math.min(width * .36, 150 * u);
-    ctx.beginPath();
-    ctx.moveTo(cut + slope, 0);
-    ctx.lineTo(right, 0);
-    ctx.lineTo(right - slope, h);
-    ctx.lineTo(cut, h);
-    ctx.closePath();
+    ctx.globalAlpha = .82 * Math.max(0, Math.min(1, b.t/.12, (b.dur-b.t)/.36));
+    ctx.fillStyle = 'rgba(14,18,20,.76)';
+    ctx.fillRect(x,y,width,height);
     ctx.fillStyle = accent;
-    ctx.fill();
-    ctx.fillRect(left + slope + 4 * u, 4 * u, 27 * u, 2 * u);
-
-    const titleX = left + slope + 8 * u;
-    const available = cut - titleX + 5 * u;
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = accent;
-    ctx.font = `900 ${31 * u}px ${FONT_CN}`;
-    ctx.fillText(b.text, titleX, 25 * u, available);
-    ctx.fillStyle = '#f4ede1';
-    ctx.font = `700 ${13 * u}px ${FONT_CN}`;
-    ctx.fillText(b.sub, titleX, 49 * u, available);
-
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#192124';
-    ctx.font = `900 ${27 * u}px ${FONT_NUM}`;
-    ctx.fillText(`+${fmtMoney(b.points)}`, (cut + right) / 2, h / 2 + 1 * u, right - cut - 24 * u);
+    ctx.fillRect(x,y,2*u,height);
+    const title = b.kind !== 'streak' && b.sub ? b.text + ' · ' + b.sub : b.text;
+    this.txt(title,x+8*u,y+height/2,15*u,accent,'left',800,FONT_CN,width*.56);
+    this.txt(`+${fmtMoney(b.points)}`,x+width-8*u,y+height/2,14*u,'#f4ede1','right',800,FONT_NUM,width*.34);
     ctx.restore();
   }
 

@@ -1,0 +1,49 @@
+--- C:/Users/admin/AppData/Local/Temp/claude/54a2449a33cc0f36/d08e1619-a41b-473c-9b83-4410345a0f0c/scratchpad/game.preText.ts	2026-12-03 00:57:19.072219800 +0800
++++ src/game/game.ts	2026-12-03 00:58:34.001336500 +0800
+@@ -72,7 +72,7 @@
+ export interface Beam { x: number; y: number; color: string; life: number; max: number }
+ /** 冰霜雷达官的可击碎冰墙：按圆碰撞处理，寿命到期或被打穿后碎裂。 */
+ export interface Icewall extends Solid { life: number }
+-export interface BossMine { x: number; y: number; t: number; arm: number; r: number }
++export interface BossMine { x: number; y: number; t: number; arm: number; r: number; label?: string }
+ export interface BossLine { x0: number; y0: number; x1: number; y1: number; w: number }
+ export interface BossMark { x: number; y: number; mine?: boolean }
+ export interface Msg { text: string; color: string; t: number }
+@@ -2607,6 +2607,7 @@
+   private bossNew(e: Enemy, skill: BossSkillKind, phase?: { windup: number; cooldown: number; damage: number; range: number }) {
+     const p = this.player;
+     const dmg = phase?.damage ?? 20;
++    const label = e.def.encounter?.skillLabels?.[skill];
+     switch (skill) {
+       case 'strafe':
+       case 'napalm': {
+@@ -2619,7 +2620,7 @@
+           v.airstrike = { endX: line.x1, endY: line.y1, skill, damage: dmg * .85, duration: e.phase ? 7 : 5 };
+         }
+         this.sfx.play(skill === 'strafe' ? 'lmg' : 'throw', e.x, e.y, 1.2);
+-        this.text(e.x, e.y - 56, skill === 'strafe' ? '僚机扫射！' : '僚机投弹！', '#ffb03a', 22, true);
++        this.text(e.x, e.y - 56, label ? `${label}！` : skill === 'strafe' ? '僚机扫射！' : '僚机投弹！', '#ffb03a', 22, true);
+         break;
+       }
+       case 'scan': {
+@@ -2663,9 +2664,9 @@
+       case 'mines': {
+         for (const mark of e.marks) {
+           if (!mark.mine) continue;
+-          this.mines.push({ x: mark.x, y: mark.y, t: 0, arm: 0.8, r: 70 });
++          this.mines.push({ x: mark.x, y: mark.y, t: 0, arm: 0.8, r: 70, label });
+         }
+-        this.text(e.x, e.y - 56, '冰霜地雷！', '#9fe6ff', 20, true);
++        this.text(e.x, e.y - 56, label ? `${label}！` : '冰霜地雷！', '#9fe6ff', 20, true);
+         break;
+       }
+       default:
+@@ -3164,7 +3165,7 @@
+       if (m.arm > 0) { m.arm -= dt; continue; }
+       if (!p.dead && this.mode !== 'demo' && Math.hypot(p.x - m.x, p.y - m.y) < m.r) {
+         this.mines.splice(i, 1);
+-        this.text(m.x, m.y - 40, '冰雷引爆！', '#9fe6ff', 18, true);
++        this.text(m.x, m.y - 40, `${m.label ?? '冰雷'}引爆！`, '#9fe6ff', 18, true);
+         this.explode(m.x, m.y, m.r, 34, true);
+         for (let q = 0; q < 10; q++) {
+           const a = Math.random() * TAU, sp = rand(40, 180);

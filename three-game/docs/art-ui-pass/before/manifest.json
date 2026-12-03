@@ -1,0 +1,231 @@
+{
+  "stage": "before",
+  "capturedAt": "2026-12-02T06:50:32.154Z",
+  "source": "http://localhost:5174/",
+  "method": "Existing project CDP screenshot pattern in isolated temporary Chrome profile; fixture state applies only in browser memory.",
+  "resolutions": [
+    [
+      1280,
+      720
+    ],
+    [
+      844,
+      390
+    ]
+  ],
+  "mobile": false,
+  "deviceScaleFactor": 1,
+  "shots": [
+    {
+      "file": "1280x720-main-menu.png",
+      "note": "Normal UI with isolated fixture save; first formal map locked after island.",
+      "state": {
+        "stage": "home",
+        "mode": "demo",
+        "mapId": "island",
+        "t": 2.182199999999999,
+        "viewport": [
+          1280,
+          720
+        ]
+      }
+    },
+    {
+      "file": "1280x720-character-select.png",
+      "note": "Normal first preparation step.",
+      "state": {
+        "stage": "character",
+        "mode": "demo",
+        "mapId": "island",
+        "t": 3.746199999999988,
+        "viewport": [
+          1280,
+          720
+        ]
+      }
+    },
+    {
+      "file": "1280x720-equipment.png",
+      "note": "Normal equipment step with assault kit.",
+      "state": {
+        "stage": "equipment",
+        "mode": "demo",
+        "mapId": "island",
+        "t": 4.770733333333311,
+        "viewport": [
+          1280,
+          720
+        ]
+      }
+    },
+    {
+      "file": "1280x720-map-select.png",
+      "note": "Normal map picker; island selected, progression locks visible.",
+      "state": {
+        "stage": "map",
+        "mode": "demo",
+        "mapId": "island",
+        "t": 6.131233333333304,
+        "viewport": [
+          1280,
+          720
+        ]
+      }
+    },
+    {
+      "file": "1280x720-island-start.png",
+      "note": "Actual island spawn; simulation frozen in this disposable tab for repeatable review.",
+      "state": {
+        "mode": "raid",
+        "mapId": "island",
+        "t": 0.3,
+        "viewport": [
+          1280,
+          720
+        ]
+      }
+    },
+    {
+      "file": "1280x720-combat.png",
+      "note": "Browser-only staged island fight using existing spawnEnemy and bullet data; no source changes.",
+      "state": {
+        "mode": "raid",
+        "mapId": "island",
+        "t": 24,
+        "viewport": [
+          1280,
+          720
+        ]
+      }
+    },
+    {
+      "file": "1280x720-boss-fight.png",
+      "note": "Browser-only island boss fixture at 65% HP; existing game models/HUD render it.",
+      "state": {
+        "mode": "raid",
+        "mapId": "island",
+        "t": 48,
+        "boss": "goose",
+        "viewport": [
+          1280,
+          720
+        ]
+      }
+    },
+    {
+      "file": "844x390-main-menu.png",
+      "note": "Normal UI with isolated fixture save; first formal map locked after island.",
+      "state": {
+        "stage": "home",
+        "mode": "demo",
+        "mapId": "island",
+        "t": 2.232800000000001,
+        "viewport": [
+          844,
+          390
+        ]
+      }
+    },
+    {
+      "file": "844x390-character-select.png",
+      "note": "Normal first preparation step.",
+      "state": {
+        "stage": "character",
+        "mode": "demo",
+        "mapId": "island",
+        "t": 4.020033333333336,
+        "viewport": [
+          844,
+          390
+        ]
+      }
+    },
+    {
+      "file": "844x390-equipment.png",
+      "note": "Normal equipment step with assault kit.",
+      "state": {
+        "stage": "equipment",
+        "mode": "demo",
+        "mapId": "island",
+        "t": 5.211166666666664,
+        "viewport": [
+          844,
+          390
+        ]
+      }
+    },
+    {
+      "file": "844x390-map-select.png",
+      "note": "Normal map picker; island selected, progression locks visible.",
+      "state": {
+        "stage": "map",
+        "mode": "demo",
+        "mapId": "island",
+        "t": 6.654733333333329,
+        "viewport": [
+          844,
+          390
+        ]
+      }
+    },
+    {
+      "file": "844x390-island-start.png",
+      "note": "Actual island spawn; simulation frozen in this disposable tab for repeatable review.",
+      "state": {
+        "mode": "raid",
+        "mapId": "island",
+        "t": 0.3,
+        "viewport": [
+          844,
+          390
+        ]
+      }
+    },
+    {
+      "file": "844x390-combat.png",
+      "note": "Browser-only staged island fight using existing spawnEnemy and bullet data; no source changes.",
+      "state": {
+        "mode": "raid",
+        "mapId": "island",
+        "t": 24,
+        "viewport": [
+          844,
+          390
+        ]
+      }
+    },
+    {
+      "file": "844x390-boss-fight.png",
+      "note": "Browser-only island boss fixture at 65% HP; existing game models/HUD render it.",
+      "state": {
+        "mode": "raid",
+        "mapId": "island",
+        "t": 48,
+        "boss": "goose",
+        "viewport": [
+          844,
+          390
+        ]
+      }
+    }
+  ],
+  "errors": [],
+  "warnings": [
+    {
+      "kind": "warning",
+      "detail": "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."
+    },
+    {
+      "kind": "warning",
+      "detail": "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."
+    },
+    {
+      "kind": "warning",
+      "detail": "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."
+    },
+    {
+      "kind": "warning",
+      "detail": "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."
+    }
+  ]
+}

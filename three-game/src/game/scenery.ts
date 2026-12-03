@@ -4,7 +4,7 @@
  * 资产车头/船头默认朝上，调用方通过 rot 旋转、scale 缩放。
  * 纯 Canvas 2D 基础 API，兼容网页版与微信小游戏，无需外部图片资源。
  */
-import type { SceneryProp } from './map';
+import type { Floor, SceneryProp } from './map';
 import { americanTruck } from './truck-scenery';
 
 const TAU = Math.PI * 2;
@@ -224,6 +224,8 @@ function drawAsset(ctx: CanvasRenderingContext2D, kind: SceneryProp['kind'], tru
         el(ctx, x, y, r * 0.72, r, '#f0e6ca', '#ad966d', 1);
         el(ctx, x - 2, y - 3, 1.5, 2.2, 'rgba(255,255,255,0.7)');
       }
+      ln(ctx, [[36, 81], [44, 85], [54, 87]], '#c49760', 1.8);
+      ln(ctx, [[71, 88], [82, 86], [90, 81]], '#e0b575', 1.5);
       break;
     }
     case 'ice_beacon': {
@@ -269,9 +271,9 @@ function drawAsset(ctx: CanvasRenderingContext2D, kind: SceneryProp['kind'], tru
     case 'vending_machine': {
       pg(ctx, [[40, 10], [88, 10], [96, 16], [96, 107], [88, 114], [40, 114]], '#263c40');
       pg(ctx, [[88, 10], [96, 16], [96, 107], [88, 114]], '#182a2e');
-      rr(ctx, 42, 14, 45, 98, 5, '#44656a', '#152629', 1.5);
+      rr(ctx, 42, 14, 45, 98, 5, VENDING_FINISH.body, VENDING_FINISH.frame, 1.5);
       rr(ctx, 46, 20, 28, 54, 3, '#182f35', '#91b5b3', 1);
-      const drinkColors = ['#d9684e', '#e3bd5b', '#68a9a0'];
+      const drinkColors = VENDING_STOCK_COLORS;
       for (let row = 0; row < 3; row++) for (let col = 0; col < 3; col++) {
         const x = 49 + col * 8.3, y = 24 + row * 15;
         rr(ctx, x, y, 5.5, 11.5, 1.7, drinkColors[(row + col) % drinkColors.length], '#1e3335', 0.7);
@@ -282,6 +284,8 @@ function drawAsset(ctx: CanvasRenderingContext2D, kind: SceneryProp['kind'], tru
       rr(ctx, 47, 79, 35, 13, 2.5, '#26383a', '#a9b6a6', 1);
       rr(ctx, 55, 97, 19, 7, 2, '#18292b', '#789494', 1);
       el(ctx, 87, 99, 4, 4.5, '#83d39b', '#24483d', 1);
+      rr(ctx, 47, 15, 24, 2.5, 1, '#d1dfb8');
+      rr(ctx, 78, 76, 7, 2.4, .8, '#eac47e');
       break;
     }
     case 'bed': {
@@ -295,6 +299,8 @@ function drawAsset(ctx: CanvasRenderingContext2D, kind: SceneryProp['kind'], tru
       rr(ctx, 37, 62, 53, 33, 4.5, '#849176');
       ln(ctx, [[41, 65], [86, 65]], '#9ba48a', 1);
       for (const [x, y] of [[30, 25], [98, 25], [30, 102], [98, 102]]) el(ctx, x, y, 1.5, 1.5, '#d0aa70');
+      ln(ctx, [[42, 86], [86, 86]], '#a8b19a', 1.6);
+      ln(ctx, [[44, 91], [84, 91]], '#56654e', 1.2);
       break;
     }
     case 'table_map_cup':
@@ -337,6 +343,8 @@ function drawAsset(ctx: CanvasRenderingContext2D, kind: SceneryProp['kind'], tru
       rr(ctx, 42, 48, 44, 38, 3, '#c39a67', '#795939', 1.2);
       ln(ctx, [[45, 56], [83, 56]], '#d2ad7a', 1.2);
       ln(ctx, [[45, 77], [83, 77]], '#a67d50', 1.1);
+      ln(ctx, [[46, 83], [82, 83]], '#7d5738', 1.65);
+      rc(ctx, 47, 50, 33, 1.3, '#e0bb8c');
       break;
     }
     case 'bedside_cabinet': {
@@ -346,6 +354,8 @@ function drawAsset(ctx: CanvasRenderingContext2D, kind: SceneryProp['kind'], tru
       rr(ctx, 35, 31, 58, 27, 4, '#c39762', '#765438', 1);
       rr(ctx, 35, 62, 58, 26, 4, '#b78957', '#765438', 1);
       el(ctx, 64, 44, 2.5, 2.5, '#574331'); el(ctx, 64, 75, 2.5, 2.5, '#574331');
+      ln(ctx, [[38, 54], [90, 54]], '#8a6542', 1.25);
+      ln(ctx, [[40, 34], [88, 34]], '#deb37e', 1.6);
       break;
     }
     case 'potted_flower': {
@@ -355,6 +365,8 @@ function drawAsset(ctx: CanvasRenderingContext2D, kind: SceneryProp['kind'], tru
       el(ctx, 64, 64, 11, 11, '#edc85d', '#9b763d', 1);
       for (const [x, y] of [[64, 49], [64, 79], [48, 64], [80, 64]]) el(ctx, x, y, 6, 4.5, '#f0d77a', '#a88545', 0.7);
       el(ctx, 64, 64, 4, 4, '#c67a43', '#7c4e32', 1);
+      ln(ctx, [[39, 79], [48, 88], [63, 92]], '#b17d56', 4);
+      el(ctx, 58, 60, 2.5, 1.9, '#fff0a9');
       break;
     }
     case 'wood_table': {
@@ -378,6 +390,8 @@ function drawAsset(ctx: CanvasRenderingContext2D, kind: SceneryProp['kind'], tru
       el(ctx, 58, 45, 6, 5, '#cfc9b8', '#7c7461', 1);
       el(ctx, 58, 44.5, 4.2, 3.4, '#6c4934');
       rr(ctx, 63, 42, 3, 5, 1.5, '#b9b1a0', '#7c7461', 0.8);
+      ln(ctx, [[37, 84], [54, 88], [70, 89]], '#e1bc83', 1.5);
+      ln(ctx, [[73, 84], [88, 80]], '#896844', 1.4);
       break;
     }
     case 'metal_workbench': {
@@ -397,6 +411,8 @@ function drawAsset(ctx: CanvasRenderingContext2D, kind: SceneryProp['kind'], tru
       rr(ctx, 56, 72, 30, 18, 3, '#2f3a40', '#1f272b', 1.2);
       rr(ctx, 59, 75, 24, 12, 2, '#8f98a1');
       for (const [x, y] of [[64, 79], [69, 83], [74, 78], [78, 84]] as const) el(ctx, x, y, 1.6, 1.6, '#4a535a');
+      ln(ctx, [[28, 91], [49, 91]], '#c5d0ce', 1.4);
+      ln(ctx, [[31, 96], [53, 96]], '#455257', 1.3);
       break;
     }
     case 'bar_stool': {
@@ -411,6 +427,9 @@ function drawAsset(ctx: CanvasRenderingContext2D, kind: SceneryProp['kind'], tru
       ctx.strokeStyle = 'rgba(120,48,34,0.55)'; ctx.lineWidth = 1.2;
       ctx.beginPath(); ctx.ellipse(64, 62, 15, 12, 0, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
       el(ctx, 64, 62, 2.2, 2.2, '#7d3325');
+      ctx.beginPath(); ctx.ellipse(64, 62, 23, 20, 0, Math.PI * .15, Math.PI * .85);
+      ctx.strokeStyle = '#e4a486'; ctx.lineWidth = 1.4; ctx.stroke();
+      el(ctx, 45, 78, 1.8, 1.7, '#9aa4a7');
       break;
     }
     case 'wood_bench': {
@@ -424,6 +443,8 @@ function drawAsset(ctx: CanvasRenderingContext2D, kind: SceneryProp['kind'], tru
       ln(ctx, [[24, 62], [104, 62]], '#8d6a43', 1.4);
       ln(ctx, [[24, 55], [104, 55]], 'rgba(210,173,122,0.5)', 1);
       for (const [x, y] of [[27, 51], [101, 51], [27, 73], [101, 73]] as const) el(ctx, x, y, 1.4, 1.4, '#d0aa70');
+      ln(ctx, [[28, 72], [100, 72]], '#d9b989', 1.3);
+      ln(ctx, [[31, 68], [92, 68]], '#916c45', 1.05);
       break;
     }
     case 'stone_steps': {
@@ -536,19 +557,20 @@ function drawAsset(ctx: CanvasRenderingContext2D, kind: SceneryProp['kind'], tru
       break;
     }
     case 'crate_stack': {
-      // Two crates below, one stacked on top, each with cross bracing and a stencil.
+      // Industrial storage, with the warning stripe employed by static barriers.
+      const { edge, yellow, black } = BARRIER_FINISH;
       const crate = (x: number, y: number, w: number, h: number, fill: string) => {
-        rr(ctx, x, y, w, h, 3, '#4e3a26', '#2c2118', 1.8);
-        rr(ctx, x + 3, y + 3, w - 6, h - 6, 2.5, fill, '#6f5334', 1.2);
-        ln(ctx, [[x + 6, y + 6], [x + w - 6, y + h - 6]], 'rgba(74,54,38,0.45)', 2.5);
-        ln(ctx, [[x + w - 6, y + 6], [x + 6, y + h - 6]], 'rgba(74,54,38,0.45)', 2.5);
-        rr(ctx, x + 2, y + 2, w - 4, 4, 2, 'rgba(255,236,200,0.16)');
+        rr(ctx, x, y, w, h, 3, edge, '#29343b', 1.8);
+        rr(ctx, x + 3, y + 3, w - 6, h - 6, 2.5, fill, '#526571', 1.2);
+        ln(ctx, [[x + 6, y + 6], [x + w - 6, y + h - 6]], 'rgba(41,56,64,.45)', 2.5);
+        ln(ctx, [[x + w - 6, y + 6], [x + 6, y + h - 6]], 'rgba(41,56,64,.45)', 2.5);
+        rr(ctx, x + 2, y + 2, w - 4, 4, 2, 'rgba(204,229,235,.16)');
       };
-      crate(16, 56, 46, 44, '#9d7b4d');
-      crate(66, 60, 46, 40, '#a9885a');
-      crate(38, 18, 50, 40, '#b38f5f');
-      rr(ctx, 52, 30, 22, 12, 2, 'rgba(58,44,28,0.32)');
-      el(ctx, 59, 36, 3.4, 3, '#d9c9a4'); el(ctx, 66, 36, 2.2, 2.4, '#d9c9a4');
+      crate(16, 56, 46, 44, '#627988');
+      crate(66, 60, 46, 40, '#69808e');
+      crate(38, 18, 50, 40, '#8196a1');
+      rr(ctx, 52, 31, 22, 8, 2, black);
+      for (const x of [55, 66]) rc(ctx, x, 31, 4, 8, yellow);
       break;
     }
     case 'hay_bale': {
@@ -673,12 +695,80 @@ export const SCENERY_KINDS: SceneryProp['kind'][] = [
   'bed', 'table_map_cup', 'table_field_kit', 'wood_chair', 'bedside_cabinet',
 ];
 
+export const BARRIER_FINISH = { metal: '#617b8e', edge: '#364956', yellow: '#f5cf36', black: '#222931' };
+export const LOOT_BOX_FINISH = { wood: '#ac7342', lid: '#cf9457', trim: '#563a29', lock: '#f3ca71' };
+
+export const STORAGE_RACK_FINISH = {
+  back: '#3a444a', top: '#c5d1d2', shelf: '#6f828b', edge: '#bfccd0', brace: '#35444f', grid: '#283237',
+};
+export const STORAGE_RACK_STOCK = [
+  { u: -.333, v: .065, width: .13, depth: .39, height: 7, color: '#b98b4e' },
+  { u: -.057, v: .245, width: .16, depth: .33, height: 5.5, color: '#3f6f8c' },
+  { u: .257, v: .112, width: .09, depth: .47, height: 9, color: '#d8d2c4' },
+] as const;
+export const VENDING_FINISH = { body: '#9c3a2f', frame: '#b7c5c8' };
+export const VENDING_STOCK_COLORS = ['#cf735c', '#e8c563', '#73b7ab'] as const;
+
+export function drawStorageFloorMarks(ctx: CanvasRenderingContext2D, floor: Floor) {
+  if (!floor.roofed || !/仓|分拣车间|军械厅/.test(floor.name) || floor.w < 100 || floor.h < 100) return;
+  const horizontal = floor.w >= floor.h;
+  const length = (horizontal ? floor.w : floor.h) - 68;
+  const offset = Math.min(32, (horizontal ? floor.h : floor.w) * .13);
+  ctx.save();
+  ctx.translate(floor.x + floor.w / 2, floor.y + floor.h / 2);
+  if (!horizontal) ctx.rotate(Math.PI / 2);
+  ctx.strokeStyle = 'rgba(86,76,48,.19)';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  for (const y of [-offset, offset]) {
+    ctx.moveTo(-length / 2, y);
+    ctx.lineTo(length / 2, y);
+  }
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(241,209,110,.63)';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([22, 10]);
+  ctx.stroke();
+  ctx.restore();
+}
+
 /** 绘制单件道具：深色底座投影 + 主体（与游戏其它物体一致的投影画法）。 */
 export function drawScenery(ctx: CanvasRenderingContext2D, p: SceneryProp) {
   ctx.save();
   ctx.translate(p.x, p.y);
   ctx.rotate(p.rot);
   ctx.scale(p.scale, p.scale);
+  if (p.kind === 'vending_machine') {
+    rr(ctx, -27, -50, 57, 107, 6, 'rgba(32,29,26,.24)');
+    drawAsset(ctx, p.kind, undefined);
+    ctx.restore();
+    return;
+  }
+  if (p.kind === 'parked_jeep') {
+    for (const side of [-1, 1]) for (const axle of [-18, 18]) rr(ctx, side * 17 - 5, axle - 6, 10, 12, 2, '#262b2e');
+    rr(ctx, -17, -26, 34, 52, 4, '#5d6b4f');
+    rr(ctx, -14, -15, 28, 24, 2, '#3c4a3a');
+    ctx.fillStyle = '#789aa5'; ctx.fillRect(-12, -15, 24, 4);
+    for (const side of [-1, 1]) {
+      ctx.fillStyle = '#f3e3ae'; ctx.fillRect(side * 10 - 3, -26, 6, 3);
+      ctx.fillStyle = '#b85847'; ctx.fillRect(side * 11 - 2, 23, 4, 3);
+    }
+    ctx.restore();
+    return;
+  }
+  if (p.kind === 'water_barrier' || p.kind === 'striped_barricade') {
+    const { metal, edge, yellow, black } = BARRIER_FINISH;
+    const water = p.kind === 'water_barrier';
+    const width = water ? 70 : 64;
+    rr(ctx, -width / 2, water ? -13 : -12, width, water ? 26 : 24, 3, edge);
+    rr(ctx, -width / 2 + 2, -9, width - 4, 18, 2, metal);
+    for (let i = 0; i < 8; i++) {
+      ctx.fillStyle = i % 2 ? yellow : black;
+      ctx.fillRect((i - 4) * (width - 8) / 8, -5, (width - 8) / 8, 10);
+    }
+    ctx.restore();
+    return;
+  }
   const truck = p.americanRig ? americanTruck(p.kind) : undefined;
   if (truck) {
     rr(ctx, 4 - truck.footprint[0], 5 - truck.footprint[1], truck.footprint[0] * 2, truck.footprint[1] * 2,
@@ -698,6 +788,14 @@ export function drawScenery(ctx: CanvasRenderingContext2D, p: SceneryProp) {
   const compact = p.kind === 'table_map_cup' || p.kind === 'table_field_kit' || p.kind === 'wood_chair' || p.kind === 'bedside_cabinet' || p.kind === 'potted_flower' || p.kind === 'egg_nest' || p.kind === 'ice_beacon'
     || p.kind === 'bar_stool' || p.kind === 'berry_bush' || p.kind === 'thorn_bush' || p.kind === 'crate_stack'
     || p.kind === 'ice_block' || p.kind === 'ice_crystal';
+  const indoor = bed || ['wood_table', 'wood_bench', 'wood_chair', 'metal_workbench', 'bedside_cabinet',
+    'bar_stool', 'potted_flower', 'egg_nest', 'crate_stack'].includes(p.kind);
+  if (indoor) {
+    el(ctx, 2, 4, bed ? 44 : flat ? 49 : 37, bed ? 48 : flat ? 32 : 29, 'rgba(32,29,26,.23)');
+    drawAsset(ctx, p.kind, truck);
+    ctx.restore();
+    return;
+  }
   const gate = p.kind === 'king_vault_gate';
   ctx.fillStyle = lava ? 'rgba(30,15,8,0.18)' : 'rgba(15,22,10,0.3)';
   ctx.beginPath();

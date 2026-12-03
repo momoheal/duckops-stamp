@@ -1,0 +1,24 @@
+{
+  "stage": "P0",
+  "capturedAt": "2026-12-02T07:14:59.110Z",
+  "checks": [
+    {
+      "command": "npm run typecheck",
+      "exitCode": 0
+    },
+    {
+      "command": "npm run build",
+      "exitCode": 0
+    },
+    {
+      "command": "npm run typecheck:minigame",
+      "exitCode": 0
+    }
+  ],
+  "buildBytes": 3546369,
+  "gzipBytes": 1997750,
+  "deltaBytes": 374875,
+  "budgetBytes": 600000,
+  "changedProtectedFiles": [],
+  "passed": true
+}

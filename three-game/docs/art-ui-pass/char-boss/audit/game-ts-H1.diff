@@ -1,0 +1,132 @@
+--- C:/Users/admin/AppData/Local/Temp/claude/54a2449a33cc0f36/d08e1619-a41b-473c-9b83-4410345a0f0c/scratchpad/game.preH1.ts	2026-12-03 06:39:53.726687600 +0800
++++ src/game/game.ts	2026-12-03 06:48:07.047815200 +0800
+@@ -2,7 +2,7 @@
+ import {
+   ARMORS, CHILL_WEAPONS, CONTAINER_DEFS, ENEMIES, EXPLOSIVE_WEAPONS, EXTRACT_TIME, ITEM_BANDAGE, ITEM_FIRE, ITEM_FLASH, ITEM_GRENADE, ITEM_MEDKIT, ITEM_SMOKE, VENDING_LOOT,
+   LOADOUTS, findLoadout, LOOT, LOOT_BY_RARITY, RAID_TIME, RARITY_COLORS, RARITY_NAMES, SEARCH_TIME, SHOTGUN_CLOSE_BONUS, SHOTGUN_CLOSE_RANGE, SHOTGUN_FAR_FALLOFF, SHOTGUN_FAR_RANGE, SNIPER_CRIT_MULT, SNIPER_CRIT_RATE, THROWABLE_IDS, THROWABLES, WEAPONS, armorById, characterArmor, characterMoveSpeed, characterWeaponBonus, fmtMoney, getCharacter, weaponCategory, weaponItem, weaponPassive, weaponProjectile,
+-  type BossSkillKind, type CharacterDef, type CharacterId, type CharacterUpgrades, type EnemyDef, type EnemyType, type ItemDef, type Loadout, type ThrowableId, type WeaponDef,
++  QUAKE_STEPS, SKILL_BASE, type BossSkillKind, type CharacterDef, type CharacterId, type CharacterUpgrades, type EnemyDef, type EnemyType, type ItemDef, type Loadout, type ThrowableId, type WeaponDef,
+ } from './data';
+ import { buildTrainingMap, getRaidMap, F_BULLET, F_MOVE, F_SIGHT, F_VEHICLE_BANK, type GameMap, type RaidMapId, type Solid } from './map';
+ import { isCivilianVehicle, isMainBattleTank, tankPartAt, vehicleRamDamage, VEHICLES, type RangeDrone, type Vehicle, type VehicleFragment, type VehicleSpot } from './vehicles';
+@@ -18,7 +18,7 @@
+ export const TAU = Math.PI * 2;
+ export const P_SPARK = 0, P_FEATHER = 1, P_SMOKE = 2, P_FIRE = 3, P_DEBRIS = 4, P_CASING = 5, P_RING = 6, P_DUST = 7, P_STAR = 8, P_MUZZLE = 9;
+ /** Airbase bosses stage these through the shared telegraph → resolve pipeline. */
+-const AIRBASE_SKILLS = new Set<BossSkillKind>(['strafe', 'napalm', 'scan', 'icewall', 'mines']);
++const AIRBASE_SKILLS = new Set<BossSkillKind>(['strafe', 'napalm', 'scan', 'icewall', 'mines', 'anchorRing', 'slagRain', 'sporeSplit', 'iceBox', 'gunRun']);
+ const RAM_HIT_COOLDOWN = .65;
+ const RAM_MIN_SPEED = 30;
+ 
+@@ -50,7 +50,7 @@
+   losT: number; los: boolean; canSee: boolean; vis: boolean; visA: number; lastX: number; lastY: number; lostT: number; huntT: number;
+   strafe: number; strafeT: number; reactT: number; alertT: number; qT: number; flash: number; walk: number; atkCd: number;
+   special: string | null; specialT: number; cdx: number; cdy: number; honkCd: number; chargeCd: number; nadeCd: number; wanderT: number;
+-  phase: 0 | 1; skillPhase: 0 | 1; castCount: number; castSkill: BossSkillKind | null;
++  phase: 0 | 1; skillPhase: 0 | 1; castCount: number; castSkill: BossSkillKind | null; echo?: number;
+   /** Telegraphs staged during the 'newWind' cast (airbase bosses). */
+   lines: BossLine[]; marks: BossMark[]; scanA: number; scanR: number;
+   dead: boolean; kick: number; hurtT: number; chillT: number; suppressT: number; stunT: number;
+@@ -2570,7 +2570,37 @@
+     e.marks = [];
+     e.scanA = 0;
+     e.scanR = phase?.range ?? 900;
+-    if (skill === 'strafe' || skill === 'napalm') {
++    const toward = Math.atan2(p.y - e.y, p.x - e.x);
++    if (skill === 'slagRain') {
++      // H1 熔渣雨：三条平行航线横扫玩家所在区域。
++      for (let k = -1; k <= 1; k++) {
++        const ox = Math.cos(toward + Math.PI / 2) * k * 120, oy = Math.sin(toward + Math.PI / 2) * k * 120;
++        e.lines.push({ x0: p.x + ox - Math.cos(toward) * 650, y0: p.y + oy - Math.sin(toward) * 650,
++          x1: p.x + ox + Math.cos(toward) * 650, y1: p.y + oy + Math.sin(toward) * 650, w: 60 });
++      }
++    } else if (skill === 'sporeSplit') {
++      // H1 孢子囊分裂：三团孢子囊从鸭后身边扇形分飞，中间一条正对玩家。
++      for (const off of [-.45, 0, .45]) {
++        e.lines.push({ x0: e.x, y0: e.y, x1: e.x + Math.cos(toward + off) * 1300, y1: e.y + Math.sin(toward + off) * 1300, w: 60 });
++      }
++    } else if (skill === 'gunRun') {
++      // H1 扫射突击：两条交叉扫射线罩住玩家，落下后立刻接一次冲锋。
++      for (const off of [-.6, .6]) {
++        const a = toward + off;
++        e.lines.push({ x0: p.x - Math.cos(a) * 650, y0: p.y - Math.sin(a) * 650, x1: p.x + Math.cos(a) * 650, y1: p.y + Math.sin(a) * 650, w: 70 });
++      }
++    } else if (skill === 'iceBox') {
++      // H1 冰墙围合：在玩家左右和身后立起三面冰墙，只留朝向 BOSS 的一面缺口。
++      const s = e.phase ? 170 : 150, ux = Math.cos(toward), uy = Math.sin(toward), vx = -uy, vy = ux;
++      const side = (cx: number, cy: number, dx: number, dy: number) => e.lines.push({ x0: cx - dx * s, y0: cy - dy * s, x1: cx + dx * s, y1: cy + dy * s, w: 30 });
++      side(p.x + vx * s, p.y + vy * s, ux, uy);
++      side(p.x - vx * s, p.y - vy * s, ux, uy);
++      side(p.x + ux * s, p.y + uy * s, vx, vy);
++    } else if (skill === 'anchorRing') {
++      // H1 锚雷环阵：一圈锚雷把玩家围在中间（二阶段 10 颗）。
++      const n = e.phase ? 10 : 8, rr = e.phase ? 175 : 150;
++      for (let k = 0; k < n; k++) e.marks.push({ x: p.x + Math.cos(k * TAU / n) * rr, y: p.y + Math.sin(k * TAU / n) * rr, mine: true });
++    } else if (skill === 'strafe' || skill === 'napalm') {
+       const lineCount = skill === 'strafe' && e.phase ? 2 : 1;
+       const length = 1300;
+       for (let k = 0; k < lineCount; k++) {
+@@ -2608,7 +2638,8 @@
+     const p = this.player;
+     const dmg = phase?.damage ?? 20;
+     const label = e.def.encounter?.skillLabels?.[skill];
+-    switch (skill) {
++    const base = SKILL_BASE[skill] ?? skill;
++    switch (base) {
+       case 'strafe':
+       case 'napalm': {
+         for (const line of e.lines) {
+@@ -2617,10 +2648,10 @@
+           v.altitude = 112;
+           v.flying = true;
+           v.throttle = 1;
+-          v.airstrike = { endX: line.x1, endY: line.y1, skill, damage: dmg * .85, duration: e.phase ? 7 : 5 };
++          v.airstrike = { endX: line.x1, endY: line.y1, skill: base, damage: dmg * .85, duration: e.phase ? 7 : 5 };
+         }
+-        this.sfx.play(skill === 'strafe' ? 'lmg' : 'throw', e.x, e.y, 1.2);
+-        this.text(e.x, e.y - 56, label ? `${label}！` : skill === 'strafe' ? '僚机扫射！' : '僚机投弹！', '#ffb03a', 22, true);
++        this.sfx.play(base === 'strafe' ? 'lmg' : 'throw', e.x, e.y, 1.2);
++        this.text(e.x, e.y - 56, label ? `${label}！` : base === 'strafe' ? '僚机扫射！' : '僚机投弹！', '#ffb03a', 22, true);
+         break;
+       }
+       case 'scan': {
+@@ -2682,7 +2713,12 @@
+     e.specialT -= dt;
+     switch (e.special) {
+       case 'honkWind':
+-        if (e.specialT <= 0) { this.honk(e, dist); e.special = null; e.castSkill = null; e.castCount++; e.honkCd = phase?.cooldown ?? (7 + Math.random() * 3); }
++        if (e.specialT <= 0) {
++          this.honk(e, dist);
++          // H1 三段震地：同一次施放内连续落地三次，每段之间 0.45 秒前摇。
++          if (e.castSkill === 'quake' && (e.echo ?? 0) < QUAKE_STEPS.length - 1) { e.echo = (e.echo ?? 0) + 1; e.specialT = .45; break; }
++          e.echo = 0; e.special = null; e.castSkill = null; e.castCount++; e.honkCd = phase?.cooldown ?? (7 + Math.random() * 3);
++        }
+         break;
+       case 'summonWind':
+         if (e.specialT <= 0) {
+@@ -2722,6 +2758,13 @@
+         if (e.castSkill) {
+           this.bossNew(e, e.castSkill, e.def.encounter?.phases[e.skillPhase]);
+         }
++        if (e.castSkill === 'gunRun' && !p.dead) {
++          // H1 扫射突击：扫射落下后不进冷却，直接接一次冲锋（冲锋伤害仍取阶段 damage）。
++          const a = Math.atan2(p.y - e.y, p.x - e.x);
++          e.special = 'chargeWind'; e.specialT = .45; e.cdx = Math.cos(a); e.cdy = Math.sin(a); e.castSkill = 'charge';
++          e.honkCd = e.def.encounter?.phases[e.skillPhase].cooldown ?? 8; // 冲锋结束时才 castCount++，整招只占招式表一格
++          break;
++        }
+         e.special = null; e.castSkill = null; e.castCount++;
+         e.honkCd = e.def.encounter?.phases[e.skillPhase].cooldown ?? 8;
+         break;
+@@ -2733,9 +2776,9 @@
+   private honk(e: Enemy, dist: number) {
+     const p = this.player;
+     const enc = e.def.encounter;
+-    const skill = this.bossSkill(e);
++    const cast = this.bossSkill(e), skill = SKILL_BASE[cast] ?? cast;
+     const phase = enc?.phases[e.skillPhase];
+-    const range = phase?.range ?? 290;
++    const range = (phase?.range ?? 290) * (cast === 'quake' ? QUAKE_STEPS[e.echo ?? 0] ?? 1 : 1);
+     if (e.type === 'frostMarshal' || e.type === 'duckKing') {
+       const frost = e.type === 'frostMarshal';
+       this.bossBursts.push({ kind: frost ? 'frost' : 'coins', x: e.x, y: e.y, range, age: 0, duration: frost ? 1.05 : 1.26 });

@@ -1,0 +1,158 @@
+--- C:/Users/admin/AppData/Local/Temp/claude/54a2449a33cc0f36/d08e1619-a41b-473c-9b83-4410345a0f0c/scratchpad/render3d.preD.ts	2026-12-03 06:51:45.160210900 +0800
++++ src/game/render3d.ts	2026-12-03 06:56:03.976988900 +0800
+@@ -357,7 +357,12 @@
+   /** M2：BOSS 阶段（0/1）与变身演出剩余比例（1→0，持续 0.6 秒）。 */
+   phase?: number;
+   transform?: number;
++  /** D：击杀倒地进度 0–1，身体以脚为支点朝 rollDx/rollDy 方向倒下。 */
++  fall?: number;
+ }
++/** D：击杀后的表现层残影（敌人已从逻辑里移除，这里只画它被击退、倒地、淡出）。 */
++type DeathGhost = { e: Enemy; x: number; y: number; dx: number; dy: number; t: number; walk: number };
++const HIT_STOP_MS = 40;
+ type Batch = { mesh: THREE.InstancedMesh; outline?: THREE.InstancedMesh; used: number };
+ 
+ const MUSHROOM_VARIANTS = [
+@@ -468,6 +473,22 @@
+   private gunBatches = new Map<string,{mesh:THREE.InstancedMesh;outline:THREE.InstancedMesh;used:number}>();
+   private gunMat = gunMaterial();
+   private actorAlpha = 1;
++  // D：顿帧 / 击杀击退 / 受伤红边，全部只在表现层。
++  private hitStopUntil = 0;
++  private hitStopReady = 0;
++  private lastEnemies: Enemy[] = [];
++  private ghosts: DeathGhost[] = [];
++  private hitHold = new WeakMap<object, { flash: number; until: number; x: number; y: number; walk: number }>();
++  private lastHurtT = 0;
++  private hurtGlow = 0;
++  private hurtScene = new THREE.Scene();
++  private hurtCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
++  private hurtMat = new THREE.ShaderMaterial({
++    uniforms: { uAlpha: { value: 0 } },
++    vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }',
++    fragmentShader: 'uniform float uAlpha; varying vec2 vUv; void main(){ vec2 q=abs(vUv*2.-1.); float e=max(smoothstep(.78,1.,q.x),smoothstep(.7,1.,q.y)); e=max(e*e,smoothstep(1.05,1.42,length(q))); gl_FragColor=vec4(.86,.08,.06,e*uAlpha); }',
++    transparent: true, depthTest: false, depthWrite: false,
++  });
+   /** 角色动作的渲染端状态：上一帧身体朝向、随机相位，均按角色对象弱引用保存。 */
+   private bodyYaw = new WeakMap<object, number>();
+   private actorSeed = new WeakMap<object, number>();
+@@ -495,6 +516,9 @@
+     this.gl.outputColorSpace = THREE.SRGBColorSpace;
+     this.gl.toneMapping = THREE.NeutralToneMapping;
+     this.gl.toneMappingExposure = 1;
++    const hurtQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.hurtMat);
++    hurtQuad.frustumCulled = false;
++    this.hurtScene.add(hurtQuad);
+     const outlineShader = (pixels: number, depthBias = 0) => (shader: THREE.WebGLProgramParametersWithUniforms) => {
+       shader.uniforms.outlineResolution = {value:this.outlineResolution};
+       shader.uniforms.outlinePixels = {value:pixels};
+@@ -2745,7 +2769,11 @@
+     const q=this.bodyQ.identity();
+     let pivotZ=0;
+     if(m) {
+-      if(rolling) {
++      if((m.fall??0)>0) {
++        const fl=Math.hypot(m.rollDx,m.rollDy)||1;
++        this.bodyAxis.set(m.rollDy/fl,0,-m.rollDx/fl);
++        q.setFromAxisAngle(this.bodyAxis,(m.fall??0)*1.45);
++      } else if(rolling) {
+         const rl=Math.hypot(m.rollDx,m.rollDy)||1;
+         this.bodyAxis.set(m.rollDy/rl,0,-m.rollDx/rl);
+         q.setFromAxisAngle(this.bodyAxis,rollP*Math.PI*2);
+@@ -2761,7 +2789,7 @@
+         }
+       }
+     }
+-    const turned=m!==undefined&&(rolling||speed>1||kickN>0);
++    const turned=m!==undefined&&(rolling||speed>1||kickN>0||(m.fall??0)>0);
+     // 挤压拉伸：步伐起伏、待机呼吸、受击压缩、翻滚收身。
+     const seed=m?(this.actorSeed.get(m.key)??this.actorSeed.set(m.key,Math.random()*6.28).get(m.key)!):0;
+     const stretch=m&&!rolling?moving*.075*Math.sin(walk*2)+(1-moving)*.028*Math.sin(this.animT*3.1+seed)-hit*.1-(m.crouch??0)*.18:0;
+@@ -3355,6 +3383,7 @@
+     }
+     this.frameDt = Math.min(.1, Math.max(0, g.realT - this.animT));
+     this.animT = g.realT;
++    if (this.combatFeedback(g)) return; // D：顿帧期间保留上一帧画面，逻辑照常推进。
+     const center=this.screenToWorld(g,this.width/2,this.height/2);
+     const hw=this.width/(2*g.cam.zoom),hh=this.height/(2*g.cam.zoom);
+     Object.assign(this.camera,{left:-hw,right:hw,top:hh,bottom:-hh});
+@@ -3745,7 +3774,9 @@
+       const colors=FEATHER_COLORS[e.type];
+       this.actorAlpha=g.mode!=='demo'?e.visA:1;
+       this.actorOutline = true;
+-      this.bird(e.x,e.y,e.r,e.aim,colors[0],colors[1],!!e.weapon,e.walk,!!e.def.boss,e.type==='chicken',false,false,e.type,undefined,e.weapon?.id,undefined,{
++      // D：受击瞬间的局部顿帧——被打中的角色在画面上停住约 40 ms（逻辑位置照常更新）。
++      const hold=this.hitHold.get(e), held=hold&&performance.now()<hold.until;
++      this.bird(held?hold.x:e.x,held?hold.y:e.y,e.r,e.aim,colors[0],colors[1],!!e.weapon,held?hold.walk:e.walk,!!e.def.boss,e.type==='chicken',false,false,e.type,undefined,e.weapon?.id,undefined,{
+         key:e, vx:e.vx, vy:e.vy, kick:e.kick, hit:e.flash/.09, rollP:-1, rollDx:0, rollDy:0,
+         crouch:e.special==='chargeWind'&&phase?Math.max(0,Math.min(1,1-e.specialT/(phase.windup||1))):0,
+         phase:e.phase, transform:e.def.boss?this.trackPhase(e):0,
+@@ -3776,6 +3807,7 @@
+       this.actorAlpha=1;
+       if (e.special === 'chargeWind' || e.special === 'honkWind' || e.special === 'summonWind') this.bossTelegraph(e, signature);
+     }
++    this.drawGhosts();
+     for (const burst of g.bossBursts) {
+       if (!visible(burst.x, burst.y, burst.range + 180)) continue;
+       if (burst.kind === 'frost') this.frostBurst(burst);
+@@ -3835,6 +3867,60 @@
+       this.shake = Math.max(0, this.shake - this.frameDt / .35);
+     }
+     this.gl.render(this.scene,this.camera);
++    if (this.hurtGlow > .01) {
++      // D：受伤时屏幕四周红边，约 0.5 秒淡出（残血时更浓）。画在 3D 画面之上、HUD 画布之下，不碰任何 UI 面板。
++      this.hurtMat.uniforms.uAlpha.value = this.hurtGlow;
++      const auto = this.gl.autoClear; this.gl.autoClear = false;
++      this.gl.render(this.hurtScene, this.hurtCam);
++      this.gl.autoClear = auto;
++      this.hurtGlow = Math.max(0, this.hurtGlow - this.frameDt / .55);
++    }
++  }
++
++  /** D：从游戏状态的前后变化推断“命中 / 击杀 / 受伤”，触发表现层反馈。返回 true 表示本帧处于顿帧。 */
++  private combatFeedback(g: Game) {
++    const now = performance.now(), p = g.player;
++    let stop = false;
++    if (g.mode !== 'demo') {
++      for (const e of this.lastEnemies) {
++        if (!e.dead) continue;
++        // 被击杀：击退方向取玩家 → 敌人。
++        const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1;
++        if (this.ghosts.length > 24) this.ghosts.shift();
++        this.ghosts.push({ e, x: e.x, y: e.y, dx: dx / d, dy: dy / d, t: 0, walk: e.walk });
++        stop = true;
++      }
++      for (const e of g.enemies) {
++        const hold = this.hitHold.get(e);
++        if (e.flash > (hold?.flash ?? 0) + .001) this.hitHold.set(e, { flash: e.flash, until: now + HIT_STOP_MS, x: e.x, y: e.y, walk: e.walk });
++        else if (hold) hold.flash = e.flash;
++      }
++      if (p.hurtT > this.lastHurtT + .001 && !p.dead) { this.hurtGlow = Math.min(.85, .55 + (1 - p.hp / Math.max(1, p.maxHp)) * .3); stop = true; }
++    }
++    this.lastHurtT = p.hurtT;
++    this.lastEnemies.length = 0;
++    for (const e of g.enemies) if (!e.dead) this.lastEnemies.push(e);
++    for (const ghost of this.ghosts) ghost.t += this.frameDt;
++    this.ghosts = this.ghosts.filter(ghost => ghost.t < .62);
++    // 击杀和受伤触发全屏顿帧 40 ms；两次之间至少隔 220 ms（被冲锋枪连续命中时最多约 18% 的帧被冻结），避免连杀时画面一卡一卡。
++    if (stop && now >= this.hitStopReady) { this.hitStopUntil = now + HIT_STOP_MS; this.hitStopReady = now + 220; }
++    return now < this.hitStopUntil;
++  }
++
++  /** D：击杀残影——被击退约 50 单位并以脚为支点向后倒下，0.35 秒后淡出。 */
++  private drawGhosts() {
++    for (const ghost of this.ghosts) {
++      const e = ghost.e, boss = !!e.def.boss, k = Math.min(1, ghost.t / .22);
++      const push = (boss ? 18 : 54) * (1 - (1 - k) * (1 - k));
++      const colors = FEATHER_COLORS[e.type];
++      this.actorAlpha = Math.max(0, Math.min(1, 1 - (ghost.t - .35) / .27));
++      if (this.actorAlpha <= .02) continue;
++      this.bird(ghost.x + ghost.dx * push, ghost.y + ghost.dy * push, e.r, e.aim, colors[0], colors[1], !!e.weapon, ghost.walk, boss, e.type === 'chicken', false, false, e.type, undefined, e.weapon?.id, undefined, {
++        key: e, vx: 0, vy: 0, kick: 0, hit: Math.max(0, 1 - ghost.t / .16), rollP: -1, rollDx: ghost.dx, rollDy: ghost.dy,
++        fall: Math.min(1, ghost.t / .3), phase: e.phase,
++      });
++      this.actorAlpha = 1;
++    }
+   }
+ 
+   dispose() {

@@ -1,0 +1,23 @@
+@font-face {
+  font-family: "DuckOps Numbers";
+  src: url("./duckops-numbers.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "DuckOps Display";
+  src: url("./duckops-display.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "DuckOps Text SC";
+  src: url("./duckops-text-sc.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
