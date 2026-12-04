@@ -24,6 +24,8 @@ export interface SaveData {
   kit: string;
   characterId: CharacterId;
   muted: boolean;
+  volume: number;
+  showFps: boolean;
   raids: number;
   extracts: number;
   bestValue: number;
@@ -49,7 +51,7 @@ function readUpgrades(value: unknown): CharacterUpgrades {
 }
 
 export function defaultSave(): SaveData {
-  return { stash: STARTING_STASH, scores: [], kit: 'assault', characterId: 'duck', muted: false, raids: 0, extracts: 0, bestValue: 0, firstRun: true, trainingCompleted: false, debugMode: false, warehouse: { items: [], supplies: starterSupplies(), selected: {} }, upgrades: { capacity: 0, rollCd: 0, speed: 0 }, achievements: {} };
+  return { stash: STARTING_STASH, scores: [], kit: 'assault', characterId: 'duck', muted: false, volume: 100, showFps: false, raids: 0, extracts: 0, bestValue: 0, firstRun: true, trainingCompleted: false, debugMode: false, warehouse: { items: [], supplies: starterSupplies(), selected: {} }, upgrades: { capacity: 0, rollCd: 0, speed: 0 }, achievements: {} };
 }
 
 export function loadSave(): SaveData {
@@ -63,6 +65,10 @@ export function loadSave(): SaveData {
         ...d,
         characterId: getCharacter(d.characterId).id,
         debugMode: d.debugMode === true,
+        muted: d.muted === true,
+        volume: typeof d.volume === 'number' && Number.isFinite(d.volume)
+          ? Math.max(0, Math.min(100, Math.round(d.volume))) : base.volume,
+        showFps: d.showFps === true,
         warehouse: readWarehouse(d.warehouse),
         upgrades: readUpgrades(d.upgrades),
         achievements: normalizeAchievements(d.achievements),

@@ -1,7 +1,7 @@
 import { supplyIcon } from '../game/supply-icons';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { cn } from '../utils/cn';
-import { KIT_STYLES, THROWABLE_IDS, THROWABLES, WEAPONS, budgetLoadout, findLoadout, RARITY_COLORS, RARITY_NAMES, characterArmor, characterWeaponBonus, weaponCategory, fmtMoney, fmtTime, getCharacter, type CharacterId, type Loadout } from '../game/data';
+import { KIT_STYLES, THROWABLE_IDS, THROWABLES, WEAPONS, budgetLoadout, findLoadout, RARITY_COLORS, RARITY_NAMES, characterArmor, characterWeaponBonus, weaponCategory, weaponTrait, fmtMoney, fmtTime, getCharacter, type CharacterId, type Loadout } from '../game/data';
 import { getRaidMap, type RaidMapId } from '../game/map';
 import { availableGear, gearDef, gearMods, gunWithMods, hasWarehouseLoadout, WAREHOUSE_KIT, type GearItem } from '../game/warehouse';
 import type { ScoreEntry, SaveData } from '../game/storage';
@@ -11,6 +11,8 @@ import type { Sfx } from '../game/audio';
 import Armory, { type WarehouseAction } from './Armory';
 import WeaponMuseum from './WeaponMuseum';
 import LevelPicker from './LevelPicker';
+import FlipCard from './FlipCard';
+import settingsGear from '../assets/settings-gear-plush.webp';
 import DoctrinePack from './DoctrinePack';
 import LobbyDialog from './LobbyDialog';
 import PageControls from './PageControls';
@@ -83,10 +85,9 @@ function Key({ children }: { children: React.ReactNode }) {
   return <kbd className="pl-key">{children}</kbd>;
 }
 
-function LobbyGlyph({ kind }: { kind: 'bag' | 'settings' | 'sound' | 'muted' }) {
+function LobbyGlyph({ kind }: { kind: 'bag' | 'sound' | 'muted' }) {
   const paths = {
     bag: 'M9 6V4h6v2 M7 6h10l2 5v9H5v-9z M8 13h8v4H8z',
-    settings: 'M3 6h8m4 0h6M3 12h2m4 0h12M3 18h10m4 0h4 M11 3v6M7 9v6M15 15v6',
     sound: 'M3 9h4l5-4v14l-5-4H3z M16 8q4 4 0 8 M19 5q7 7 0 14',
     muted: 'M3 9h4l5-4v14l-5-4H3z M16 9l6 6m0-6-6 6',
   };
@@ -107,9 +108,10 @@ function LanguageButton() {
     <button
       type="button"
       onClick={() => setLocale(getLocale() === 'en' ? 'zh' : 'en')}
-      className="grid h-10 min-w-10 place-items-center rounded-full border border-white/15 bg-black/40 px-2 text-xs font-black backdrop-blur transition hover:bg-white/10 active:scale-95"
+      className="lobby-button settings-language"
       aria-label={locale === 'en' ? 'Switch language' : '切换语言'}
       title={locale === 'en' ? 'Switch language' : '切换语言'}
+      lang={locale === 'en' ? 'zh-CN' : 'en'}
     >
       {locale === 'en' ? '简中' : 'EN'}
     </button>
@@ -191,12 +193,13 @@ function Help() {
   );
 }
 
-export function StartScreen({ save, account, kit: sel, mapId, onMap, onWarehouse, onUseWarehouse, onCharacter, onKit, onDeploy, onTraining, onRange, onDebugMode, onAddStash, muted, onMute, sfx }: {
+export function StartScreen({ save, account, kit: sel, mapId, onMap, onWarehouse, onUseWarehouse, onCharacter, onKit, onDeploy, onTraining, onRange, onDebugMode, onAddStash, muted, onMute, onVolume, onShowFps, sfx }: {
   save: SaveData; kit: Loadout; mapId: RaidMapId; onMap: (id: RaidMapId) => void;
   account?: ReactNode;
   onWarehouse: (action: WarehouseAction) => GearItem | undefined; onUseWarehouse: () => void;
   onCharacter: (id: CharacterId) => void; onKit: (k: string) => void;
   onDeploy: (withoutGear: boolean) => void; onTraining: () => void; onRange: () => void; onDebugMode: (enabled: boolean) => void; onAddStash: (amount: number) => void; muted: boolean; onMute: () => void;
+  onVolume: (volume: number) => void; onShowFps: (showFps: boolean) => void;
   sfx: Sfx;
 }) {
   const [step, setStep] = useState<'home' | 'character' | 'equipment' | 'map'>('home');
@@ -214,7 +217,6 @@ export function StartScreen({ save, account, kit: sel, mapId, onMap, onWarehouse
   const english = useLocale() === 'en';
   const titleTaps = useRef({ count: 0, lastAt: 0 });
   const stepBody = useRef<HTMLDivElement>(null);
-  const stepHeading = useRef<HTMLHeadingElement>(null);
   const openDebug = useCallback(() => { setDebugError(false); setPanel('debug'); }, []);
   useEffect(() => {
     if (new URLSearchParams(window.location.search).has('debug') || window.location.hash === '#debug') openDebug();
@@ -229,7 +231,7 @@ export function StartScreen({ save, account, kit: sel, mapId, onMap, onWarehouse
   }, [openDebug]);
   useEffect(() => {
     stepBody.current?.scrollTo(0, 0);
-    if (step !== 'home') stepHeading.current?.focus();
+    if (step !== 'home') stepBody.current?.focus({ preventScroll: true });
   }, [step]);
   const onTitleTap = () => {
     const now = performance.now(), taps = titleTaps.current;
@@ -283,9 +285,7 @@ export function StartScreen({ save, account, kit: sel, mapId, onMap, onWarehouse
     <main className="lobby tactical-lobby" data-stage={step} onClickCapture={tacticalClick}>
       <div className="lobby-layout">
         <header className="lobby-header">
-          {step === 'home'
-            ? <h1 onClick={onTitleTap} className="title-font lobby-wordmark">小鸭特攻</h1>
-            : <h2 id="lobby-step" ref={stepHeading} tabIndex={-1}>{stepTitle[step]}</h2>}
+          {step === 'home' && <h1 onClick={onTitleTap} className="title-font lobby-wordmark">小鸭特攻</h1>}
           <nav className="lobby-tools" aria-label="大厅功能">
             {step !== 'home' && !training && (
               <ol className="stepper" aria-label="出击准备">
@@ -298,7 +298,10 @@ export function StartScreen({ save, account, kit: sel, mapId, onMap, onWarehouse
               </ol>
             )}
             <button type="button" className="lobby-button" aria-haspopup="dialog" onClick={() => setPanel('warehouse')}><LobbyGlyph kind="bag" />背包</button>
-            <button type="button" className="lobby-button" aria-haspopup="dialog" onClick={() => setPanel('settings')}><LobbyGlyph kind="settings" />设置</button>
+            <button type="button" className="lobby-button lobby-settings-trigger" aria-label="设置" title="设置"
+              aria-haspopup="dialog" onClick={() => setPanel('settings')}>
+              <img src={settingsGear} alt="" width={26} height={26} draggable={false} />
+            </button>
             <MuteButton muted={muted} onMute={onMute} />
           </nav>
         </header>
@@ -319,28 +322,40 @@ export function StartScreen({ save, account, kit: sel, mapId, onMap, onWarehouse
             </div>
           </div>
         ) : (
-          <section className="lobby-preparation" aria-labelledby="lobby-step">
-            <div key={step} ref={stepBody} className="lobby-step-body step-view scroll-y" data-direction={direction}>
+          <section className="lobby-preparation" aria-label={stepTitle[step]}>
+            <div key={step} ref={stepBody} tabIndex={-1} className="lobby-step-body step-view scroll-y" data-direction={direction}>
               {step === 'character' && <OperatorCarousel character={character} onSelect={onCharacter} />}
 
               {step === 'equipment' && (
                 <div className="kit-console">
                   <section className="kit-preview" aria-label="武器预览与预算">
-                    <div className="kit-inspection glass-panel" aria-live="polite">
-                      <header>
-                        <h3>{weapon.name}</h3>
-                        <p className="kit-specialty">{weaponCategory(weaponId)} · {character.specialty.categories.includes(weaponCategory(weaponId)) ? character.specialty.description : character.trait.description}</p>
-                      </header>
-                      <div className="kit-weapon-stage">
-                        <img className="kit-weapon-fallback" alt="" src={weaponIconDataUrl(weapon.id)} draggable={false} />
-                        <GunPreview3D weaponId={previewWeaponId} mods={previewWeaponId === weaponId && equippedWeapon ? gearMods(equippedWeapon) : undefined} className="kit-weapon-3d" />
-                      </div>
-                      <dl className="kit-stats">
-                        <div><dt>单发伤害</dt><dd>{Math.round(previewWeapon.dmg * characterWeaponBonus(character, weaponId).damage)}</dd></div>
-                        <div><dt>射速</dt><dd>{Math.round(previewWeapon.rate * 60)} <small>RPM</small></dd></div>
-                        <div><dt>护甲</dt><dd>{characterArmor(character, sel.armor)}</dd></div>
-                      </dl>
-                    </div>
+                    <FlipCard className="kit-inspection" frontLabel="翻回武器预览" backLabel="查看武器属性"
+                      front={<>
+                        <header className="pl-flip-heading">
+                          <h3>{weapon.name}</h3>
+                          <p className="kit-specialty">{weaponCategory(weaponId)}</p>
+                        </header>
+                        <div className="kit-weapon-stage">
+                          <img className="kit-weapon-fallback" alt="" src={weaponIconDataUrl(weapon.id)} draggable={false} />
+                          <GunPreview3D weaponId={previewWeaponId} mods={previewWeaponId === weaponId && equippedWeapon ? gearMods(equippedWeapon) : undefined} className="kit-weapon-3d" />
+                        </div>
+                      </>}
+                      back={<>
+                        <header className="pl-flip-heading">
+                          <h3>{weapon.name}</h3>
+                          <p className="kit-specialty">{weaponCategory(weaponId)}</p>
+                        </header>
+                        <dl className="kit-stats">
+                          <div><dt>单发伤害</dt><dd>{Math.round(previewWeapon.dmg * characterWeaponBonus(character, weaponId).damage)}</dd></div>
+                          <div><dt>射速</dt><dd>{Math.round(previewWeapon.rate * 60)} <small>RPM</small></dd></div>
+                          <div><dt>护甲</dt><dd>{characterArmor(character, sel.armor)}</dd></div>
+                        </dl>
+                        <div className="kit-traits">
+                          <strong>武器特性</strong>
+                          <p>{weaponTrait(weaponId)}</p>
+                          <p>{character.specialty.categories.includes(weaponCategory(weaponId)) ? character.specialty.description : character.trait.description}</p>
+                        </div>
+                      </>} />
                     <div className="kit-budget-card glass-panel">
                       <BudgetCrown amount={shownBudget} max={sliderMax} balance={save.stash}
                         onDetent={() => { if (!muted) { sfx.unlock(); sfx.play('tick', undefined, undefined, .4); } }}
@@ -358,17 +373,26 @@ export function StartScreen({ save, account, kit: sel, mapId, onMap, onWarehouse
                       ))}
                     </div>
                     <section className="doctrine-intel glass-panel" aria-label="配装详情">
-                      <h3>{sel.id === WAREHOUSE_KIT ? sel.name : doctrine.name}</h3>
-                      <p>{sel.id === WAREHOUSE_KIT ? sel.desc : doctrine.note}</p>
+                      <header className="kit-doctrine-heading">
+                        <h3>{sel.id === WAREHOUSE_KIT ? sel.name : doctrine.name}</h3>
+                        {sel.id !== WAREHOUSE_KIT && <p>{doctrine.note}</p>}
+                      </header>
                       <dl>
                         <div><dt>主武器</dt><dd>{weapon.name}</dd></div>
                         <div><dt>护甲</dt><dd>{sel.armor ? characterArmor(character, sel.armor) : '无护甲'}</dd></div>
-                        <div><dt>携带补给</dt><dd>{supplies.filter(({ count }) => count > 0).map(({ name, count }) => `${name}×${count}`).join(' · ') || '无'}</dd></div>
+                        <div className="kit-doctrine-supplies"><dt>携带补给</dt><dd>{supplies.filter(({ count }) => count > 0).map(({ name, count }) => `${name}×${count}`).join(' · ') || '无补给'}</dd></div>
                       </dl>
                     </section>
                     <div className="kit-custom glass-panel">
-                      <div className="kit-fee" aria-live="polite">
-                        <span>实际装备费</span><strong>{kitCost}</strong>
+                      <div className="kit-price-row">
+                        <div className="kit-fee" aria-live="polite">
+                          <span>实际装备费</span><strong>{withoutGear ? '免费部署' : kitCost}</strong>
+                        </div>
+                        <label className="pl-switch kit-empty-toggle">
+                          <input type="checkbox" role="switch" checked={withoutGear}
+                            onChange={(event) => setWithoutGear(event.currentTarget.checked)} />
+                          <span>零装备出击</span>
+                        </label>
                       </div>
                       <div className="lobby-custom">
                         <button type="button" className="lobby-button" aria-haspopup="dialog" onClick={() => setPanel('loadout')}>自定义配装</button>
@@ -397,12 +421,9 @@ export function StartScreen({ save, account, kit: sel, mapId, onMap, onWarehouse
                 {step === 'map' ? '开始行动' : step === 'equipment' ? '下一步：选择战区' : training ? '进入新手行动' : '下一步：选择装备'}
               </button>
               {step === 'map' && (
-                <div className="lobby-caption flex flex-wrap items-center justify-end gap-x-3 text-right">
-                  <label className="inline-flex min-h-11 cursor-pointer items-center gap-2">
-                    <input type="checkbox" className="size-4 accent-yellow-300" checked={withoutGear} onChange={(event) => setWithoutGear(event.currentTarget.checked)} />
-                    {english ? 'Deploy with no gear' : '零装备出击'}
-                  </label>
-                  <span>{map.name} · {withoutGear ? (english ? 'No gear · Free' : '零装备 · 免费') : sel.name + " · " + kitCost}</span>
+                <div className="lobby-caption raid-summary">
+                  <span>{map.name}</span><span>{withoutGear ? '零装备' : sel.name}</span>
+                  <strong>{withoutGear ? '免费部署' : kitCost}</strong>
                 </div>
               )}
             </footer>
@@ -415,12 +436,35 @@ export function StartScreen({ save, account, kit: sel, mapId, onMap, onWarehouse
       {panel === 'museum' && <WeaponMuseum save={save} onClose={closePanel} onEdit={onWarehouse} sfx={sfx} />}
       {panel === 'achievements' && <AchievementPanel unlocks={save.achievements} onClose={closePanel} />}
       {panel === 'settings' && (
-        <LobbyDialog variant="sheet" title="设置" onClose={closePanel}>
+        <LobbyDialog title="设置" onClose={closePanel}>
           <div className="lobby-settings">
-            <div className="lobby-setting"><span>语言</span><LanguageButton /></div>
-            <button type="button" className="lobby-button" onClick={() => setPanel('help')}>操作与规则</button>
-            <button type="button" className="lobby-button" onClick={() => setPanel('rank')}>本地排行榜</button>
-            <button type="button" className="lobby-button" onClick={() => setPanel('privacy')}>隐私政策</button>
+            <div className="settings-controls glass-panel">
+              <div className="settings-volume">
+                <label htmlFor="master-volume">总音量</label>
+                <output htmlFor="master-volume">{save.volume}%</output>
+                <input id="master-volume" type="range" min={0} max={100} value={save.volume}
+                  aria-valuetext={save.volume + '%'}
+                  style={{ '--pl-volume': save.volume + '%' } as React.CSSProperties}
+                  onChange={(event) => onVolume(event.currentTarget.valueAsNumber)} />
+              </div>
+              <div className="settings-switches">
+                <label className="pl-switch">
+                  <input type="checkbox" role="switch" checked={muted} onChange={onMute} />
+                  <span>静音</span>
+                </label>
+                <label className="pl-switch">
+                  <input type="checkbox" role="switch" checked={save.showFps}
+                    onChange={(event) => onShowFps(event.currentTarget.checked)} />
+                  <span>显示 FPS</span>
+                </label>
+              </div>
+            </div>
+            <div className="settings-links glass-panel">
+              <div className="lobby-setting"><span>语言</span><LanguageButton /></div>
+              <button type="button" className="lobby-button" onClick={() => setPanel('help')}>操作与规则</button>
+              <button type="button" className="lobby-button" onClick={() => setPanel('rank')}>本地排行榜</button>
+              <button type="button" className="lobby-button" onClick={() => setPanel('privacy')}>隐私政策</button>
+            </div>
           </div>
         </LobbyDialog>
       )}

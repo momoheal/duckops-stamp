@@ -24,6 +24,7 @@ export class Music {
 
   unlock() { this.engine.unlock(); }
   setMuted(muted: boolean) { this.engine.setMuted(muted); }
+  setVolume(volume: number) { this.engine.setVolume(volume); }
   setPaused(paused: boolean) { this.engine.setPaused(paused); }
   play(key: MusicKey) { this.engine.play(key); }
   stop() { this.engine.stop(); }

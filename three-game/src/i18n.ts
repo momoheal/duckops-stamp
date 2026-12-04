@@ -191,6 +191,20 @@ const ENTRIES: [string, string][] = [
   ['生效改装', 'Active mods'], ['未改装', 'Stock'], ['标准供弹', 'Standard feed'], ['弹鼓供弹', 'Drum feed'],
   ['弹链供弹', 'Belt feed'], ['拉环换弹中', 'Quick-pull reloading'], ['换弹中', 'Reloading'],
   ['出击预算旋钮', 'Raid budget knob'],
+  ['翻回武器预览', 'Back to weapon preview'],
+  ['查看武器属性', 'Weapon details'],
+  ['武器特性', 'Weapon trait'],
+  ['预算上限', 'Budget limit'],
+  ['翻回战区地图', 'Back to map'],
+  ['查看首领介绍', 'Boss briefing'],
+  ['战区首领', 'Zone bosses'],
+  ['零装备出击', 'Deploy with no gear'],
+  ['零装备', 'No gear'],
+  ['生命值', 'Health'],
+  ['武器预览与预算', 'Weapon preview and budget'],
+  ['四将军试炼、双王宫殿与封印御花园', 'Four generals, the royal duo, and the sealed garden'],
+  ['载具站 · 可驾驶点位：', 'Vehicle station · Driveable spots: '],
+  ['总音量', 'Master volume'], ['显示 FPS', 'Show FPS'], ['实时帧率', 'Live frame rate'],
   // Added 2026-12-02: airbase loot, rooms, vehicles, weapon mods, shop, boss toasts, vehicle HUD
   ['航空铆钉', 'Aviation Rivets'],
   ['飞行员徽章', "Pilot's Badge"],
@@ -252,7 +266,7 @@ const ENTRIES: [string, string][] = [
   ['当前浏览器无法初始化 3D 画面。请启用硬件加速或换用支持 WebGL 2 的浏览器。', 'This browser cannot initialize 3D graphics. Enable hardware acceleration or switch to a browser with WebGL 2 support.'],
   ['不限时', 'No time limit'], ['配装详情', 'Loadout details'],
   ['响尾蛇', 'Sidewinder'], ['飞行员徽章', 'Pilot Badge'], ['近距', 'Close range'],
-  ['无', 'None'],
+  ['无补给', 'No supplies'],
   ['再次部署（跑刀）', 'Deploy Again (Knife Run)'],
   ['」已丢失', '” Lost'], ['」已带回', '” Extracted'],
   ['铁甲卫', 'Iron Guard'],
@@ -318,6 +332,11 @@ export function subscribeLocale(listener: () => void) {
 
 export function useLocale(): Locale {
   return useSyncExternalStore(subscribeLocale, getLocale, getLocale);
+}
+
+export function formatZoneUnlock(count: number, language: Locale): string {
+  return language === 'en' ? 'Unlock after ' + count + (count === 1 ? ' extract' : ' extracts')
+    : '正式撤离 ' + count + ' 次解锁';
 }
 
 export function setLocale(next: Locale) {

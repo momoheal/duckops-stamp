@@ -161,7 +161,10 @@ export function BudgetCrown({ amount, max, balance, onChange, onDetent }: {
     <div className="kit-budget">
       <ThermalKnob amount={amount} max={max} onChange={update} onDetent={onDetent} />
       <div className="budget-readout">
-        <label htmlFor="raid-budget">出击预算 <output htmlFor="raid-budget" aria-live="off">¥{fmtMoney(displayed)}</output></label>
+        <div className="budget-heading">
+          <label htmlFor="raid-budget">出击预算</label>
+          <output htmlFor="raid-budget" aria-live="off">{'¥' + fmtMoney(displayed)}</output>
+        </div>
         <div className="budget-heat" data-hot={max > 0 && amount / max >= .75}
           style={{ '--budget-fill': `${max ? amount / max * 100 : 0}%` } as CSSProperties}>
           <div className="budget-heat-track" aria-hidden="true">
@@ -171,7 +174,10 @@ export function BudgetCrown({ amount, max, balance, onChange, onDetent }: {
           <input id="raid-budget" type="range" min={0} max={max} step={500} disabled={!max}
             value={amount} onChange={(event) => update(Number(event.currentTarget.value))} />
         </div>
-        <span>可用余额 ¥{fmtMoney(balance)}</span>
+        <div className="budget-notes">
+          <span>{'可用余额 ¥' + fmtMoney(balance)}</span>
+          <span>{'预算上限 ¥' + fmtMoney(max)}</span>
+        </div>
       </div>
     </div>
   );

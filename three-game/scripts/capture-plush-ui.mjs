@@ -13,7 +13,10 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const out = resolve(process.argv[2] || resolve(root, 'docs/plush-ui'));
 const source = new URL(process.argv[3] || 'http://localhost:5177/');
 const only = new Set(process.argv.slice(4));
-const verifyLayout = process.env.DUCK_VERIFY_LAYOUT === '1';
+const verifyPreparation = process.env.DUCK_VERIFY_PREPARATION === '1';
+const verifyLayout = verifyPreparation || process.env.DUCK_VERIFY_LAYOUT === '1';
+const locale = process.env.DUCK_LOCALE === 'en' ? 'en' : 'zh';
+const expectedTitle = locale === 'en' ? 'DuckOps' : '小鸭特攻';
 const layoutRecords = [];
 // 视口尺寸可用 DUCK_VIEW=390x844 覆盖（竖屏手机检查）。
 const [viewW, viewH] = (process.env.DUCK_VIEW || '1280x720').split('x').map(Number);
@@ -78,26 +81,40 @@ try {
     if (only.size && !only.has(name)) return;
     await evaluate('document.fonts.ready.then(() => true)');
     await sleep(260);
+    if (verifyPreparation) await evaluate(`Promise.all(
+      [...document.querySelectorAll('.pl-flip-faces, .lobby-step-body')].flatMap(node =>
+        node.getAnimations().map(animation => animation.finished.catch(() => {})))
+    ).then(() => true)`);
     if (verifyLayout) {
       const layout = await evaluate(`(() => {
-        const visible = e => e.getClientRects().length > 0;
-        const selectors = '.lobby-home, .lobby-step-body, dialog[open] .lobby-dialog-content, dialog[open] .lobby-dialog-content > .scroll-y, .war-table-chart, .zone-board-list, .kit-inspection, .kit-options, .doctrine-intel, .pl-overlay, .zone-boss-names, .shop-browser';
+        const visible = e => !e.closest('[inert]') && e.getClientRects().length > 0;
+        const selectors = '.lobby-home, .lobby-step-body, dialog[open] .lobby-dialog-content, dialog[open] .lobby-dialog-content > .scroll-y, .war-table-chart, .pl-flip-face, .kit-inspection, .kit-options, .kit-budget-card, .budget-readout, .kit-custom, .doctrine-intel, .pl-overlay, .shop-browser';
         const viewport = { width: innerWidth, height: innerHeight };
         const overflow = [...document.querySelectorAll(selectors)].filter(visible).filter(e => e.scrollHeight - e.clientHeight > 4 || e.scrollWidth - e.clientWidth > 4)
           .map(e => ({ element: e.className, x: e.scrollWidth - e.clientWidth, y: e.scrollHeight - e.clientHeight }));
-        const important = '.lobby-step-actions button, .operator-dossier-grid, .kit-weapon-stage, .kit-stats, .kit-budget, .kit-custom .lobby-button, .zone-map-legend, .zone-board-list, .shop-purchase, .shop-intel dl, .museum-exhibit dl, .pl-achievement-card, .pl-actions';
+        const important = '.lobby-step-actions button, .operator-dossier-grid, .kit-weapon-stage, .kit-stats, .kit-budget, .budget-heading, .budget-heat, .budget-notes, .kit-price-row, .kit-custom .lobby-button, .pl-flip-toggle, .zone-map-legend, .zone-boss-briefing, .settings-controls, .raid-summary, .zone-board-list, .shop-purchase, .shop-intel dl, .museum-exhibit dl, .pl-achievement-card, .pl-actions';
         const clipped = [...document.querySelectorAll(important)].filter(visible).filter(e => {
           const r = e.getBoundingClientRect();
           const box = e.closest('dialog[open] .lobby-dialog-content, .lobby-step-body, .pl-overlay')?.getBoundingClientRect();
           return r.top < Math.max(0, box?.top ?? 0) - 4 || r.bottom > Math.min(innerHeight, box?.bottom ?? innerHeight) + 4;
         }).map(e => e.className || e.tagName);
-        const overlaps = ['.kit-inspection > *', '.kit-preview > *', '.kit-options > *'].flatMap(selector => {
+        const overlaps = ['.kit-preview > *', '.kit-options > *', '.budget-readout > *', '.kit-custom > *'].flatMap(selector => {
           const sections = [...document.querySelectorAll(selector)].filter(visible);
           return sections.slice(1).flatMap((node, i) => sections[i].getBoundingClientRect().bottom > node.getBoundingClientRect().top + 2
             ? [[sections[i].className, node.className]] : []);
         });
         return { viewport, overflow, clipped, overlaps, stalePrompts: !!document.querySelector('.pl-prompts'),
-          title: document.title, royalLegend: !!document.querySelector('.zone-map-legend [data-marker="royal"]') };
+          title: document.title, stageTitle: !!document.querySelector('#lobby-step'),
+          royalLegend: [...document.querySelectorAll('.zone-map-legend [data-marker="royal"]')].some(visible),
+          untranslated: document.documentElement.lang === 'en' ? [...document.querySelectorAll('.kit-console, .war-table, .raid-summary, .lobby-settings')]
+            .flatMap(root => {
+              const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+              const found = [];
+              for (let node; (node = walker.nextNode()); ) {
+                if (visible(node.parentElement) && !node.parentElement.closest('[lang]') && /[一-鿿]/.test(node.data)) found.push(node.data.trim());
+              }
+              return found;
+            }) : [] };
       })()`);
       layoutRecords.push({ name, ...layout });
       await writeFile(resolve(out, 'layout-check.json'), JSON.stringify({ layoutRecords, errors }, null, 2));
@@ -110,9 +127,11 @@ try {
   await send('Page.enable');
   await send('Runtime.enable');
   await send('Emulation.setDeviceMetricsOverride', { width: viewW, height: viewH, deviceScaleFactor: 1, mobile: viewW < 600 });
+  if (verifyPreparation && viewH <= 550) await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 2 });
   if (verifyLayout) await send('Page.addScriptToEvaluateOnNewDocument', { source: `
-    localStorage.setItem('duckops3d.save.v1', JSON.stringify({
-      trainingCompleted: true, extracts: 12, stash: 5000000,
+    localStorage.setItem('duckops3d-locale', ${JSON.stringify(locale)});
+    if (!localStorage.getItem('duckops3d.save.v1')) localStorage.setItem('duckops3d.save.v1', JSON.stringify({
+      trainingCompleted: true, extracts: 12, stash: ${verifyPreparation ? 99635200 : 5000000},
       warehouse: { items: ['w_rifle','w_smg','w_hk416','w_s12k','armor1','armor2','armor3','armor4'].map(id => ({ id, count: 2, tuned: false })),
         selected: { weapon: {id:'w_rifle', tuned:false}, armor: {id:'armor2', tuned:false} } },
       scores: Array.from({length:10}, (_,i)=>({score:1000-i,value:800,kills:2,time:90,date:i+1,outcome:'extract',kit:'assault',mapId:'island',characterId:'duck'}))
@@ -125,12 +144,126 @@ try {
 
   const closeDialogs = async () => {
     for (let i = 0; i < 4; i++) {
-      const closed = await evaluate(`(() => { const b = [...document.querySelectorAll('dialog[open] button')].find(b => b.textContent.trim() === '关闭'); if (!b) return false; b.click(); return true; })()`);
+      const closed = await evaluate(`(() => { const b = [...document.querySelectorAll('dialog[open] button')].find(b => /^(关闭|Close)$/.test(b.textContent.trim())); if (!b) return false; b.click(); return true; })()`);
       if (!closed) break;
       await sleep(300);
     }
   };
 
+  async function capturePreparation() {
+    const saveKey = 'duckops3d.save.v1';
+    const waitForLobby = () => waitFor("!!window.__duck && document.querySelector('.lobby')?.dataset.stage === 'home'", 'lobby');
+    const openSettings = () => click("b.classList.contains('lobby-settings-trigger')");
+    const prepare = () => click("b.matches('.lobby-home-actions .lobby-primary')");
+    const nextStep = () => click("b.matches('.lobby-step-actions .lobby-primary')");
+    const flip = (selector) => click("b.matches('" + selector + " .pl-flip-toggle')");
+    const check = (expression, label) => waitFor(expression, label, 8);
+    const tap = async (selector) => {
+      const point = await evaluate(`(() => {
+        const r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();
+        return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };
+      })()`);
+      if (viewH <= 550) {
+        await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+        await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      } else {
+        await send('Input.dispatchMouseEvent', { type: 'mousePressed', ...point, button: 'left', clickCount: 1 });
+        await send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...point, button: 'left', clickCount: 1 });
+      }
+    };
+
+    await check("document.querySelector('.lobby-settings-trigger img')?.naturalWidth === 256", 'felt gear image');
+    await shot('01-home');
+    await openSettings();
+    await shot('02-settings-default');
+    await evaluate("document.querySelector('#master-volume').focus()");
+    for (const [key, code] of [['Home', 36], ['ArrowRight', 39], ['PageUp', 33], ['PageUp', 33], ['PageUp', 33]]) {
+      await send('Input.dispatchKeyEvent', { type: 'keyDown', key, code: key, windowsVirtualKeyCode: code });
+      await send('Input.dispatchKeyEvent', { type: 'keyUp', key, code: key, windowsVirtualKeyCode: code });
+    }
+    await check("Number(document.querySelector('#master-volume').value) > 0 && Number(document.querySelector('#master-volume').value) < 100", 'master volume responds to the keyboard');
+    await evaluate("document.querySelector('.settings-switches label:nth-child(2) input').click()");
+    await evaluate("document.querySelector('.settings-switches input').click()");
+    const preferences = await evaluate("JSON.parse(localStorage.getItem('" + saveKey + "'))");
+    if (!preferences.muted || !preferences.showFps || preferences.volume === 100 || preferences.volume === undefined) {
+      throw new Error('Audio and FPS preferences were not saved');
+    }
+    await shot('02b-settings-updated');
+    await send('Page.reload');
+    await waitForLobby();
+    await openSettings();
+    await check("document.querySelector('#master-volume')?.value === '" + preferences.volume + "' && [...document.querySelectorAll('.settings-switches input')].every(input => input.checked)", 'settings restored after reload');
+    await evaluate("document.querySelector('.settings-switches input').click()");
+    await closeDialogs();
+
+    await prepare();
+    await shot('05-character');
+    await nextStep();
+    await shot('06-equipment-front');
+    await tap('.kit-inspection .pl-flip-front .pl-flip-heading h3');
+    await check("document.querySelector('.kit-inspection').dataset.flipped === 'true'", 'weapon card responds to a tap');
+    await sleep(180);
+    await shot('06b-equipment-back');
+    await flip('.kit-inspection');
+    await check("document.querySelector('.kit-inspection').dataset.flipped === 'false'", 'weapon card returns to front');
+    await click("b.matches('.kit-styles .kit-style-choice:last-child')");
+    await evaluate("document.querySelector('#raid-budget').focus()");
+    await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'End', code: 'End', windowsVirtualKeyCode: 35 });
+    await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'End', code: 'End', windowsVirtualKeyCode: 35 });
+    await check("document.querySelector('#raid-budget').value === document.querySelector('#raid-budget').max", 'breach budget reaches its highest tier');
+    await shot('06d-maximum-loadout');
+    await evaluate("document.querySelector('.kit-empty-toggle input').click()");
+    await shot('06c-equipment-no-gear');
+
+    await nextStep();
+    await check("!document.querySelector('.kit-empty-toggle') && /零装备|No gear/.test(document.querySelector('.raid-summary').textContent)", 'map summary keeps zero gear');
+    await shot('07-map-front');
+    await tap('.war-table-chart .pl-flip-front .pl-flip-heading h3');
+    await check("document.querySelector('.war-table-chart').dataset.flipped === 'true'", 'map card responds to a tap');
+    await sleep(180);
+    await shot('07b-map-boss');
+    await flip('.war-table-chart');
+    await check("document.querySelector('.war-table-chart').dataset.flipped === 'false'", 'map card returns to front');
+
+    await evaluate(`(() => {
+      const island = document.querySelector('[data-zone-id="island"]');
+      island.focus();
+      island.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+    })()`);
+    await check("document.querySelector('[data-zone-id=harbor]')?.getAttribute('aria-pressed') === 'true'", 'arrow keys select a zone');
+    await click("b.dataset.zoneId === 'hatchery'");
+    await shot('07c-hatchery-map');
+    await click("b.dataset.zoneId === 'mausoleum'");
+    await check("document.querySelector('.zone-board-list').scrollTop > 0", 'zone rail scrolls to selected card');
+    await shot('07d-royal-map');
+    await flip('.war-table-chart');
+    await shot('07e-royal-boss');
+    await click("b.closest('.war-table-chart .pl-page-controls') && /^(下一页|Next)$/.test(b.textContent.trim())");
+    await shot('07f-royal-boss-next');
+    await flip('.war-table-chart');
+    await click("b.dataset.zoneId === 'island'");
+
+    await click("b.matches('.lobby-step-actions [data-deploy]')");
+    await waitFor("!document.querySelector('.lobby') && /^[0-9]+ FPS$/.test(document.querySelector('.fps-indicator')?.textContent ?? '')", 'FPS reads live in raid', 120);
+    await check("window.__duck.kit.id === 'empty'", 'zero gear is used for deployment');
+    await shot('08-fps-in-raid');
+
+    await evaluate(`(() => {
+      const current = JSON.parse(localStorage.getItem('${saveKey}'));
+      localStorage.setItem('${saveKey}', JSON.stringify({ ...current, extracts: 0, showFps: false }));
+    })()`);
+    await send('Page.reload', { ignoreCache: true });
+    await waitForLobby();
+    await prepare();
+    await nextStep();
+    await nextStep();
+    await check("document.querySelector('[data-zone-id=harbor]')?.disabled && !!document.querySelector('.zone-unlock')", 'locked zone condition');
+    await shot('07g-locked-zone');
+  }
+
+  if (verifyPreparation) {
+    await capturePreparation();
+  } else {
   // 载入画面在首帧就绪后会被卸载，这里按同样的结构临时挂一份用于截图检查。
   await evaluate(`(() => {
     const art = document.createElement('div');
@@ -160,7 +293,7 @@ try {
   }
   await closeDialogs();
 
-  await click(`b.textContent.includes('设置')`);
+  await click("b.classList.contains('lobby-settings-trigger')");
   await waitFor(`!!document.querySelector('dialog[open]')`, 'settings dialog');
   await shot('03-settings');
   if (verifyLayout) {
@@ -298,13 +431,16 @@ try {
   await sleep(1600);
   await shot('13-trial');
   await closeDialogs();
+  }
 
   if (verifyLayout) {
-    const mapLegendOk = layoutRecords.find(r => r.name === '07-map')?.royalLegend === false
-      && layoutRecords.find(r => r.name === '07a-hatchery')?.royalLegend === false
-      && layoutRecords.find(r => r.name === '07b-royal-map')?.royalLegend === true;
+    const legendStates = verifyPreparation ? ['07-map-front', '07c-hatchery-map', '07d-royal-map'] : ['07-map', '07a-hatchery', '07b-royal-map'];
+    const mapLegendOk = legendStates.every((name, index) => {
+      const record = layoutRecords.find(r => r.name === name);
+      return record ? record.royalLegend === (index === 2) : only.size > 0;
+    });
     await writeFile(resolve(out, 'layout-check.json'), JSON.stringify({ layoutRecords, mapLegendOk, errors }, null, 2));
-    const invalid = layoutRecords.filter(r => r.overflow.length || r.clipped.length || r.overlaps.length || r.stalePrompts || r.title !== '小鸭特攻');
+    const invalid = layoutRecords.filter(r => r.overflow.length || r.clipped.length || r.overlaps.length || r.stalePrompts || r.stageTitle || r.untranslated.length || r.title !== expectedTitle);
     if (invalid.length || !mapLegendOk) {
       console.error('LAYOUT CHECK:', JSON.stringify({ invalid, mapLegendOk }));
       process.exitCode = 1;

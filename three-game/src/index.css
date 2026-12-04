@@ -948,13 +948,6 @@ canvas {
     max(var(--hud-inset), env(safe-area-inset-left));
   gap: var(--hud-gap);
 }
-.lobby-header:has(#lobby-step) { align-items: center; }
-.lobby-header #lobby-step {
-  color: var(--hud-ink);
-  font-size: clamp(21px, calc(33 * var(--hud-unit)), 38px);
-  font-weight: 900;
-  line-height: 1.15;
-}
 .lobby-tools { align-items: center; }
 .lobby-tools .lobby-progress { margin-inline-end: var(--hud-gap); gap: 4px; }
 .lobby-tools .lobby-progress li { width: 24px; height: 24px; }

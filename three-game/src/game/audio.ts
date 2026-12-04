@@ -10,6 +10,7 @@ export class Sfx {
   master: GainNode | null = null;
   noiseBuf: AudioBuffer | null = null;
   muted = false;
+  private volume = 1;
   lx = 0;
   ly = 0;
   private last = new Map<string, number>();
@@ -28,7 +29,7 @@ export class Sfx {
         comp.attack.value = 0.003;
         comp.release.value = 0.2;
         const master = ctx.createGain();
-        master.gain.value = this.muted ? 0 : 0.65;
+        master.gain.value = this.muted ? 0 : 0.65 * this.volume;
         master.connect(comp);
         comp.connect(ctx.destination);
         this.master = master;
@@ -46,7 +47,16 @@ export class Sfx {
 
   setMuted(m: boolean) {
     this.muted = m;
-    if (this.master) this.master.gain.value = m ? 0 : 0.65;
+    this.applyVolume();
+  }
+
+  setVolume(volume: number) {
+    this.volume = volume;
+    this.applyVolume();
+  }
+
+  private applyVolume() {
+    if (this.master) this.master.gain.value = this.muted ? 0 : 0.65 * this.volume;
   }
 
   private out(pan: number, vol: number): AudioNode {

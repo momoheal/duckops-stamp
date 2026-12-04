@@ -251,7 +251,7 @@ export class MusicEngine {
   private timer: ReturnType<typeof setInterval> | null = null;
   private players: Player[] = [];
   private current: MusicKey | null = null;
-  private vol = 0.34;
+  private volume = 1;
   private muted = false;
   private paused = false;
   private started = false;
@@ -264,7 +264,7 @@ export class MusicEngine {
         if (!AC) return;
         const ctx = new AC();
         const master = ctx.createGain();
-        master.gain.value = this.muted || this.paused ? 0 : this.vol;
+        master.gain.value = this.muted || this.paused ? 0 : 0.34 * this.volume;
         // A gentle limiter keeps stacked synth voices from clipping.
         if (typeof ctx.createDynamicsCompressor === 'function') {
           const comp = ctx.createDynamicsCompressor();
@@ -299,6 +299,11 @@ export class MusicEngine {
     this.applyMaster();
   }
 
+  setVolume(volume: number) {
+    this.volume = volume;
+    this.applyMaster();
+  }
+
   setPaused(p: boolean) {
     if (this.paused === p) return;
     this.paused = p;
@@ -312,7 +317,7 @@ export class MusicEngine {
   private applyMaster() {
     if (!this.ctx || !this.master) return;
     const now = this.ctx.currentTime;
-    const target = this.muted || this.paused ? 0 : this.vol;
+    const target = this.muted || this.paused ? 0 : 0.34 * this.volume;
     this.master.gain.cancelScheduledValues(now);
     this.master.gain.setValueAtTime(this.master.gain.value, now);
     this.master.gain.linearRampToValueAtTime(target, now + 0.12);

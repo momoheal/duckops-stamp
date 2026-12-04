@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import GameView, { type GameHandle, type Screen } from './components/GameView';
 import { GameOverScreen, PauseMenu, StartScreen, type GameOverData } from './components/Menus';
 import RangeControls from './components/RangeControls';
+import FpsIndicator from './components/FpsIndicator';
 import { TapTapLogin, useTapTapLogin } from './components/TapTapLogin';
 import { Sfx } from './game/audio';
 import { Music } from './game/music';
@@ -141,6 +142,11 @@ export default function App() {
     sfx.setMuted(save.muted);
     music.setMuted(save.muted);
   }, [sfx, music, save.muted]);
+
+  useEffect(() => {
+    sfx.setVolume(save.volume / 100);
+    music.setVolume(save.volume / 100);
+  }, [sfx, music, save.volume]);
 
   // Browsers only allow audio after a user gesture. Let React paint the
   // interaction result before constructing WebAudio, which can block mobile
@@ -444,6 +450,7 @@ export default function App() {
 
   return (
     <div className="plush-ui fixed inset-0 overflow-hidden bg-[#6b4a30] text-white">
+      {screen === 'playing' && save.showFps && <FpsIndicator />}
       {mountWorld && <GameView ref={gameRef} screen={screen} sfx={sfx} music={music} onGameOver={onGameOver} onPause={pause} onMute={toggleMute}
         onReady={() => setWorldReady(true)} onDeployFrame={(ready) => deployFrameReady.current?.(ready)} />}
       {!worldReady && (
@@ -505,6 +512,8 @@ export default function App() {
           }}
           muted={save.muted}
           onMute={toggleMute}
+          onVolume={(volume) => commit({ ...saveRef.current, volume })}
+          onShowFps={(showFps) => commit({ ...saveRef.current, showFps })}
         />
       )}
       {screen === 'playing' && sessionMode.current === 'range' && (

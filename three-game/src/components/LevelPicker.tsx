@@ -4,8 +4,29 @@ import { ENEMIES, fmtMoney } from '../game/data';
 import { RAID_MAPS, type RaidMapDef, type RaidMapId } from '../game/map';
 import MapPreview3D, { MAP_MARKER_COLORS } from './MapPreview3D';
 import Portrait from './Portrait';
+import FlipCard from './FlipCard';
+import PageControls from './PageControls';
 
 const zones = RAID_MAPS.filter((level) => level.id !== 'vehicleRange');
+
+function BossBriefing({ bosses, zoneName }: { bosses: readonly (keyof typeof ENEMIES)[]; zoneName: string }) {
+  const [page, setPage] = useState(0);
+  const boss = ENEMIES[bosses[page]];
+  return (
+    <>
+      <header className="pl-flip-heading"><h3>战区首领</h3><p>{zoneName}</p></header>
+      <article className="zone-boss-briefing" aria-live="polite">
+        <Portrait id={boss.id} className="zone-briefing-portrait" />
+        <div>
+          <h4>{boss.name}</h4>
+          <p>{'生命值 ' + boss.hp + ' · 护甲 ' + boss.armor}</p>
+          <p>{boss.encounter?.warning}</p>
+        </div>
+      </article>
+      <PageControls page={page} pages={bosses.length} onPage={setPage} />
+    </>
+  );
+}
 
 export default function LevelPicker({ selected, extracts, debugMode, onPick }: { selected: RaidMapId; extracts: number; debugMode: boolean; onPick: (id: RaidMapId) => void }) {
   const [markers, setMarkers] = useState(true);
@@ -20,7 +41,10 @@ export default function LevelPicker({ selected, extracts, debugMode, onPick }: {
 
   return (
     <div className="war-table">
-      <section className="war-table-chart glass-panel stagger-in" aria-label={active.name}>
+      <FlipCard className="war-table-chart" frontLabel="翻回战区地图" backLabel="查看首领介绍"
+        back={<BossBriefing key={active.id} zoneName={active.name} bosses={bosses} />}
+        front={<>
+        <header className="pl-flip-heading"><h3>{active.name}</h3><p>{active.theme}</p></header>
         <div className="radar-screen">
           <MapPreview3D map={map} level={active} showMarkers={markers} />
           <span className="radar-crosshair" aria-hidden="true" />
@@ -39,24 +63,13 @@ export default function LevelPicker({ selected, extracts, debugMode, onPick }: {
             </ul>
           )}
         </div>
-        <div className="war-table-intel">
-          <div className="zone-detail-copy">
-            <strong>{active.name}</strong><p>{active.theme}</p>
-            <span className="zone-budget">推荐预算 ¥{fmtMoney(recommendedBudget(active))}</span>
-            <p className="zone-vehicle-status" role="status">
-              {vehicleCount ? `载具站：有 · ${vehicleCount} 个可驾驶点位` : '载具站：无'}
-            </p>
-          </div>
-          <div className="war-table-boss">
-            <div className="zone-boss-portraits">
-              {bosses.map((id) => <Portrait key={id} id={id} className="size-8" />)}
-            </div>
-            <div className="zone-boss-names">{bosses.map((id) => (
-              <span key={id}>{ENEMIES[id].name}</span>
-            ))}</div>
-          </div>
+        <div className="zone-detail-copy">
+          <span className="zone-budget">{'推荐预算 ¥' + fmtMoney(recommendedBudget(active))}</span>
+          <p className="zone-vehicle-status" role="status">
+            {vehicleCount ? '载具站 · 可驾驶点位：' + vehicleCount : '载具站：无'}
+          </p>
         </div>
-      </section>
+        </>} />
       <ZoneReel zones={zones} activeIndex={activeIndex} isLocked={isLocked} onPick={onPick} />
     </div>
   );
