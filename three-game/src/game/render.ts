@@ -2223,12 +2223,29 @@ export class Renderer {
   // ======================================================================== HUD
   private panel(x: number, y: number, w: number, h: number, r = 10) {
     const ctx = this.ctx;
-    ctx.fillStyle = 'rgba(14,16,20,0.74)';
-    rr(ctx, x, y, w, h, r);
+    // 毛绒版 HUD：一块暖棕色毡布补丁 + 奶油色包边 + 一圈手工缝线。
+    const rad = Math.min(Math.max(r, 8) + 8, w / 2, h / 2);
+    ctx.save();
+    ctx.shadowColor = 'rgba(40,24,12,0.5)';
+    ctx.shadowBlur = 14;
+    ctx.shadowOffsetY = 5;
+    ctx.fillStyle = 'rgba(96,64,40,0.92)';
+    rr(ctx, x, y, w, h, rad);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.09)';
-    ctx.lineWidth = 1;
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(255,246,226,0.92)';
+    ctx.lineWidth = 2.5;
+    rr(ctx, x, y, w, h, rad);
     ctx.stroke();
+    if (w > 44 && h > 28) {
+      ctx.save();
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = 'rgba(255,246,226,0.5)';
+      ctx.lineWidth = 1.4;
+      rr(ctx, x + 5, y + 5, w - 10, h - 10, Math.max(4, rad - 5));
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 
   private txt(s: string, x: number, y: number, size: number, color: string, align: CanvasTextAlign = 'left', weight = 700, font = FONT_CN, maxWidth?: number) {
@@ -2433,12 +2450,19 @@ export class Renderer {
       const shownSkill = skill ? enc?.skillLabels?.[skill] ?? skillTag : '';
       const bossTint = enc?.ringColor ?? '#ffb37a';
       this.txt(`👑 ${b.def.name}${enc?.skillName ? ` · ${enc.skillName}` : ''}${shownSkill ? ` · ${shownSkill}` : ''}${enc ? ` · 阶段 ${b.phase + 1}` : ''}`, W / 2, by + 1, (narrow ? 12 : 14) * u, bossTint, 'center', 800);
-      ctx.fillStyle = 'rgba(0,0,0,0.6)';
-      ctx.fillRect(bx - 2, by + 14 * u, bw + 4, 12 * u + 4);
-      ctx.fillStyle = '#e8463a';
-      ctx.fillRect(bx, by + 14 * u + 2, bw * Math.max(0, b.hp / b.maxHp), 8 * u);
-      ctx.fillStyle = '#7fb2ff';
-      ctx.fillRect(bx, by + 22 * u + 2, bw * Math.max(0, b.armor / b.armorMax), 4 * u);
+      ctx.fillStyle = 'rgba(96,64,40,0.92)';
+      rr(ctx, bx - 4, by + 12 * u, bw + 8, 16 * u + 4, 10 * u);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,246,226,0.9)';
+      ctx.lineWidth = 2;
+      rr(ctx, bx - 4, by + 12 * u, bw + 8, 16 * u + 4, 10 * u);
+      ctx.stroke();
+      ctx.fillStyle = '#ef6351';
+      rr(ctx, bx, by + 14 * u + 2, Math.max(8 * u, bw * Math.max(0, b.hp / b.maxHp)), 8 * u, 4 * u);
+      ctx.fill();
+      ctx.fillStyle = '#86c8e8';
+      rr(ctx, bx, by + 22 * u + 2, Math.max(4 * u, bw * Math.max(0, b.armor / b.armorMax)), 4 * u, 2 * u);
+      ctx.fill();
     }
     if (activeBosses.length) msgY = topY + 4 + activeBosses.length * barStep + 4 * u;
     // --- messages
@@ -2456,9 +2480,13 @@ export class Renderer {
       const tw = Math.min(msgSide ? msgMaxW : W - 24, ctx.measureText(m.text).width + 18);
       const y = msgSide ? msgTop + i * msgStep : msgY + i * msgStep;
       const x = msgSide ? msgLeft : W / 2 - tw / 2;
-      ctx.fillStyle = 'rgba(14,16,20,0.58)';
+      ctx.fillStyle = 'rgba(96,64,40,0.88)';
       rr(ctx, x, y, tw, 18 * u, 9 * u);
       ctx.fill();
+      ctx.strokeStyle = 'rgba(255,246,226,0.75)';
+      ctx.lineWidth = 1.5;
+      rr(ctx, x, y, tw, 18 * u, 9 * u);
+      ctx.stroke();
       if (msgSide) this.txt(m.text, x + 9, y + 9 * u + 1, 12 * u, m.color, 'left', 700, FONT_CN, tw - 18);
       else this.txt(m.text, W / 2, y + 9 * u + 1, 12 * u, m.color, 'center', 700, FONT_CN, tw - 18);
     }
@@ -2472,9 +2500,9 @@ export class Renderer {
     // --- extraction progress
     if (g.exZone && !g.ended) {
       const cx = W / 2, cy = H * 0.24, R = 34 * u;
-      ctx.fillStyle = 'rgba(10,30,18,0.7)';
+      ctx.fillStyle = 'rgba(96,64,40,0.9)';
       ctx.beginPath(); ctx.arc(cx, cy, R + 6, 0, TAU); ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+      ctx.strokeStyle = 'rgba(255,246,226,0.35)';
       ctx.lineWidth = 6;
       ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.stroke();
       ctx.strokeStyle = '#6dff9e';
@@ -2543,16 +2571,16 @@ export class Renderer {
       ctx.translate(W / 2, laneTop + 29 * u);
       ctx.scale(s, s);
       const grd = ctx.createLinearGradient(-half, 0, half, 0);
-      grd.addColorStop(0, 'rgba(10,12,16,0)');
-      grd.addColorStop(0.5, 'rgba(10,12,16,0.62)');
-      grd.addColorStop(1, 'rgba(10,12,16,0)');
+      grd.addColorStop(0, 'rgba(96,64,40,0)');
+      grd.addColorStop(0.5, 'rgba(96,64,40,0.78)');
+      grd.addColorStop(1, 'rgba(96,64,40,0)');
       ctx.fillStyle = grd;
       ctx.fillRect(-half, -27 * u, bandW, 56 * u);
       ctx.font = `900 ${28 * u}px ${FONT_CN}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.lineWidth = 5;
-      ctx.strokeStyle = 'rgba(0,0,0,0.6)';
+      ctx.strokeStyle = 'rgba(58,36,20,0.8)';
       ctx.strokeText(b.text, 0, -6 * u, bandW * 0.9);
       ctx.fillStyle = b.color;
       ctx.fillText(b.text, 0, -6 * u, bandW * 0.9);
@@ -2592,10 +2620,10 @@ export class Renderer {
           const pop = 1 + (1 - tin) * (1 - tin) * 0.3;
           ctx.scale(pop, pop);
           const bg = ctx.createLinearGradient(-bw / 2, 0, bw / 2, 0);
-          bg.addColorStop(0, 'rgba(8,10,12,0)');
-          bg.addColorStop(0.26, 'rgba(8,10,12,0.66)');
-          bg.addColorStop(0.74, 'rgba(8,10,12,0.66)');
-          bg.addColorStop(1, 'rgba(8,10,12,0)');
+          bg.addColorStop(0, 'rgba(96,64,40,0)');
+          bg.addColorStop(0.26, 'rgba(96,64,40,0.82)');
+          bg.addColorStop(0.74, 'rgba(96,64,40,0.82)');
+          bg.addColorStop(1, 'rgba(96,64,40,0)');
           ctx.fillStyle = bg;
           ctx.fillRect(-bw / 2, -hBand / 2, bw, hBand);
           ctx.fillStyle = accent;
@@ -2610,7 +2638,7 @@ export class Renderer {
           ctx.textBaseline = 'middle';
           ctx.lineJoin = 'round';
           ctx.lineWidth = fs * 0.17;
-          ctx.strokeStyle = 'rgba(0,0,0,0.7)';
+          ctx.strokeStyle = 'rgba(58,36,20,0.85)';
           ctx.strokeText(kb.text, 0, ty);
           ctx.fillStyle = accent;
           ctx.fillText(kb.text, 0, ty);

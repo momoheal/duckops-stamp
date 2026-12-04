@@ -56,7 +56,7 @@ const ENTRIES: [string, string][] = [
   ['御花园北门', 'Royal Garden North Gate'], ['宝库东廊', 'East Vault Passage'],
   ['王家西宝库', 'West Royal Vault'], ['王家东宝库', 'East Royal Vault'], ['御花园', 'Royal Garden'],
   // Core UI and raid language
-  ['鸭鸭鸭行动 3D', 'DuckOps'], ['搜 · 打 · 撤', 'Loot · Fight · Extract'],
+  ['小鸭特攻', 'DuckOps'], ['搜 · 打 · 撤', 'Loot · Fight · Extract'],
   ['搜刮物资，活着撤离', 'Loot gear and make it out alive'], ['行动开始 · 搜刮物资，活着撤离', 'Raid started · Loot gear and make it out alive'],
   ['行动', 'Raid'], ['战区', 'Zone'], ['地图标记 ·', 'Map markers ·'], ['选择战区', 'Select Zone'], ['当前战区', 'Current Zone'],
   ['撤离点', 'Extraction Point'], ['撤离', 'Extract'], ['正式撤离', 'successful extractions'], ['撤离成功', 'Extraction successful'],
@@ -332,11 +332,11 @@ function applyDocumentLocale() {
   if (typeof document === 'undefined') return;
   document.documentElement.lang = locale === 'en' ? 'en' : 'zh-CN';
   document.documentElement.dir = 'ltr';
-  document.title = locale === 'en' ? 'DuckOps' : '鸭鸭鸭行动 3D';
+  document.title = locale === 'en' ? 'DuckOps' : '小鸭特攻';
   const description = document.querySelector<HTMLMetaElement>('meta[name="description"]');
   if (description) description.content = locale === 'en'
     ? 'A single-player, top-down extraction shooter. Loot, fight bosses, and extract before time runs out.'
-    : '鸭鸭鸭行动 3D · 鸭子搜打撤：搜刮物资、击败鸭匪与鹅老大，活着撤离！';
+    : '小鸭特攻 · 鸭子搜打撤：搜刮物资、击败鸭匪与鹅老大，活着撤离！';
 }
 
 type TextRecord = { source: string; rendered: string };

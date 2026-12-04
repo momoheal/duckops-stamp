@@ -11,6 +11,8 @@ export default function LevelPicker({ selected, extracts, debugMode, onPick }: {
   const [markers, setMarkers] = useState(true);
   const activeIndex = Math.max(0, zones.findIndex((level) => level.id === selected));
   const active = zones[activeIndex];
+  const bosses = active.bosses ?? [active.boss];
+  const hasRoyalPair = bosses.includes('duckKing') && bosses.includes('broodQueen');
   const map = useMemo(() => active.build(), [active]);
   // Match in-game vehicle interaction eligibility and exclude hostile emplacements.
   const vehicleCount = map.vehicleSpots?.filter((spot) => !spot.hostile).length ?? 0;
@@ -31,7 +33,7 @@ export default function LevelPicker({ selected, extracts, debugMode, onPick }: {
               {([
                 ['enemy', '普通敌人'], ['boss', '首领'],
                 ['royal', '鸭王与孵巢鸭后'], ['exit', '候选撤离点'],
-              ] as const).map(([kind, label]) => (
+              ] as const).filter(([kind]) => kind !== 'royal' || hasRoyalPair).map(([kind, label]) => (
                 <li key={kind}><i data-marker={kind} style={{ backgroundColor: MAP_MARKER_COLORS[kind] }} />{label}</li>
               ))}
             </ul>
@@ -46,10 +48,12 @@ export default function LevelPicker({ selected, extracts, debugMode, onPick }: {
             </p>
           </div>
           <div className="war-table-boss">
-            {(active.bosses ?? [active.boss]).map((id) => (
-              <Portrait key={id} id={id} className="size-8" />
-            ))}
-            <span>{(active.bosses ?? [active.boss]).map((id) => ENEMIES[id].name).join(' + ')}</span>
+            <div className="zone-boss-portraits">
+              {bosses.map((id) => <Portrait key={id} id={id} className="size-8" />)}
+            </div>
+            <div className="zone-boss-names">{bosses.map((id) => (
+              <span key={id}>{ENEMIES[id].name}</span>
+            ))}</div>
           </div>
         </div>
       </section>

@@ -14,11 +14,12 @@ import {
   type ArmorTuneType, type GearItem, type SupplyKey, type TuneType, type WeaponTuneAction,
 } from '../game/warehouse';
 import LobbyDialog from './LobbyDialog';
+import PageControls from './PageControls';
+import { useLocale } from '../i18n';
 import { cn } from '../utils/cn';
 import GearIcon from './GearIcon';
 import GunPreview3D from './GunPreview3D';
 import ArmorPreview3D from './ArmorPreview3D';
-import SelectionReel from './SelectionReel';
 import { supplyIcon } from '../game/supply-icons';
 
 export type WarehouseAction =
@@ -75,7 +76,9 @@ export default function Armory({ save, onAction, onClose, mode }: {
   const [shopFilter, setShopFilter] = useState('全部');
   const [sort, setSort] = useState<SortBy>('value');
   const [shopSelection, setShopSelection] = useState<string | null>(null);
+  const [ownedPage, setOwnedPage] = useState(0);
   const editing = mode === 'loadout';
+  const english = useLocale() === 'en';
   const body = useRef<HTMLDivElement>(null);
   const { items, selected } = save.warehouse;
   const supplies = normalizeSupplies(save.warehouse.supplies);
@@ -112,19 +115,19 @@ export default function Armory({ save, onAction, onClose, mode }: {
     if (sort === 'rarity') return db.rarity - da.rarity || db.value - da.value;
     return db.value - da.value;
   });
-  const groups = CATEGORIES.slice(1).map((c) => ({
-    name: c,
-    rows: ownedRows.filter((item) => {
-      const def = gearDef(item.id)!;
-      return (def.kind === 'armor' ? '护甲' : weaponCategory(def.weapon ?? '')) === c;
-    }),
-  })).filter((g) => g.rows.length);
+  const visibleCount = editing ? 2 : 4;
+  const ownedPages = Math.ceil(ownedRows.length / visibleCount);
+  const displayedPage = Math.min(ownedPage, Math.max(0, ownedPages - 1));
+  const visibleOwned = ownedRows.slice(displayedPage * visibleCount, (displayedPage + 1) * visibleCount);
 
   const shopRows = shopCatalog.filter((def) => {
     if (shopFilter === '全部') return true;
     return shopFilter === '护甲' ? def.kind === 'armor' : def.kind !== 'armor';
   });
-  const shopItem = shopRows.find((row) => row.id === shopSelection) ?? shopRows[0];
+  const shopPageSize = 4;
+  const shopIndex = Math.max(0, shopRows.findIndex((row) => row.id === shopSelection));
+  const shopPage = Math.floor(shopIndex / shopPageSize);
+  const shopItem = shopRows[shopIndex];
   const shopWeapon = shopItem?.weapon ? WEAPONS[shopItem.weapon] : undefined;
   const ownedCount = (id: string) => items.reduce((count, item) => count + (item.id === id ? item.count : 0), 0);
 
@@ -183,7 +186,7 @@ export default function Armory({ save, onAction, onClose, mode }: {
         {tab === 'supplies' ? (
           <div className="space-y-2">
             {editing && <p className="text-xs leading-relaxed text-white/65">先在仓库买入并持有药品/投掷物，再勾选本次携带量；出击时从库存扣除，成功撤离后归还并加上路上搜到的补给。投掷物携带总数上限 {CONSUMABLE_LIMITS.totalThrowables}，库存无上限。</p>}
-            <ul className="grid gap-2 sm:grid-cols-2">
+            <ul className="armory-supply-grid grid gap-2 sm:grid-cols-2">
               {supplyRows.map((row) => {
                 const noStock = row.count <= row.carried;
                 const atMax = row.carried >= row.max || (row.key !== 'bandages' && row.key !== 'medkits' && throwableTotal >= CONSUMABLE_LIMITS.totalThrowables);
@@ -212,12 +215,21 @@ export default function Armory({ save, onAction, onClose, mode }: {
           </div>
         ) : tab === 'shop' ? (
           <div className="shop-browser">
-            <SelectionReel label="商店商品" activeIndex={shopRows.indexOf(shopItem)}
-              onPick={(index) => setShopSelection(shopRows[index].id)}
-              items={shopRows.map((def) => ({ id: def.id, content: <>
-                <GearIcon id={def.id} className="size-10 shrink-0" />
-                <span><strong>{def.name}</strong><small>{RARITY_NAMES[def.rarity]} · ¥{fmtMoney(def.value)} · 在库 {ownedCount(def.id)}</small></span>
-              </> }))} />
+            <section className="shop-list-panel" aria-label="商店商品">
+              <ul className="shop-product-list">
+                {shopRows.slice(shopPage * shopPageSize, (shopPage + 1) * shopPageSize).map((def) => (
+                  <li key={def.id}>
+                    <button type="button" className="lobby-button shop-product"
+                      aria-pressed={def.id === shopItem?.id} onClick={() => setShopSelection(def.id)}>
+                      <GearIcon id={def.id} className="size-8 shrink-0" />
+                      <span><strong>{def.name}</strong><small>{RARITY_NAMES[def.rarity]} · ¥{fmtMoney(def.value)} · 在库 {ownedCount(def.id)}</small></span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <PageControls page={shopPage} pages={Math.ceil(shopRows.length / shopPageSize)}
+                onPage={(page) => setShopSelection(shopRows[page * shopPageSize].id)} />
+            </section>
             {shopItem && <section className="shop-detail glass-panel" aria-label="商品详情">
               <div className="shop-exhibit">
                 {shopWeapon
@@ -275,22 +287,18 @@ export default function Armory({ save, onAction, onClose, mode }: {
           <div className="space-y-3">
             <div className="armory-filters" aria-label="装备筛选" role="group">
               {CATEGORIES.map((c) => (
-                <button key={c} type="button" aria-pressed={category === c} className="armory-filter" onClick={() => setCategory(c)}>{c}</button>
+                <button key={c} type="button" aria-pressed={category === c} className="armory-filter" onClick={() => { setCategory(c); setOwnedPage(0); }}>{c}</button>
               ))}
-              <select aria-label="排序方式" value={sort} onChange={(e) => setSort(e.target.value as SortBy)} className="ml-auto min-h-8 rounded-md border border-white/20 bg-[#171b20] px-2 text-xs text-white/80">
+              <select aria-label="排序方式" value={sort} onChange={(e) => { setSort(e.target.value as SortBy); setOwnedPage(0); }} className="ml-auto min-h-8 rounded-md border border-white/20 bg-[#171b20] px-2 text-xs text-white/80">
                 <option value="value">按价值</option>
                 <option value="rarity">按稀有度</option>
                 <option value="name">按名称</option>
               </select>
             </div>
-            {groups.length ? groups.map((group) => (
-              <div key={group.name} className="space-y-2">
-                <h3 className="flex items-center gap-2 text-xs font-bold tracking-widest text-[#ffd98a]">
-                  {group.name}<span className="font-num text-white/45">{group.rows.reduce((n, item) => n + item.count, 0)} 件</span>
-                  <span className="h-px flex-1 bg-white/10" />
-                </h3>
-                <ul className={cn('grid gap-2', group.rows.length > 1 ? 'sm:grid-cols-2' : 'mx-auto w-full max-w-sm')}>
-                  {group.rows.map((item) => {
+            {visibleOwned.length ? (
+              <>
+                <ul className="armory-owned-page">
+                  {visibleOwned.map((item) => {
                     const def = gearDef(item.id)!;
                     const slot: 'weapon' | 'armor' = def.kind === 'armor' ? 'armor' : 'weapon';
                     const equipped = sameGear(selected[slot], item);
@@ -337,21 +345,24 @@ export default function Armory({ save, onAction, onClose, mode }: {
                           <button type="button" className="armory-quiet armory-sell" disabled={equipped} title={equipped ? '已配装的物品无法卖出' : '卖出一件'} onClick={() => onAction({ type: 'sell', target: { kind: 'gear', gear: item } })}>卖出 ¥{fmtMoney(sell)}</button>
                           </div>
                         </div>
-                        <details className="armory-details">
+                        <details className="armory-details" name="armory-gear-detail">
                           <summary>
-                            <span>{slot === 'weapon' ? '属性与改造' : '护甲改装'}</span>
+                            <span className="armory-detail-label">{slot === 'weapon' ? '属性与改造' : '护甲改装'}</span>
+                            <span className="armory-detail-return">{english ? 'Back to Gear List' : '返回装备列表'}</span>
                             <span className="font-num">{activeCount}/{slots}</span>
                           </summary>
-                          <div className="space-y-2 pb-1 pt-2">
-                            {base && <WeaponStats base={base} tuned={gunWithMods(def.weapon!, mods) ?? base} />}
-                            <div className="flex items-center gap-1 text-[11px] text-white/55">
-                              <span>{slot === 'weapon' ? '改造槽' : '护甲改装'}</span>
-                              {Array.from({ length: slots }, (_, i) => (
-                                <span key={i} className={cn('size-2 rounded-full', i < activeCount ? 'bg-[#9fe6ff]' : 'bg-white/20')} />
-                              ))}
-                              {full && <span className="text-[#ffd376]">已满 · 同类改造不可重复</span>}
+                          <div className="armory-detail-body" data-weapon={!!base}>
+                            <div className="armory-detail-stats">
+                              {base && <WeaponStats base={base} tuned={gunWithMods(def.weapon!, mods) ?? base} />}
+                              <div className="flex items-center gap-1 text-[11px] text-white/55">
+                                <span>{slot === 'weapon' ? '改造槽' : '护甲改装'}</span>
+                                {Array.from({ length: slots }, (_, i) => (
+                                  <span key={i} className={cn('size-2 rounded-full', i < activeCount ? 'bg-[#9fe6ff]' : 'bg-white/20')} />
+                                ))}
+                                {full && <span className="text-[#ffd376]">已满 · 同类改造不可重复</span>}
+                              </div>
                             </div>
-                            <div className="flex flex-wrap gap-1.5">
+                            <div className="armory-detail-mods flex flex-wrap gap-1.5">
                               {slot === 'weapon' ? (availableMods as TuneType[]).map((t) => {
                                 const active = mods.includes(t);
                                 const disabled = active || full || save.stash < price;
@@ -381,8 +392,9 @@ export default function Armory({ save, onAction, onClose, mode }: {
                     );
                   })}
                 </ul>
-              </div>
-            )) : <div className="armory-empty"><p>这个分类还没有装备。</p><button type="button" className="armory-primary" onClick={openWeaponShop}>去商店买一把武器</button></div>}
+                <PageControls page={displayedPage} pages={ownedPages} onPage={setOwnedPage} />
+              </>
+            ) : <div className="armory-empty"><p>这个分类还没有装备。</p><button type="button" className="armory-primary" onClick={openWeaponShop}>去商店买一把武器</button></div>}
           </div>
         ) : (
           <div className="armory-empty">

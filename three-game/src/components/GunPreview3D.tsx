@@ -157,21 +157,22 @@ export default function GunPreview3D({ weaponId, mods, className, wideFraming = 
     scene.add(key);
     const rim = new THREE.DirectionalLight(0xffc37a, 1.1);
     rim.position.set(-6, 3.5, -5); scene.add(rim);
-    scene.add(new THREE.HemisphereLight(0x8d97a5, 0x1a1c17, 0.75));
+    scene.add(new THREE.HemisphereLight(0xfff1dd, 0x7a5c44, 0.75));
 
+    // 毛绒主题：展台与地面换成暖色毡布/木色，不再是近黑金属。
     const floor = new THREE.Mesh(
       new THREE.CircleGeometry(16, 48),
-      new THREE.MeshStandardMaterial({ color: 0x191c1f, roughness: 0.95, metalness: 0 }),
+      new THREE.MeshStandardMaterial({ color: 0xe6cf9f, roughness: 1, metalness: 0 }),
     );
     floor.rotation.x = -Math.PI / 2;
     scene.add(floor);
 
     const pedestal = new THREE.Group();
     const pedTop = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 2.05, PEDESTAL_TOP_HEIGHT, 28),
-      new THREE.MeshStandardMaterial({ color: 0x232528, roughness: 0.72, metalness: 0.35, flatShading: true }));
+      new THREE.MeshStandardMaterial({ color: 0xf3e2c0, roughness: 0.9, metalness: 0, flatShading: true }));
     pedTop.position.y = PEDESTAL_TOP_Y;
     const pedBase = new THREE.Mesh(new THREE.CylinderGeometry(2.15, 2.35, 0.58, 28),
-      new THREE.MeshStandardMaterial({ color: 0x222428, roughness: 0.7, metalness: 0.4, flatShading: true }));
+      new THREE.MeshStandardMaterial({ color: 0xd9bd8a, roughness: 0.9, metalness: 0, flatShading: true }));
     pedBase.position.y = 0.29;
     const pedRing = new THREE.Mesh(new THREE.TorusGeometry(2.02, 0.035, 8, 48),
       new THREE.MeshStandardMaterial({ color: 0xe2a63d, roughness: 0.35, metalness: 0.8, emissive: 0x59390a }));

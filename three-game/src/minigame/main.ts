@@ -468,7 +468,7 @@ function loop() {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'alphabetic';
       ctx.font = `700 ${Math.round(Math.min(W, H) * 0.06)}px "PingFang SC", sans-serif`;
-      ctx.fillText('鸭鸭鸭行动 3D', W / 2, H / 2 - 30);
+      ctx.fillText('小鸭特攻', W / 2, H / 2 - 30);
       ctx.fillStyle = '#f2efe6';
       ctx.font = `400 ${Math.round(Math.min(W, H) * 0.035)}px "PingFang SC", sans-serif`;
       ctx.fillText('当前微信版本不支持 WebGL2，无法启动 3D 画面。', W / 2, H / 2 + 10);

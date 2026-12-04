@@ -1,7 +1,7 @@
 import { WEAPON_CACHE_LOOT } from './warehouse';
 import {
   ARMORS, CHILL_WEAPONS, CONTAINER_DEFS, ENEMIES, EXPLOSIVE_WEAPONS, EXTRACT_TIME, ITEM_BANDAGE, ITEM_FIRE, ITEM_FLASH, ITEM_GRENADE, ITEM_MEDKIT, ITEM_SMOKE, VENDING_LOOT,
-  LOADOUTS, findLoadout, LOOT, LOOT_BY_RARITY, RAID_TIME, RARITY_COLORS, RARITY_NAMES, SEARCH_TIME, SHOTGUN_CLOSE_BONUS, SHOTGUN_CLOSE_RANGE, SHOTGUN_FAR_FALLOFF, SHOTGUN_FAR_RANGE, SNIPER_CRIT_MULT, SNIPER_CRIT_RATE, THROWABLE_IDS, THROWABLES, WEAPONS, armorById, characterArmor, characterMoveSpeed, characterWeaponBonus, fmtMoney, getCharacter, weaponCategory, weaponItem, weaponPassive, weaponProjectile,
+  EMPTY_LOADOUT, LOADOUTS, findLoadout, LOOT, LOOT_BY_RARITY, RAID_TIME, RARITY_COLORS, RARITY_NAMES, SEARCH_TIME, SHOTGUN_CLOSE_BONUS, SHOTGUN_CLOSE_RANGE, SHOTGUN_FAR_FALLOFF, SHOTGUN_FAR_RANGE, SNIPER_CRIT_MULT, SNIPER_CRIT_RATE, THROWABLE_IDS, THROWABLES, WEAPONS, armorById, characterArmor, characterMoveSpeed, characterWeaponBonus, fmtMoney, getCharacter, weaponCategory, weaponItem, weaponPassive, weaponProjectile,
   QUAKE_STEPS, SKILL_BASE, type BossSkillKind, type CharacterDef, type CharacterId, type CharacterUpgrades, type EnemyDef, type EnemyType, type ItemDef, type Loadout, type ThrowableId, type WeaponDef,
 } from './data';
 import { buildTrainingMap, getRaidMap, F_BULLET, F_MOVE, F_SIGHT, F_VEHICLE_BANK, type GameMap, type RaidMapId, type Solid } from './map';
@@ -99,6 +99,8 @@ export interface RaidResult {
   time: number; score: number; kit: string; kitCost: number; best: ResultItem | null;
   cashValue: number; foundGear: GearItem[]; usedGear: GearItem[];
   foundSupplies: ConsumableLoadout; usedSupplies: ConsumableLoadout;
+  extraction: { healthRatio: number; kills: number; bossKills: number } | null;
+  startedWithoutGear: boolean;
 }
 
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
@@ -244,6 +246,7 @@ export class Game {
   viewH = 720;
   barrels: Solid[];
   onGameOver: (r: RaidResult) => void = () => {};
+  private extractionResult: RaidResult['extraction'] = null;
   private hit: Hit = { t: 0, s: null, nx: 0, ny: 0 };
   private mv = { x: 0, y: 0 };
   private fd = { x: 0, y: 0 };
@@ -275,6 +278,7 @@ export class Game {
 
   private resetWorld() {
     this.warehouseGear = undefined;
+    this.extractionResult = null;
     this.bagOpen = false;
     this.input.bagOpen = false;
     this.input.interactVisible = false;
@@ -349,12 +353,13 @@ export class Game {
   private upgrades: CharacterUpgrades = { capacity: 0, rollCd: 0, speed: 0 };
 
   private makePlayer(x: number, y: number, kit: Loadout, character = getCharacter(), armorTune = armorCombatStats([])): Player {
-    const armor = characterArmor(character, kit.armor);
+    const unarmed = kit.id === EMPTY_LOADOUT.id;
+    const armor = unarmed ? 0 : characterArmor(character, kit.armor);
     const u = this.upgrades;
     return {
       character, x, y, vx: 0, vy: 0, kvx: 0, kvy: 0, r: 15, aim: 0, hp: 120, maxHp: 120, armor, armorMax: armor,
       armorRegen: armorTune.regen, armorAbsorb: armorTune.absorb, armorAegis: armorTune.aegis, armorInvuln: 0, armorAegisCd: 0, noHitT: 0,
-      weapons: [kit.primary ? this.makeWeapon(kit.primary) : null, this.makeWeapon('pistol')], cur: kit.primary ? 0 : 1,
+      weapons: [kit.primary ? this.makeWeapon(kit.primary) : null, unarmed ? null : this.makeWeapon('pistol')], cur: kit.primary || unarmed ? 0 : 1,
       rollT: 0, rollCd: 0, rollDx: 0, rollDy: 0, rollCdMax: Math.max(0.37, 0.72 - u.rollCd * 0.07), speedMul: 1 + u.speed * 0.06,
       healT: 0, healDur: 0, healType: null,
       bandages: kit.bandages, medkits: kit.medkits,
@@ -438,8 +443,8 @@ export class Game {
     const customGear = !training && kitId === WAREHOUSE_KIT ? gear : undefined;
     // The browser passes gear even for presets. Other shells can still use the original loot rules.
     this.warehouseGear = !training && gear ? customGear ?? {} : undefined;
-    const kit = customGear ? warehouseLoadout(customGear)
-      : findLoadout(training ? LOADOUTS[0].id : kitId) ?? LOADOUTS[0];
+    const kit = training ? LOADOUTS[0] : customGear ? warehouseLoadout(customGear)
+      : kitId === EMPTY_LOADOUT.id ? EMPTY_LOADOUT : findLoadout(kitId) ?? LOADOUTS[0];
     this.kit = kit;
     const sp = this.map.spawns[Math.floor(Math.random() * this.map.spawns.length)];
     const tunedArmor = this.warehouseGear?.armor;
@@ -1357,9 +1362,9 @@ export class Game {
       if (index < 0) this.msg('背包里没有武器', '#ffd98a');
       else this.equipFromBag(index, p.cur);
     }
-    const w = p.weapons[p.cur] ?? p.weapons[1]!;
-    this.updateWeaponTimer(w, dt);
-    if (inp.consume('reload')) this.startReload(w);
+    const w = p.weapons[p.cur] ?? p.weapons[1];
+    if (w) this.updateWeaponTimer(w, dt);
+    if (inp.consume('reload') && w) this.startReload(w);
 
     if (inp.consume('roll')) this.bufRoll = 0.18;
     this.bufRoll -= dt;
@@ -1397,7 +1402,7 @@ export class Game {
       let speed = characterMoveSpeed(p.character) * p.speedMul;
       if (p.healT > 0) speed *= 0.5;
       if (p.chillT > 0) speed *= 0.62;
-      if (w.def.id === 'lmg') speed *= 0.9;
+      if (w?.def.id === 'lmg') speed *= 0.9;
       const k = Math.min(1, dt * 20);
       p.vx += (mx * speed - p.vx) * k;
       p.vy += (my * speed - p.vy) * k;
@@ -1429,14 +1434,14 @@ export class Game {
     }
 
     const firing = inp.firing();
-    if (firing && p.rollT <= 0) {
+    if (w && firing && p.rollT <= 0) {
       if (p.healT > 0) { p.healT = 0; p.healType = null; this.msg('治疗被打断', '#aaa'); }
       if (w.reloadT <= 0 && w.cd <= 0) {
         if (w.ammo > 0) this.playerFire(w);
         else { this.sfx.play('empty'); this.startReload(w); }
       }
     }
-    if (w.ammo === 0 && w.reloadT <= 0 && !firing) this.startReload(w);
+    if (w?.ammo === 0 && w.reloadT <= 0 && !firing) this.startReload(w);
 
     const z = this.map.zones.find((zz) => p.x >= zz.x && p.x < zz.x + zz.w && p.y >= zz.y && p.y < zz.y + zz.h);
     if (z && z.name !== this.zoneName) { this.zoneName = z.name; this.zoneT = 2.6; }
@@ -2022,6 +2027,9 @@ export class Game {
     this.search = null;
     const p = this.player;
     if (outcome === 'extract') {
+      // Capture the challenge conditions before the extraction celebration plays out.
+      const bossKills = Object.entries(this.stats.killsBy).reduce((total, [type, count]) => total + (ENEMIES[type as EnemyType]?.boss ? count : 0), 0);
+      this.extractionResult = { healthRatio: p.hp / p.maxHp, kills: this.stats.kills, bossKills };
       const celebrations = p.weapons[p.cur] ? ARMED_CELEBRATIONS : UNARMED_CELEBRATIONS;
       this.extractCelebration = celebrations[randInt(0, celebrations.length - 1)];
       this.sfx.play('extract');
@@ -2068,6 +2076,7 @@ export class Game {
       cashValue, foundGear: gear.map((it) => ({ id: it.def.id, tuned: false })),
       usedGear: this.warehouseGear ? raidGearItems(this.warehouseGear) : [],
       foundSupplies, usedSupplies,
+      extraction: this.extractionResult, startedWithoutGear: this.kit.id === EMPTY_LOADOUT.id,
     };
   }
 

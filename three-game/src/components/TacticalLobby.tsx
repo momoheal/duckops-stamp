@@ -121,8 +121,10 @@ export function OperatorCarousel({ character, onSelect }: { character: Character
       </div>
       <aside className="glass-panel operator-dossier stagger-in" aria-live="polite">
         <h3>{character.name}</h3>
-        <div><span>武器专精</span><strong>{character.specialty.description}</strong></div>
-        <div><span>人物特性</span><strong>{character.trait.description}</strong></div>
+        <dl className="operator-dossier-grid">
+          <div><dt>武器专精</dt><dd>{character.specialty.description}</dd></div>
+          <div><dt>人物特性</dt><dd>{character.trait.description}</dd></div>
+        </dl>
         <small>护甲按二级甲计算</small>
       </aside>
     </div>

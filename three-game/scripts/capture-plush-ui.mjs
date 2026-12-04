@@ -1,0 +1,321 @@
+/**
+ * Usage: node scripts/capture-plush-ui.mjs <outDir> [Vite URL]
+ * Screenshots every front-end surface of the 3D build (lobby steps, dialogs, HUD, pause, results)
+ * in headless Chrome so a UI restyle can be reviewed side by side.
+ */
+import { spawn, execSync } from 'node:child_process';
+import { mkdir, writeFile, mkdtemp, readFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const out = resolve(process.argv[2] || resolve(root, 'docs/plush-ui'));
+const source = new URL(process.argv[3] || 'http://localhost:5177/');
+const only = new Set(process.argv.slice(4));
+const verifyLayout = process.env.DUCK_VERIFY_LAYOUT === '1';
+const layoutRecords = [];
+// 视口尺寸可用 DUCK_VIEW=390x844 覆盖（竖屏手机检查）。
+const [viewW, viewH] = (process.env.DUCK_VIEW || '1280x720').split('x').map(Number);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const profile = await mkdtemp(resolve(tmpdir(), 'duck-plush-ui-'));
+const chrome = spawn(process.env.DUCK_ART_CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', [
+  '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
+  `--window-size=${viewW},${viewH}`, ...(verifyLayout ? [] : ['--hide-scrollbars']), '--no-first-run', '--disable-extensions',
+  '--mute-audio', '--enable-unsafe-swiftshader', '--force-device-scale-factor=1', '--no-default-browser-check',
+  '--disable-component-update', 'about:blank',
+], { stdio: 'ignore', windowsHide: true });
+
+const errors = [];
+let ws;
+try {
+  await mkdir(out, { recursive: true });
+  let port;
+  for (let i = 0; i < 300 && !port; i++) {
+    try { port = Number((await readFile(resolve(profile, 'DevToolsActivePort'), 'utf8')).split('\n')[0]); } catch {}
+    if (!port) await sleep(150);
+  }
+  if (!port) throw new Error('Chrome DevToolsActivePort missing');
+  let target;
+  for (let i = 0; i < 100 && !target; i++) {
+    try { target = (await (await fetch(`http://localhost:${port}/json/list`, { signal: AbortSignal.timeout(1500) })).json()).find(t => t.type === 'page'); } catch {}
+    if (!target) await sleep(150);
+  }
+  if (!target) throw new Error('Capture Chrome did not start');
+  ws = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((ok, bad) => { ws.onopen = ok; ws.onerror = bad; });
+  let id = 0;
+  const pending = new Map();
+  ws.onmessage = event => {
+    const m = JSON.parse(event.data);
+    if (m.id) { const p = pending.get(m.id); pending.delete(m.id); if (p) m.error ? p.reject(new Error(JSON.stringify(m.error))) : p.resolve(m.result); }
+    else if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails?.exception?.description ?? m.params.exceptionDetails?.text);
+    else if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') {
+      errors.push(m.params.args.map(a => a.value ?? a.description).join(' '));
+    }
+  };
+  const send = (method, params = {}) => new Promise((ok, bad) => {
+    const n = ++id;
+    const timer = setTimeout(() => { pending.delete(n); bad(new Error('CDP timeout ' + method)); }, 60000);
+    pending.set(n, { resolve: v => { clearTimeout(timer); ok(v); }, reject: e => { clearTimeout(timer); bad(e); } });
+    ws.send(JSON.stringify({ id: n, method, params }));
+  });
+  const evaluate = async expression => {
+    const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+    if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
+    return r.result.value;
+  };
+  const waitFor = async (expression, label, tries = 500) => {
+    for (let i = 0; i < tries; i++) { if (await evaluate(expression)) return; await sleep(600); }
+    throw new Error('timeout waiting for ' + label);
+  };
+  const click = async expression => {
+    const ok = await evaluate(`(() => { const b = [...document.querySelectorAll('button')].find(b => !b.disabled && (${expression})); if (!b) return false; b.click(); return true; })()`);
+    if (!ok) throw new Error('button not found: ' + expression);
+    await sleep(320);
+  };
+  const shot = async name => {
+    if (only.size && !only.has(name)) return;
+    await evaluate('document.fonts.ready.then(() => true)');
+    await sleep(260);
+    if (verifyLayout) {
+      const layout = await evaluate(`(() => {
+        const visible = e => e.getClientRects().length > 0;
+        const selectors = '.lobby-home, .lobby-step-body, dialog[open] .lobby-dialog-content, dialog[open] .lobby-dialog-content > .scroll-y, .war-table-chart, .zone-board-list, .kit-inspection, .kit-options, .doctrine-intel, .pl-overlay, .zone-boss-names, .shop-browser';
+        const viewport = { width: innerWidth, height: innerHeight };
+        const overflow = [...document.querySelectorAll(selectors)].filter(visible).filter(e => e.scrollHeight - e.clientHeight > 4 || e.scrollWidth - e.clientWidth > 4)
+          .map(e => ({ element: e.className, x: e.scrollWidth - e.clientWidth, y: e.scrollHeight - e.clientHeight }));
+        const important = '.lobby-step-actions button, .operator-dossier-grid, .kit-weapon-stage, .kit-stats, .kit-budget, .kit-custom .lobby-button, .zone-map-legend, .zone-board-list, .shop-purchase, .shop-intel dl, .museum-exhibit dl, .pl-achievement-card, .pl-actions';
+        const clipped = [...document.querySelectorAll(important)].filter(visible).filter(e => {
+          const r = e.getBoundingClientRect();
+          const box = e.closest('dialog[open] .lobby-dialog-content, .lobby-step-body, .pl-overlay')?.getBoundingClientRect();
+          return r.top < Math.max(0, box?.top ?? 0) - 4 || r.bottom > Math.min(innerHeight, box?.bottom ?? innerHeight) + 4;
+        }).map(e => e.className || e.tagName);
+        const overlaps = ['.kit-inspection > *', '.kit-preview > *', '.kit-options > *'].flatMap(selector => {
+          const sections = [...document.querySelectorAll(selector)].filter(visible);
+          return sections.slice(1).flatMap((node, i) => sections[i].getBoundingClientRect().bottom > node.getBoundingClientRect().top + 2
+            ? [[sections[i].className, node.className]] : []);
+        });
+        return { viewport, overflow, clipped, overlaps, stalePrompts: !!document.querySelector('.pl-prompts'),
+          title: document.title, royalLegend: !!document.querySelector('.zone-map-legend [data-marker="royal"]') };
+      })()`);
+      layoutRecords.push({ name, ...layout });
+      await writeFile(resolve(out, 'layout-check.json'), JSON.stringify({ layoutRecords, errors }, null, 2));
+    }
+    const { data } = await send('Page.captureScreenshot', { format: 'png' });
+    await writeFile(resolve(out, `${name}.png`), Buffer.from(data, 'base64'));
+    console.log('shot', name);
+  };
+
+  await send('Page.enable');
+  await send('Runtime.enable');
+  await send('Emulation.setDeviceMetricsOverride', { width: viewW, height: viewH, deviceScaleFactor: 1, mobile: viewW < 600 });
+  if (verifyLayout) await send('Page.addScriptToEvaluateOnNewDocument', { source: `
+    localStorage.setItem('duckops3d.save.v1', JSON.stringify({
+      trainingCompleted: true, extracts: 12, stash: 5000000,
+      warehouse: { items: ['w_rifle','w_smg','w_hk416','w_s12k','armor1','armor2','armor3','armor4'].map(id => ({ id, count: 2, tuned: false })),
+        selected: { weapon: {id:'w_rifle', tuned:false}, armor: {id:'armor2', tuned:false} } },
+      scores: Array.from({length:10}, (_,i)=>({score:1000-i,value:800,kills:2,time:90,date:i+1,outcome:'extract',kit:'assault',mapId:'island',characterId:'duck'}))
+    }));
+  ` });
+  await send('Page.navigate', { url: source.href });
+  await waitFor(`!!window.__duck && !!document.querySelector('.lobby') && !document.querySelector('.game-loading')`, 'lobby ready');
+  await evaluate(`Promise.all([document.fonts.load('700 20px "DuckOps Numbers"'),document.fonts.load('400 20px "DuckOps Display"'),document.fonts.load('400 16px "DuckOps Text SC"')]).then(()=>true)`);
+  await sleep(600);
+
+  const closeDialogs = async () => {
+    for (let i = 0; i < 4; i++) {
+      const closed = await evaluate(`(() => { const b = [...document.querySelectorAll('dialog[open] button')].find(b => b.textContent.trim() === '关闭'); if (!b) return false; b.click(); return true; })()`);
+      if (!closed) break;
+      await sleep(300);
+    }
+  };
+
+  // 载入画面在首帧就绪后会被卸载，这里按同样的结构临时挂一份用于截图检查。
+  await evaluate(`(() => {
+    const art = document.createElement('div');
+    art.className = 'game-loading';
+    art.id = 'capture-loading';
+    art.innerHTML = '<div class="game-loading-art"><img src="/src/assets/plush-cover.webp" alt=""><span class="game-loading-wordmark" lang="en">DUCKOPS</span></div><div class="game-loading-label">正在载入行动</div>';
+    // 挂到 .plush-ui 作用域里，主题层才会生效（真实渲染路径就在根节点内）。
+    (document.querySelector('.plush-ui') || document.body).append(art);
+    return true;
+  })()`);
+  await sleep(500);
+  await shot('00-loading');
+  await evaluate(`document.getElementById('capture-loading')?.remove()`);
+
+  await shot('01-home');
+
+  await click(`b.textContent.includes('背包')`);
+  await waitFor(`!!document.querySelector('dialog[open]')`, 'warehouse dialog');
+  await shot('02-warehouse');
+  if (verifyLayout) {
+    await evaluate("document.querySelector('dialog[open] .armory-details summary')?.click()");
+    await shot('02b-warehouse-detail');
+    await click("b.textContent.trim() === '药品与投掷物'");
+    await shot('02c-supplies');
+    await click("b.textContent.trim() === '角色强化'");
+    await shot('02d-upgrades');
+  }
+  await closeDialogs();
+
+  await click(`b.textContent.includes('设置')`);
+  await waitFor(`!!document.querySelector('dialog[open]')`, 'settings dialog');
+  await shot('03-settings');
+  if (verifyLayout) {
+    await click("b.textContent.trim() === '本地排行榜'");
+    await shot('03b-lobby-scores');
+    await click("b.closest('dialog[open]') && b.textContent.trim() === '关闭'");
+    await click("b.textContent.trim() === '隐私政策'");
+    await waitFor("document.querySelector('dialog[open] iframe')?.srcdoc.includes('《小鸭特攻》')", 'updated privacy policy');
+    await shot('03c-privacy');
+    await click("b.closest('dialog[open]') && b.textContent.trim() === '下一页'");
+    await shot('03d-privacy-next');
+    await click("b.closest('dialog[open]') && b.textContent.trim() === '关闭'");
+  }
+  await click(`b.textContent.includes('操作与规则')`);
+  await sleep(400);
+  await shot('04-help');
+  await closeDialogs();
+
+  await click(`b.textContent.trim() === '成就'`);
+  await waitFor(`!!document.querySelector('dialog[open]')`, 'achievements dialog');
+  await sleep(600);
+  await shot('04b-achievements');
+  if (verifyLayout) await waitFor(
+    "document.querySelectorAll('.pl-achievement-icon').length === 8 && [...document.querySelectorAll('.pl-achievement-icon')].every(img => img.complete && img.naturalWidth > 0)",
+    'all eight achievement images', 8);
+  await closeDialogs();
+
+  await click(`b.textContent.trim() === '正式行动' || b.textContent.includes('准备出击')`);
+  await waitFor(`document.querySelector('.lobby')?.getAttribute('data-stage') === 'character'`, 'character step');
+  await sleep(500);
+  await shot('05-character');
+
+  await click(`b.textContent.includes('下一步：选择装备')`);
+  await waitFor(`document.querySelector('.lobby')?.getAttribute('data-stage') === 'equipment'`, 'equipment step');
+  await sleep(700);
+  if (verifyLayout) await waitFor("document.querySelectorAll('.kit-custom .lobby-button').length === 2", 'two custom loadout actions', 8);
+  await shot('06-equipment');
+  if (verifyLayout) {
+    await click("b.textContent.trim() === '自定义配装'");
+    await shot('06b-custom-loadout');
+    await evaluate("document.querySelector('dialog[open] .armory-details summary')?.click()");
+    await shot('06c-custom-detail');
+    await closeDialogs();
+  }
+
+  await click(`b.textContent.includes('下一步：选择战区')`);
+  await waitFor(`document.querySelector('.lobby')?.getAttribute('data-stage') === 'map'`, 'map step');
+  await sleep(900);
+  await shot('07-map');
+  if (verifyLayout) {
+    await click("b.dataset.zoneId === 'hatchery'");
+    await shot('07a-hatchery');
+    await click("b.dataset.zoneId === 'mausoleum'");
+    await shot('07b-royal-map');
+    await click("b.dataset.zoneId === 'island'");
+  }
+
+  await click(`b.hasAttribute('data-deploy')`);
+  await waitFor(`!!document.querySelector('.deploy-loading')`, 'deploy splash', 60);
+  await sleep(700);
+  await shot('07b-deploy');
+  await waitFor(`window.__duck?.mode && !document.querySelector('.lobby') && !document.querySelector('.deploy-loading')`, 'raid entered', 400);
+  await sleep(900);
+  await shot('08-hud');
+
+  await evaluate(`(() => { window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true })); return true; })()`);
+  await sleep(500);
+  await shot('09-pause');
+  if (verifyLayout) {
+    await click("b.textContent.includes('放弃行动 ·')");
+    await shot('09b-pause-quit-confirm');
+    await click("b.closest('dialog[open]') && b.textContent.trim() === '取消'");
+    await click("b.textContent.trim() === '重新部署'");
+    await shot('09c-pause-restart-confirm');
+    await click("b.closest('dialog[open]') && b.textContent.trim() === '取消'");
+  }
+  await evaluate(`window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true }))`);
+  await sleep(400);
+
+  if (verifyLayout) {
+    await evaluate(`(() => {
+      const g = window.__duck;
+      g.t = 95; g.finish('extract');
+      const r = g.buildResult();
+      r.items = Array.from({ length: 24 }, (_,i)=>({name:'演练物资 '+i,value:10000+i,icon:'📦',rarity:i%6}));
+      r.value = 240000;
+      g.onGameOver(r);
+    })()`);
+  } else await evaluate(`(() => {
+    const g = window.__duck, p = g.player, z = g.extracts && g.extracts[0];
+    if (!z) return false;
+    p.x = z.x; p.y = z.y; g.cam.x = p.x; g.cam.y = p.y; g.cam.sx = 0; g.cam.sy = 0;
+    g.exZone = z; g.exProg = 5.6;
+    return true;
+  })()`);
+  await waitFor(`!document.querySelector('.lobby') && [...document.querySelectorAll('button')].some(b => /再次部署|再练一次|返回大厅/.test(b.textContent))`, 'results screen', 400);
+  await sleep(1800);
+  await shot('10-results');
+  if (verifyLayout) {
+    await click("b.closest('.pl-result-inventory') && b.textContent.trim() === '下一页'");
+    await shot('10b-results-next');
+    await click("b.textContent.trim() === '本地排行榜'");
+    await shot('10c-result-scores');
+    await click("b.textContent.trim() === '返回结算'");
+  }
+
+  // 回到大厅，补截商店与武器博物馆（这两处也有 3D 展台）。
+  // 先在商店买一把武器，博物馆才有藏品可看。
+  await click(`b.textContent.includes('返回大厅')`);
+  await waitFor(`!!document.querySelector('.lobby') && document.querySelector('.lobby')?.getAttribute('data-stage') === 'home'`, 'back to lobby', 200);
+  await sleep(800);
+  await click(`b.textContent.includes('背包')`);
+  await waitFor(`!!document.querySelector('dialog[open]')`, 'warehouse dialog again');
+  await click(`b.textContent.trim() === '商店'`);
+  await sleep(1000);
+  await shot('12-shop');
+  if (verifyLayout) {
+    await click("b.closest('.shop-list-panel') && b.textContent.trim() === '下一页'");
+    await shot('12b-shop-next');
+    await click("b.closest('.armory-shop-filters') && b.textContent.trim() === '武器'");
+  }
+  await click(`b.getAttribute('aria-label')?.startsWith('购买')`);
+  await sleep(700);
+  await closeDialogs();
+  await sleep(400);
+  await click(`b.textContent.includes('武器博物馆')`);
+  await sleep(1600);
+  await shot('11-museum');
+  await click(`b.textContent.trim() === '改装'`);
+  await sleep(900);
+  await shot('11b-museum-tuning');
+  await click(`b.textContent.trim() === '概览'`);
+  await sleep(500);
+  await click(`b.textContent.includes('试射')`);
+  await sleep(1600);
+  await shot('13-trial');
+  await closeDialogs();
+
+  if (verifyLayout) {
+    const mapLegendOk = layoutRecords.find(r => r.name === '07-map')?.royalLegend === false
+      && layoutRecords.find(r => r.name === '07a-hatchery')?.royalLegend === false
+      && layoutRecords.find(r => r.name === '07b-royal-map')?.royalLegend === true;
+    await writeFile(resolve(out, 'layout-check.json'), JSON.stringify({ layoutRecords, mapLegendOk, errors }, null, 2));
+    const invalid = layoutRecords.filter(r => r.overflow.length || r.clipped.length || r.overlaps.length || r.stalePrompts || r.title !== '小鸭特攻');
+    if (invalid.length || !mapLegendOk) {
+      console.error('LAYOUT CHECK:', JSON.stringify({ invalid, mapLegendOk }));
+      process.exitCode = 1;
+    }
+  }
+  if (errors.length) {
+    console.error('PAGE ERRORS:', errors.slice(0, 12));
+    process.exitCode = 1;
+  }
+} finally {
+  if (errors.length) console.error('PAGE ERRORS:', errors.slice(0, 12));
+  ws?.close();
+  try { execSync(`taskkill /PID ${chrome.pid} /T /F`, { stdio: 'ignore' }); } catch { chrome.kill(); }
+}

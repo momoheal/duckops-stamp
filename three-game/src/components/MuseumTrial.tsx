@@ -102,11 +102,12 @@ export default function MuseumTrial({ base, mods, sfx }: { base: WeaponDef; mods
       for (const ring of [1, .72, .44, .15]) {
         ctx.beginPath();
         ctx.arc(bx, by, size * ring, 0, Math.PI * 2);
-        ctx.strokeStyle = ring === .15 ? '#ccb777' : '#8f96756b';
+        // 毛绒主题：靶环/准星/弹着点改成线色与红色，落在奶油毡布靶面上才看得清。
+        ctx.strokeStyle = ring === .15 ? '#e2604a' : '#b98a55a8';
         ctx.stroke();
       }
       const reticle = clamp(size * spread * .85, 3, size * .4);
-      ctx.strokeStyle = '#f4df9c';
+      ctx.strokeStyle = '#4b3323';
       ctx.beginPath();
       ctx.moveTo(bx - reticle, by); ctx.lineTo(bx - 2, by);
       ctx.moveTo(bx + 2, by); ctx.lineTo(bx + reticle, by);
@@ -120,11 +121,11 @@ export default function MuseumTrial({ base, mods, sfx }: { base: WeaponDef; mods
         const age = Math.max(0, now - shot.at);
         const power = Math.max(0, 1 - age / 110);
         if (power > 0) {
-          ctx.fillStyle = `rgba(255,189,63,${power * .85})`;
+          ctx.fillStyle = `rgba(255,170,60,${power * .85})`;
           ctx.beginPath();
           ctx.ellipse(muzzleX + 6, muzzleY, (8 + 14 * power) * flash, (3 + 6 * power) * flash, 0, 0, Math.PI * 2);
           ctx.fill();
-          ctx.fillStyle = `rgba(255,249,184,${power})`;
+          ctx.fillStyle = `rgba(255,205,105,${power})`;
           ctx.fillRect(muzzleX - 1, muzzleY - 1, 13 * power * flash, 3 * flash);
         }
         if (age < 390 && gun.sound !== 'explosion') {
@@ -132,7 +133,7 @@ export default function MuseumTrial({ base, mods, sfx }: { base: WeaponDef; mods
           ctx.save();
           ctx.translate(muzzleX - gunWidth * .19 - 26 * t, muzzleY - Math.sin(t * Math.PI) * 24 + 28 * t);
           ctx.rotate(t * 11);
-          ctx.fillStyle = `rgba(238,187,91,${1 - t})`;
+          ctx.fillStyle = `rgba(214,140,60,${1 - t})`;
           ctx.fillRect(-4, -1.5, 8, 3);
           ctx.restore();
         }
@@ -141,12 +142,12 @@ export default function MuseumTrial({ base, mods, sfx }: { base: WeaponDef; mods
           if (age < 135) {
             ctx.beginPath();
             ctx.moveTo(muzzleX, muzzleY); ctx.lineTo(x, y);
-            ctx.strokeStyle = `rgba(255,221,125,${(1 - age / 135) * .72})`;
+            ctx.strokeStyle = `rgba(143,98,56,${(1 - age / 135) * .72})`;
             ctx.stroke();
           }
           ctx.beginPath();
           ctx.arc(x, y, gun.blast && age < 240 ? 3 + age * .09 : age < 125 ? 4 : 2, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(255,201,91,${Math.max(0, 1 - age / 1750) * (age < 125 ? .94 : .48)})`;
+          ctx.fillStyle = `rgba(226,96,74,${Math.max(0, 1 - age / 1750) * (age < 125 ? .94 : .48)})`;
           ctx.fill();
         }
       }

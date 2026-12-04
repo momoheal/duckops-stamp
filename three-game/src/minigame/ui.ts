@@ -95,7 +95,7 @@ export function drawUi(ctx: CanvasRenderingContext2D, W: number, H: number, s: U
 
   if (s.screen === 'menu') {
     // 标题
-    text(ctx, '鸭鸭鸭行动 3D', 48, 96, 44, ACCENT, 'left', 800);
+    text(ctx, '小鸭特攻', 48, 96, 44, ACCENT, 'left', 800);
     text(ctx, '搜刮 · 战斗 · 撤离', 50, 124, 16, DIM);
 
     // 配装选择（轻量版，军械库深度系统留待下一版）

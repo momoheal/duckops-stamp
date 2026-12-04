@@ -170,13 +170,13 @@ export default function MapPreview3D({ map, level, showMarkers }: {
     if (!element || !container) return;
     let renderer: THREE.WebGLRenderer;
     try {
-      renderer = new THREE.WebGLRenderer({ canvas: element, antialias: true, alpha: false, powerPreference: 'low-power' });
+      renderer = new THREE.WebGLRenderer({ canvas: element, antialias: true, alpha: true, powerPreference: 'low-power' });
     } catch {
       return;
     }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.35));
     renderer.shadowMap.enabled = false;
-    renderer.setClearColor('#101d20');
+    renderer.setClearColor(0x000000, 0);
     const scene = new THREE.Scene();
     scene.add(new THREE.HemisphereLight('#f0fff9', '#6f857f', 1.8));
     const key = new THREE.DirectionalLight('#f6dfb6', 1.7);

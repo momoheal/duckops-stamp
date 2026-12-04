@@ -654,6 +654,11 @@ export interface Loadout {
   throwables: Partial<Record<ThrowableId, number>>;
 }
 
+export const EMPTY_LOADOUT: Loadout = {
+  id: 'empty', name: '零装备', tag: '零成本', desc: '无武器、护甲或补给', cost: 0,
+  primary: null, armor: 0, bandages: 0, medkits: 0, throwables: {},
+};
+
 export const LOADOUTS: Loadout[] = [
   { id: 'knife', name: '跑刀', tag: '零成本', desc: 'M9 手枪 · 1 绷带', cost: 0, primary: null, armor: 0, bandages: 1, medkits: 0, throwables: {} },
   { id: 'assault', name: '突击', tag: '均衡', desc: 'MP5 · 二级甲 · 绷带×2 · 急救针 · 手雷', cost: 60000, primary: 'smg', armor: 60, bandages: 2, medkits: 1, throwables: { grenade: 1 } },

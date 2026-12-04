@@ -742,7 +742,7 @@ canvas {
 }
 .lobby[data-stage="home"] {
   background: linear-gradient(0deg, #10141de8, transparent 35%, transparent 78%, #0d162585),
-    url('./assets/loading-airfield.webp') center / cover;
+    url('./assets/plush-cover.webp') center / cover;
 }
 .lobby-header { align-items: flex-start; }
 .lobby-tools { margin-inline-start: auto; gap: 3px; }

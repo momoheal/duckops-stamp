@@ -1,5 +1,6 @@
 import { STARTING_STASH, UPGRADE_MAX, getCharacter, type CharacterId, type CharacterUpgrades, type UpgradeKey } from './data';
 import type { RaidMapId } from './map';
+import { normalizeAchievements, type AchievementUnlocks } from './achievements';
 import { readWarehouse, starterSupplies, type Warehouse } from './warehouse';
 
 export interface ScoreEntry {
@@ -31,6 +32,7 @@ export interface SaveData {
   debugMode: boolean;
   warehouse: Warehouse;
   upgrades: CharacterUpgrades;
+  achievements: AchievementUnlocks;
 }
 
 const KEY = 'duckops3d.save.v1';
@@ -47,7 +49,7 @@ function readUpgrades(value: unknown): CharacterUpgrades {
 }
 
 export function defaultSave(): SaveData {
-  return { stash: STARTING_STASH, scores: [], kit: 'assault', characterId: 'duck', muted: false, raids: 0, extracts: 0, bestValue: 0, firstRun: true, trainingCompleted: false, debugMode: false, warehouse: { items: [], supplies: starterSupplies(), selected: {} }, upgrades: { capacity: 0, rollCd: 0, speed: 0 } };
+  return { stash: STARTING_STASH, scores: [], kit: 'assault', characterId: 'duck', muted: false, raids: 0, extracts: 0, bestValue: 0, firstRun: true, trainingCompleted: false, debugMode: false, warehouse: { items: [], supplies: starterSupplies(), selected: {} }, upgrades: { capacity: 0, rollCd: 0, speed: 0 }, achievements: {} };
 }
 
 export function loadSave(): SaveData {
@@ -63,6 +65,7 @@ export function loadSave(): SaveData {
         debugMode: d.debugMode === true,
         warehouse: readWarehouse(d.warehouse),
         upgrades: readUpgrades(d.upgrades),
+        achievements: normalizeAchievements(d.achievements),
         scores: Array.isArray(d.scores) ? d.scores.filter((s) => s && typeof s.score === 'number').slice(0, 10) : [],
         stash: typeof d.stash === 'number' && isFinite(d.stash) ? Math.max(0, d.stash) : base.stash,
       };

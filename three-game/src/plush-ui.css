@@ -1,0 +1,1390 @@
+/*
+ * 毛绒毡布 UI 主题层（仅 codex/style-plush 分支）。
+ * 在 index.css 之后加载：把战术风格的深色面板/细边框/小字，改成
+ * 「奶油毡布 + 缝线 + 纽扣 + 鼓鼓的软按钮」的主机游戏式界面。
+ * 所有规则都挂在 .plush-ui 作用域下，便于回退。
+ */
+
+.plush-ui {
+  /* ---- 颜色令牌 ---- */
+  --pl-cream: #fff6e2;
+  --pl-cream-2: #f8e9c9;
+  --pl-khaki: #ecd6a8;
+  --pl-khaki-2: #dcc08a;
+  --pl-thread: #c08d55;
+  --pl-thread-dark: #8f6238;
+  --pl-ink: #4b3323;
+  --pl-ink-soft: #7a5c44;
+  --pl-ink-faint: #a78a6f;
+  --pl-red: #e2604a;
+  --pl-red-dark: #b94430;
+  --pl-green: #7dbb6b;
+  --pl-green-dark: #4f8f45;
+  --pl-yellow: #ffd25e;
+  --pl-yellow-dark: #dfa52d;
+  --pl-blue: #86c8e8;
+  --pl-blue-dark: #4e94b8;
+  --pl-shadow: rgba(74, 48, 28, .34);
+  --pl-shadow-soft: rgba(74, 48, 28, .18);
+  --pl-bounce: cubic-bezier(.34, 1.56, .64, 1);
+
+  /* ---- 毡布纤维纹理（内联 SVG 噪声，零请求） ---- */
+  --pl-felt: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.36 0 0 0 0 0.24 0 0 0 0 0.14 0 0 0 0.2 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23f)'/%3E%3C/svg%3E");
+  --pl-felt-light: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.55 0 0 0 0 0.36 0 0 0 0 0.2 0 0 0 0.14 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23f)'/%3E%3C/svg%3E");
+  /* 加粗毡布纤维：用于游戏名布标，纹理肉眼可见 */
+  --pl-felt-bold: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='4' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.55 0 0 0 0 0.34 0 0 0 0 0.18 0 0 0 0 0.62 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23f)'/%3E%3C/svg%3E");
+
+  --pl-panel: var(--pl-felt), linear-gradient(180deg, var(--pl-cream), var(--pl-cream-2));
+  --pl-panel-warm: var(--pl-felt), linear-gradient(180deg, #fbe6c0, var(--pl-khaki));
+  --pl-btn-edge: #d9bd8a;
+  --pl-btn-edge-strong: #c79f63;
+
+  color: var(--pl-ink);
+  font-family: "DuckOps Text SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+}
+
+/* 大厅整体：暖色柔光罩在 3D 场景上，不再是冷色扫描线 */
+.plush-ui .lobby {
+  background:
+    radial-gradient(120% 90% at 12% 20%, rgba(255, 246, 226, .32), transparent 60%),
+    linear-gradient(100deg, rgba(74, 48, 28, .5) 0%, rgba(74, 48, 28, .2) 45%, rgba(74, 48, 28, 0) 100%);
+}
+.plush-ui .tactical-lobby[data-stage]:not([data-stage="home"]) {
+  background:
+    var(--pl-felt),
+    radial-gradient(ellipse at 50% 40%, rgba(120, 84, 52, .5), rgba(58, 38, 24, .82) 92%);
+  backdrop-filter: blur(3px) saturate(1.1);
+}
+.plush-ui .tactical-lobby[data-stage]:not([data-stage="home"])::before {
+  background:
+    radial-gradient(circle at 20% 15%, rgba(255, 246, 226, .16), transparent 45%),
+    radial-gradient(circle at 85% 80%, rgba(255, 210, 94, .14), transparent 45%);
+}
+
+/* 首页封面：毛绒封面图 + 布标标题（原版在横屏把标题隐藏，这里恢复成可见布标） */
+.plush-ui .lobby[data-stage="home"] {
+  background:
+    linear-gradient(0deg, rgba(58, 38, 24, .5), transparent 36%, transparent 70%, rgba(58, 38, 24, .32)),
+    url('./assets/plush-cover.webp') center / cover;
+}
+.plush-ui .lobby[data-stage="home"] .lobby-header { justify-content: space-between; }
+.plush-ui .lobby[data-stage="home"] .lobby-wordmark {
+  position: relative;
+  inset: auto;
+  width: auto;
+  height: auto;
+  opacity: 1;
+}
+
+/* ------------------------------------------------------------------ 面板 */
+.plush-ui .glass-panel,
+.plush-ui .kit-preview,
+.plush-ui .kit-options,
+.plush-ui .war-table-chart,
+.plush-ui .doctrine-intel,
+.plush-ui .shop-detail,
+.plush-ui .operator-dossier,
+.plush-ui .pl-panel {
+  position: relative;
+  border: 3px solid #fffaf0;
+  border-radius: 26px;
+  background: var(--pl-panel);
+  color: var(--pl-ink);
+  box-shadow:
+    0 6px 0 var(--pl-khaki-2),
+    0 16px 28px var(--pl-shadow),
+    inset 0 3px 0 rgba(255, 255, 255, .9);
+}
+/* 面板内圈缝线 */
+.plush-ui .glass-panel::after,
+.plush-ui .war-table-chart::after,
+.plush-ui .pl-panel::after {
+  content: "";
+  position: absolute;
+  inset: 9px;
+  border: 2px dashed var(--pl-thread);
+  border-radius: 18px;
+  pointer-events: none;
+  opacity: .75;
+}
+
+/* ------------------------------------------------------------------ 按钮 */
+.plush-ui :is(.lobby-button, .armory-primary, .armory-quiet, .armory-filter, .armory-step, .armory-mod,
+  .deploy-btn, .range-controls button, .museum-tune, .museum-reset, .museum-back, .pl-btn) {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35em;
+  min-height: 36px;
+  padding: .4rem .85rem;
+  border: 2px solid #fffaf0;
+  border-radius: 999px;
+  background: var(--pl-panel);
+  color: var(--pl-ink);
+  font-size: clamp(.78rem, 1.25vw, .9rem);
+  font-weight: 800;
+  letter-spacing: .02em;
+  box-shadow:
+    0 3px 0 var(--pl-btn-edge),
+    0 6px 12px var(--pl-shadow-soft),
+    inset 0 2px 0 rgba(255, 255, 255, .9);
+  transition: translate .14s var(--pl-bounce), scale .14s var(--pl-bounce), box-shadow .14s ease, background-color .14s ease;
+  cursor: pointer;
+}
+.plush-ui :is(.lobby-button, .armory-primary, .armory-quiet, .armory-filter, .armory-step, .armory-mod,
+  .deploy-btn, .range-controls button, .museum-tune, .museum-reset, .museum-back, .pl-btn):hover:not(:disabled) {
+  translate: 0 -2px;
+  scale: 1.035;
+  box-shadow:
+    0 4px 0 var(--pl-btn-edge),
+    0 8px 14px var(--pl-shadow-soft),
+    inset 0 2px 0 rgba(255, 255, 255, .9);
+}
+.plush-ui :is(.lobby-button, .armory-primary, .armory-quiet, .armory-filter, .armory-step, .armory-mod,
+  .deploy-btn, .range-controls button, .museum-tune, .museum-reset, .museum-back, .pl-btn):active:not(:disabled) {
+  translate: 0 2px;
+  scale: .98;
+  box-shadow:
+    0 1px 0 var(--pl-btn-edge),
+    0 3px 6px var(--pl-shadow-soft),
+    inset 0 2px 0 rgba(255, 255, 255, .7);
+}
+.plush-ui :is(.lobby-button, .armory-primary, .armory-quiet, .armory-filter, .armory-step, .armory-mod,
+  .deploy-btn, .range-controls button, .museum-tune, .museum-reset, .museum-back, .pl-btn):disabled {
+  opacity: .55;
+  cursor: default;
+  filter: saturate(.5);
+}
+/* 主机式焦点环：白边 + 黄色光环 + 轻微放大 */
+.plush-ui :is(button, summary, select, input, [tabindex]):focus-visible {
+  outline: 3px solid #fffaf0;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 7px rgba(255, 210, 94, .85), 0 8px 18px var(--pl-shadow);
+  scale: 1.03;
+}
+
+/* 主按钮：蛋黄毡布 */
+.plush-ui :is(.lobby-button.lobby-primary, .armory-primary, .deploy-btn, .pl-btn-primary) {
+  border-color: #fff6cf;
+  background: var(--pl-felt-light), linear-gradient(180deg, #ffe38a, var(--pl-yellow));
+  color: #5a3a12;
+  box-shadow:
+    0 4px 0 var(--pl-yellow-dark),
+    0 8px 15px rgba(180, 120, 20, .35),
+    inset 0 3px 0 rgba(255, 255, 255, .75);
+}
+.plush-ui :is(.lobby-button.lobby-primary, .armory-primary, .deploy-btn, .pl-btn-primary):hover:not(:disabled) {
+  box-shadow:
+    0 5px 0 var(--pl-yellow-dark),
+    0 10px 17px rgba(180, 120, 20, .4),
+    inset 0 3px 0 rgba(255, 255, 255, .75);
+}
+.plush-ui :is(.lobby-button.lobby-primary, .armory-primary, .deploy-btn, .pl-btn-primary):active:not(:disabled) {
+  box-shadow:
+    0 2px 0 var(--pl-yellow-dark),
+    0 4px 8px rgba(180, 120, 20, .3),
+    inset 0 2px 0 rgba(255, 255, 255, .6);
+}
+/* 危险按钮：草莓毡布 */
+.plush-ui .pl-btn-danger {
+  border-color: #ffe1da;
+  background: var(--pl-felt-light), linear-gradient(180deg, #f08a76, var(--pl-red));
+  color: #fff8f2;
+  box-shadow: 0 5px 0 var(--pl-red-dark), 0 10px 18px rgba(160, 60, 40, .3), inset 0 2px 0 rgba(255, 255, 255, .45);
+}
+.plush-ui :is(.lobby-button, .armory-filter, .armory-mod, .pl-btn)[aria-pressed="true"],
+.plush-ui :is(.lobby-button, .armory-filter, .armory-mod, .pl-btn)[aria-current="true"] {
+  border-color: #fff6cf;
+  background: var(--pl-felt-light), linear-gradient(180deg, #ffe38a, var(--pl-yellow));
+  color: #5a3a12;
+  box-shadow: 0 5px 0 var(--pl-yellow-dark), 0 10px 18px rgba(180, 120, 20, .3), inset 0 2px 0 rgba(255, 255, 255, .7);
+}
+/* 按钮上的小纽扣 */
+.plush-ui :is(.lobby-button.lobby-primary, .deploy-btn, .pl-btn-primary)::before {
+  content: "";
+  width: .62em;
+  height: .62em;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff, #f1c35a 60%, #c98f2a);
+  box-shadow: 0 1px 0 rgba(120, 80, 20, .6);
+  flex: none;
+}
+
+/* 键盘/手柄提示键帽 */
+.plush-ui kbd,
+.plush-ui .pl-key {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.9em;
+  padding: .18em .5em;
+  border: 2px solid #fffaf0;
+  border-radius: .7em;
+  background: linear-gradient(180deg, #fff, var(--pl-cream-2));
+  color: var(--pl-ink);
+  font-family: "DuckOps Numbers", "DuckOps Text SC", sans-serif;
+  font-size: .82em;
+  font-weight: 800;
+  line-height: 1.1;
+  box-shadow: 0 3px 0 var(--pl-btn-edge), 0 5px 8px var(--pl-shadow-soft);
+}
+
+/* ------------------------------------------------------------------ 大厅头部 */
+.plush-ui .lobby-header {
+  align-items: center;
+  gap: .6rem 1rem;
+}
+.plush-ui .lobby-wordmark {
+  position: relative;
+  display: inline-block;
+  padding: .42em 1em .46em;
+  border: 4px solid #fff6e2;
+  border-radius: 24px;
+  /* 两层纤维噪声叠加暖驼色底：肉眼可见的毛毡布标，不再是光滑纸卡 */
+  background:
+    repeating-linear-gradient(90deg, rgba(138, 88, 40, .14) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(0deg, rgba(138, 88, 40, .12) 0 1px, transparent 1px 4px),
+    var(--pl-felt-bold),
+    var(--pl-felt-light),
+    linear-gradient(165deg, #f7dfb0, #e6c283 62%, #d6a25f);
+  color: var(--pl-red-dark);
+  font-size: clamp(1.5rem, 4vw, 2.8rem);
+  font-style: normal;
+  line-height: 1.05;
+  letter-spacing: .02em;
+  text-shadow: 0 2px 0 #fff8e8, 0 4px 0 rgba(120, 60, 30, .22);
+  box-shadow:
+    0 7px 0 #b98d55,
+    0 16px 26px var(--pl-shadow),
+    inset 0 2px 5px rgba(255, 255, 255, .55),
+    inset 0 -4px 8px rgba(94, 58, 28, .28);
+  rotate: -2deg;
+  transition: rotate .2s var(--pl-bounce);
+}
+.plush-ui .lobby-wordmark:hover { rotate: 1deg; }
+/* 布标内的缝线与四角小纽扣 */
+.plush-ui .lobby-wordmark::after {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border: 2.5px dashed #fff0d2;
+  border-radius: 17px;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1px rgba(122, 78, 36, .35);
+}
+.plush-ui .lobby-wordmark::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: 21px;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 13px 13px, #8a5b31 0 3px, #fff3d8 3.5px 5px, transparent 5.5px),
+    radial-gradient(circle at calc(100% - 13px) 13px, #8a5b31 0 3px, #fff3d8 3.5px 5px, transparent 5.5px),
+    radial-gradient(circle at 13px calc(100% - 13px), #8a5b31 0 3px, #fff3d8 3.5px 5px, transparent 5.5px),
+    radial-gradient(circle at calc(100% - 13px) calc(100% - 13px), #8a5b31 0 3px, #fff3d8 3.5px 5px, transparent 5.5px);
+}
+.plush-ui .lobby-header #lobby-step {
+  padding: .2em .8em;
+  border-radius: 999px;
+  background: var(--pl-panel);
+  border: 3px solid #fffaf0;
+  color: var(--pl-ink);
+  font-size: clamp(1.2rem, 2.6vw, 1.9rem);
+  font-style: normal;
+  font-weight: 900;
+  box-shadow: 0 5px 0 var(--pl-khaki-2), 0 10px 18px var(--pl-shadow-soft);
+}
+.plush-ui .lobby-tools { gap: .55rem; }
+.plush-ui .lobby-tools .lobby-button { padding-inline: .72rem; }
+
+/* 步骤条：三颗软糖标签 */
+.plush-ui .stepper {
+  border: 0;
+  background: none;
+  border-radius: 999px;
+  gap: 6px;
+  padding: 5px;
+  background: rgba(255, 246, 226, .35);
+  box-shadow: inset 0 2px 6px rgba(74, 48, 28, .25);
+}
+.plush-ui .stepper button {
+  min-height: 32px;
+  padding: 0 .75rem;
+  border-radius: 999px;
+  color: var(--pl-cream);
+  font-size: clamp(.85rem, 1.2vw, 1rem);
+  font-weight: 800;
+  text-shadow: 0 1px 2px rgba(40, 24, 12, .7);
+}
+.plush-ui .stepper button[aria-current] { color: #5a3a12; text-shadow: none; }
+.plush-ui .stepper-glider {
+  top: 5px;
+  bottom: 5px;
+  border-radius: 999px;
+  border: 3px solid #fff6cf;
+  background: var(--pl-felt-light), linear-gradient(180deg, #ffe38a, var(--pl-yellow));
+  box-shadow: 0 4px 0 var(--pl-yellow-dark), 0 8px 14px rgba(180, 120, 20, .35);
+  transition: translate .42s var(--pl-bounce);
+}
+
+/* 首页动作区：窄胶囊排成一列，按钮之间留缝让背后的毛绒场景透出来 */
+.plush-ui .lobby-home { align-content: center; }
+.plush-ui .lobby-home-actions {
+  flex-direction: column;
+  width: clamp(8.6rem, 14vw, 12rem);
+  gap: .62rem;
+  margin-inline-start: auto;
+}
+.plush-ui .lobby-home-actions .lobby-button {
+  min-height: clamp(34px, 5vh, 44px);
+  justify-content: flex-start;
+  padding: .25rem .8rem;
+  font-size: clamp(.78rem, 1.1vw, .92rem);
+  background: var(--pl-felt), linear-gradient(180deg, rgba(255, 248, 231, .94), rgba(248, 233, 201, .9));
+  box-shadow: 0 2px 0 var(--pl-btn-edge), 0 5px 10px var(--pl-shadow-soft), inset 0 1px 0 rgba(255, 255, 255, .85);
+}
+.plush-ui .lobby-home-actions .lobby-primary {
+  min-height: clamp(40px, 5.8vh, 50px);
+  font-size: clamp(.88rem, 1.3vw, 1.08rem);
+}
+
+/* 准备区容器 */
+.plush-ui .lobby-preparation {
+  border: 0;
+  background: none;
+  width: min(100%, 72rem);
+  gap: .7rem;
+}
+.plush-ui .lobby-step-body { padding: 0 .15rem .2rem; }
+.plush-ui .lobby-step-actions {
+  border: 0;
+  background: none;
+  padding: .2rem 0 0;
+  gap: .7rem;
+}
+.plush-ui .lobby-step-actions .lobby-button { min-height: clamp(40px, 6vh, 52px); padding-inline: 1.15rem; }
+.plush-ui .lobby-step-actions .lobby-primary { min-width: min(100%, 16rem); width: min(100%, 19rem); font-size: clamp(.9rem, 1.45vw, 1.1rem); }
+.plush-ui .lobby-caption {
+  padding: .35rem .9rem;
+  border-radius: 999px;
+  background: rgba(255, 246, 226, .85);
+  color: var(--pl-ink);
+  font-size: .9rem;
+  font-weight: 700;
+  box-shadow: 0 3px 0 var(--pl-khaki-2);
+}
+
+/* ------------------------------------------------------------------ 角色轮播 */
+.plush-ui .tactical-char {
+  border: 4px solid #fffaf0;
+  border-radius: 30px;
+  background: var(--pl-panel);
+  box-shadow: 0 8px 0 var(--pl-khaki-2), 0 20px 30px var(--pl-shadow);
+  overflow: hidden;
+  transition: scale .3s var(--pl-bounce), rotate .3s var(--pl-bounce), filter .25s ease;
+}
+.plush-ui .tactical-char::before {
+  background: linear-gradient(0deg, rgba(74, 48, 28, .88) 2%, rgba(74, 48, 28, .55) 42%, transparent 74%);
+}
+.plush-ui .tactical-char::after {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border: 2px dashed rgba(255, 246, 226, .8);
+  border-radius: 22px;
+  pointer-events: none;
+  z-index: 2;
+}
+.plush-ui .tactical-char[aria-pressed="true"] {
+  border-color: #fff6cf;
+  box-shadow: 0 10px 0 var(--pl-yellow-dark), 0 24px 36px var(--pl-shadow), 0 0 0 6px rgba(255, 210, 94, .5);
+  filter: none;
+}
+.plush-ui .tactical-char:not([aria-pressed="true"]) { filter: saturate(.7) brightness(.92); }
+.plush-ui .tactical-char-copy { color: var(--pl-cream); padding: clamp(10px, 1.6vw, 20px); }
+.plush-ui .tactical-char-copy > span:first-child { color: var(--pl-yellow); font-size: .95rem; font-weight: 800; }
+.plush-ui .tactical-char-copy > strong { font-size: clamp(22px, 3.2vw, 40px); text-shadow: 0 3px 0 rgba(58, 36, 20, .8); }
+.plush-ui .char-bars { font-size: .85rem; color: var(--pl-cream); }
+.plush-ui .char-bars meter { height: 10px; border-radius: 999px; background: rgba(255, 246, 226, .3); }
+.plush-ui .char-bars meter::-webkit-meter-bar { border-radius: 999px; background: rgba(255, 246, 226, .3); }
+.plush-ui .char-bars meter::-webkit-meter-optimum-value { border-radius: 999px; background: linear-gradient(180deg, #ffe38a, var(--pl-yellow)); }
+.plush-ui .char-card-perks { color: var(--pl-cream-2); font-size: .85rem; }
+.plush-ui .operator-dossier { gap: .7rem; }
+.plush-ui .operator-dossier h3 { color: var(--pl-red); font-size: clamp(1.3rem, 2.4vw, 2rem); }
+.plush-ui .operator-dossier div { border-top: 2px dashed var(--pl-thread); padding-top: .5rem; }
+.plush-ui .operator-dossier span,
+.plush-ui .operator-dossier small { color: var(--pl-ink-soft); font-size: .9rem; font-weight: 700; }
+.plush-ui .operator-dossier strong { font-size: clamp(.95rem, 1.3vw, 1.15rem); }
+
+/* ------------------------------------------------------------------ 装备台 */
+.plush-ui .kit-console { gap: .9rem; }
+.plush-ui .kit-inspection h3 { color: var(--pl-red); font-size: clamp(1.3rem, 2.4vw, 1.9rem); }
+.plush-ui .kit-specialty { color: var(--pl-ink-soft); font-size: .9rem; font-weight: 700; }
+.plush-ui .kit-weapon-stage {
+  border-radius: 22px;
+  background:
+    var(--pl-felt),
+    radial-gradient(ellipse at 50% 60%, #fffaf0, var(--pl-khaki) 85%);
+  box-shadow: inset 0 3px 8px rgba(74, 48, 28, .25), 0 0 0 3px #fffaf0;
+}
+.plush-ui .kit-stats > div {
+  border-inline-start: 2px dashed var(--pl-thread);
+  padding-inline: .7rem;
+}
+.plush-ui .kit-stats dt,
+.plush-ui .kit-fee span,
+.plush-ui .kit-budget > span { color: var(--pl-ink-soft); font-size: .85rem; font-weight: 700; }
+.plush-ui .kit-stats dd { color: var(--pl-ink); font-size: clamp(1.1rem, 1.9vw, 1.5rem); font-weight: 900; }
+.plush-ui .kit-stats small { color: var(--pl-ink-soft); }
+.plush-ui .kit-supplies li {
+  border: 3px solid #fffaf0;
+  border-radius: 18px;
+  background: var(--pl-panel-warm);
+  box-shadow: 0 4px 0 var(--pl-khaki-2);
+}
+.plush-ui .kit-supplies b {
+  background: var(--pl-red);
+  color: #fff;
+  border-radius: 999px;
+  box-shadow: 0 2px 0 var(--pl-red-dark);
+}
+.plush-ui .kit-budget { border-top: 2px dashed var(--pl-thread); padding-top: .6rem; }
+.plush-ui .kit-budget label { color: var(--pl-ink); font-size: 1rem; }
+.plush-ui .kit-budget output { color: var(--pl-red); font-family: "DuckOps Numbers", sans-serif; font-weight: 800; }
+.plush-ui .budget-readout > span { color: var(--pl-ink-soft); font-size: .85rem; font-weight: 700; }
+.plush-ui .budget-heat-track {
+  height: 16px;
+  border-radius: 999px;
+  background: rgba(74, 48, 28, .18);
+  box-shadow: inset 0 2px 4px rgba(74, 48, 28, .3);
+}
+.plush-ui .budget-heat-fill { border-radius: 999px; background: linear-gradient(180deg, #ffe38a, var(--pl-yellow)); }
+.plush-ui .budget-heat[data-hot="true"] .budget-heat-fill { background: linear-gradient(180deg, #f08a76, var(--pl-red)); }
+.plush-ui .lobby .kit-budget .budget-heat input::-webkit-slider-thumb,
+.plush-ui .budget-heat input::-moz-range-thumb {
+  width: 30px;
+  height: 30px;
+  border: 3px solid #fffaf0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff, var(--pl-yellow) 60%, var(--pl-yellow-dark));
+  box-shadow: 0 4px 0 var(--pl-yellow-dark), 0 8px 12px var(--pl-shadow-soft);
+}
+/* 预算旋钮：改成毛绒线轴 */
+.plush-ui .thermal-knob { filter: saturate(1.1) brightness(1.08); }
+.plush-ui .thermal-knob-well { fill: #f8e9c9; stroke: #fffaf0; }
+.plush-ui .thermal-knob-body { fill: var(--pl-yellow); }
+.plush-ui .thermal-knob-cap { fill: #fff6cf; }
+.plush-ui .thermal-knob-core { fill: var(--pl-red); }
+.plush-ui .thermal-knob-core > span { color: #fff; }
+
+.plush-ui .tactical-lobby .kit-doctrine,
+.plush-ui .selection-reel-card {
+  border: 3px solid #fffaf0;
+  border-radius: 22px;
+  background: var(--pl-panel);
+  color: var(--pl-ink);
+  box-shadow: 0 5px 0 var(--pl-khaki-2), 0 10px 16px var(--pl-shadow-soft);
+}
+.plush-ui .tactical-lobby .kit-doctrine[aria-pressed="true"],
+.plush-ui .selection-reel-card[aria-pressed="true"] {
+  border-color: #fff6cf;
+  background: var(--pl-felt-light), linear-gradient(180deg, #ffe38a, var(--pl-yellow));
+  color: #5a3a12;
+  box-shadow: 0 6px 0 var(--pl-yellow-dark), 0 12px 20px rgba(180, 120, 20, .35);
+}
+.plush-ui .kit-doctrine strong { color: inherit; font-size: clamp(1.05rem, 1.7vw, 1.4rem); }
+.plush-ui .kit-doctrine small { color: var(--pl-ink-soft); font-size: .9rem; font-weight: 700; }
+.plush-ui .kit-doctrine[aria-pressed="true"] small { color: #7a5a22; }
+.plush-ui .kit-doctrine::after {
+  width: 16px;
+  height: 16px;
+  border: 3px solid var(--pl-thread);
+  border-radius: 50%;
+  rotate: none;
+  background: #fffaf0;
+}
+.plush-ui .kit-doctrine[aria-pressed="true"]::after {
+  border-color: #fffaf0;
+  background: radial-gradient(circle at 35% 30%, #fff, var(--pl-red) 60%, var(--pl-red-dark));
+}
+.plush-ui .tactical-lobby .kit-custom {
+  border: 3px solid #fffaf0;
+  border-radius: 22px;
+  background: var(--pl-panel-warm);
+  box-shadow: 0 5px 0 var(--pl-khaki-2);
+  padding: .7rem .9rem;
+}
+.plush-ui .kit-fee strong { color: var(--pl-red); font-family: "DuckOps Numbers", sans-serif; font-size: clamp(1.15rem, 1.8vw, 1.5rem); }
+.plush-ui .doctrine-intel h3 { color: var(--pl-red); }
+.plush-ui .doctrine-intel p { color: var(--pl-ink-soft); font-weight: 700; }
+.plush-ui .doctrine-intel dl div { border-top: 2px dashed var(--pl-thread); }
+
+/* ------------------------------------------------------------------ 战区选择 */
+.plush-ui .radar-screen {
+  border: 3px solid #fffaf0;
+  border-radius: 22px;
+  background: var(--pl-felt), linear-gradient(180deg, #cfe8c0, #a9d49a);
+  box-shadow: inset 0 3px 8px rgba(74, 48, 28, .25);
+  overflow: hidden;
+}
+.plush-ui .radar-crosshair { display: none; }
+.plush-ui .radar-toggle { color: var(--pl-ink); font-size: .9rem; font-weight: 800; }
+.plush-ui .radar-toggle input { background: rgba(74, 48, 28, .25); border-radius: 999px; }
+.plush-ui .radar-toggle input::before { background: #fffaf0; border-radius: 50%; box-shadow: 0 2px 0 var(--pl-btn-edge); }
+.plush-ui .radar-toggle input:checked { background: var(--pl-green); }
+.plush-ui .radar-toggle input:checked::before { background: #fffaf0; }
+.plush-ui .zone-map-legend { color: var(--pl-ink); font-size: .8rem; font-weight: 700; }
+.plush-ui .war-table-intel strong { color: var(--pl-red); font-size: clamp(1.2rem, 2vw, 1.6rem); }
+.plush-ui .war-table-intel p,
+.plush-ui .war-table-boss,
+.plush-ui .war-table-roster span,
+.plush-ui .zone-card-title small,
+.plush-ui .zone-budget { color: var(--pl-ink-soft); font-size: .85rem; font-weight: 700; }
+.plush-ui .zone-card-title strong { color: var(--pl-ink); font-size: 1.05rem; }
+.plush-ui .tactical-lobby .zone-card {
+  border: 3px solid #fffaf0;
+  border-inline-start-width: 3px;
+  border-radius: 20px;
+  background: var(--pl-panel);
+  color: var(--pl-ink);
+  box-shadow: 0 5px 0 var(--pl-khaki-2), 0 10px 16px var(--pl-shadow-soft);
+}
+.plush-ui .tactical-lobby .zone-card[aria-pressed="true"] {
+  border-color: #fff6cf;
+  background: var(--pl-felt-light), linear-gradient(180deg, #ffe38a, var(--pl-yellow));
+  box-shadow: 0 6px 0 var(--pl-yellow-dark), 0 12px 20px rgba(180, 120, 20, .35);
+}
+.plush-ui .tactical-lobby .zone-card[aria-pressed="true"] :is(strong, small, span) { color: #5a3a12; }
+.plush-ui .war-table-roster button i { background: var(--pl-thread); }
+.plush-ui .war-table-roster button[aria-pressed="true"] i { background: var(--pl-red); box-shadow: none; }
+.plush-ui .zone-scroll-rail { background: rgba(74, 48, 28, .18); border-radius: 999px; }
+.plush-ui .zone-scroll-rail span {
+  border: 3px solid #fffaf0;
+  background: var(--pl-red);
+  box-shadow: 0 3px 0 var(--pl-red-dark);
+}
+.plush-ui .selection-reel-rail { background: rgba(74, 48, 28, .18); border-radius: 999px; }
+.plush-ui .selection-reel-rail span { background: var(--pl-red); border-radius: 999px; box-shadow: 0 0 0 3px #fffaf0; }
+
+/* ------------------------------------------------------------------ 弹窗 */
+.plush-ui .lobby-dialog {
+  border: 4px solid #fffaf0;
+  border-radius: 32px;
+  background: var(--pl-panel);
+  color: var(--pl-ink);
+  box-shadow: 0 10px 0 var(--pl-khaki-2), 0 30px 60px rgba(40, 24, 12, .5), inset 0 3px 0 rgba(255, 255, 255, .9);
+  padding: 0;
+  overflow: hidden;
+}
+.plush-ui .lobby-dialog::backdrop { background: rgba(58, 38, 24, .62); backdrop-filter: blur(3px); }
+.plush-ui .lobby-dialog-header {
+  border-bottom: 2px dashed var(--pl-thread);
+  background: var(--pl-panel-warm);
+  padding: .7rem 1rem;
+}
+.plush-ui .lobby-dialog-heading h2 {
+  color: var(--pl-red);
+  font-size: clamp(1.25rem, 2.2vw, 1.7rem);
+  font-weight: 900;
+}
+.plush-ui .lobby-dialog-content { font-size: clamp(.9rem, 1.2vw, 1.02rem); }
+.plush-ui .lobby-dialog[data-variant="armory"] { height: min(680px, calc(100dvh - 24px)); }
+
+/* ------------------------------------------------------------------ 背包/仓库 */
+.plush-ui .armory-balance { color: var(--pl-ink-soft); font-size: .9rem; font-weight: 700; }
+.plush-ui .armory-balance strong { color: var(--pl-red); font-size: 1.25rem; }
+.plush-ui .armory-tabs { gap: .4rem; padding: .5rem 1rem 0; }
+.plush-ui .armory-tabs button {
+  min-height: 33px;
+  border: 2px solid transparent;
+  border-radius: 15px 15px 0 0;
+  color: var(--pl-ink-soft);
+  font-size: .95rem;
+  font-weight: 800;
+}
+.plush-ui .armory-tabs button[aria-current] {
+  border-color: #fffaf0;
+  background: var(--pl-panel);
+  color: var(--pl-red);
+  box-shadow: 0 -4px 0 var(--pl-khaki-2);
+}
+.plush-ui .armory-tabs button[aria-current]::after { display: none; }
+.plush-ui .armory-body { padding: 1rem; gap: 1rem; }
+.plush-ui .armory-loadout-heading h3 { color: var(--pl-red); }
+.plush-ui .armory-loadout-heading span,
+.plush-ui .armory-slot-label { color: var(--pl-ink-soft); font-weight: 700; }
+.plush-ui .armory-slot {
+  border: 3px solid #fffaf0;
+  border-radius: 20px;
+  background: var(--pl-panel-warm);
+  box-shadow: 0 4px 0 var(--pl-khaki-2);
+  padding: .6rem .8rem;
+}
+.plush-ui .armory-slot-value { color: var(--pl-ink); font-weight: 800; }
+.plush-ui .armory-gear-card {
+  border: 3px solid #fffaf0;
+  border-radius: 22px;
+  background: var(--pl-panel);
+  box-shadow: 0 5px 0 var(--pl-khaki-2), 0 10px 16px var(--pl-shadow-soft);
+  padding: .7rem .8rem;
+}
+.plush-ui .armory-gear-card[data-equipped="true"] {
+  border-color: #fff6cf;
+  background: var(--pl-felt-light), linear-gradient(180deg, #fff3c4, #ffe38a);
+  box-shadow: 0 6px 0 var(--pl-yellow-dark), 0 12px 20px rgba(180, 120, 20, .3);
+}
+.plush-ui .armory-equipped {
+  background: var(--pl-green);
+  color: #fff;
+  border-radius: 999px;
+  box-shadow: 0 2px 0 var(--pl-green-dark);
+  padding: .15rem .6rem;
+}
+.plush-ui .armory-details { border-top: 2px dashed var(--pl-thread); }
+.plush-ui .armory-details summary { color: var(--pl-ink); font-weight: 800; }
+.plush-ui .armory-details summary::after { border-color: var(--pl-thread-dark); }
+.plush-ui .armory-empty { color: var(--pl-ink-soft); }
+.plush-ui .armory-shop-row {
+  border: 3px solid #fffaf0;
+  border-radius: 20px;
+  background: var(--pl-panel);
+  box-shadow: 0 4px 0 var(--pl-khaki-2);
+}
+.plush-ui .armory-shop-purchase strong { color: var(--pl-red); font-family: "DuckOps Numbers", sans-serif; }
+.plush-ui .armory-body button:disabled { opacity: .5; }
+.plush-ui .armory-body select {
+  border: 3px solid #fffaf0;
+  border-radius: 14px;
+  background: var(--pl-cream);
+  color: var(--pl-ink);
+  font-weight: 700;
+}
+.plush-ui .museum-balance { color: var(--pl-ink-soft); font-weight: 700; }
+.plush-ui .museum-balance strong { color: var(--pl-red); }
+.plush-ui .museum-tune {
+  justify-content: space-between;
+  border-radius: 20px;
+  text-align: left;
+}
+.plush-ui .museum-tune[aria-pressed="true"] { background: var(--pl-felt-light), linear-gradient(180deg, #d8f0c8, #a9d49a); }
+.plush-ui .museum-tune-state { color: var(--pl-red); font-weight: 900; }
+.plush-ui .museum-empty { color: var(--pl-ink-soft); }
+.plush-ui .museum-empty h3 { color: var(--pl-red); }
+
+/* 靶场悬浮按钮 */
+.plush-ui .range-controls button {
+  background: var(--pl-panel);
+  color: var(--pl-ink);
+  border-color: #fffaf0;
+}
+
+/* ------------------------------------------------------------------ 载入 / 空降 */
+.plush-ui .game-loading { background: #6b4a30; }
+.plush-ui .game-loading-label {
+  border: 3px solid #fffaf0;
+  border-radius: 999px;
+  background: var(--pl-panel);
+  color: var(--pl-ink);
+  font-size: 1rem;
+  font-weight: 800;
+  box-shadow: 0 5px 0 var(--pl-khaki-2), 0 10px 18px var(--pl-shadow);
+  padding: .55rem 1.2rem;
+}
+.plush-ui .game-loading-label::before { background: var(--pl-red); }
+.plush-ui .game-loading-wordmark { color: #fff6e2; text-shadow: 0 2px 0 var(--pl-red-dark), 0 6px 14px rgba(40, 24, 12, .7); }
+.plush-ui .deploy-loading-status span {
+  border: 3px solid #fffaf0;
+  border-radius: 999px;
+  background: var(--pl-panel);
+  color: var(--pl-ink);
+  font-weight: 800;
+  box-shadow: 0 5px 0 var(--pl-khaki-2);
+  padding: .5rem 1.2rem;
+}
+.plush-ui .deploy-loading-track {
+  height: 18px;
+  border: 3px solid #fffaf0;
+  border-radius: 999px;
+  background: rgba(74, 48, 28, .35);
+  box-shadow: 0 4px 0 var(--pl-khaki-2);
+}
+.plush-ui .deploy-loading-track span { background: linear-gradient(180deg, #ffe38a, var(--pl-yellow)); border-radius: 999px; }
+
+/* ------------------------------------------------------------------ 暂停 / 结算 / 帮助 */
+.plush-ui .pl-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  align-items: safe center;
+  justify-items: center;
+  padding: clamp(.55rem, 1.7vh, 1.15rem);
+  background:
+    var(--pl-felt),
+    radial-gradient(ellipse at 50% 45%, rgba(120, 84, 52, .55), rgba(48, 30, 18, .86) 95%);
+  backdrop-filter: blur(3px);
+}
+.plush-ui .pl-board {
+  position: relative;
+  width: min(100%, 34rem);
+  padding: clamp(1.1rem, 3vh, 1.9rem) clamp(1.1rem, 3vw, 2rem);
+  border: 4px solid #fffaf0;
+  border-radius: 34px;
+  background: var(--pl-panel);
+  color: var(--pl-ink);
+  box-shadow: 0 10px 0 var(--pl-khaki-2), 0 30px 60px rgba(40, 24, 12, .5), inset 0 3px 0 rgba(255, 255, 255, .9);
+}
+.plush-ui .pl-board::after {
+  content: "";
+  position: absolute;
+  inset: 10px;
+  border: 2px dashed var(--pl-thread);
+  border-radius: 26px;
+  pointer-events: none;
+  opacity: .8;
+}
+.plush-ui .pl-pause-confirm { padding: .9rem 1.1rem 1rem; }
+.plush-ui .pl-pause-confirm .pl-actions { margin-top: .75rem; }
+.plush-ui .pl-board-wide { width: min(100%, 64rem); }
+.plush-ui .pl-title {
+  margin: 0;
+  color: var(--pl-red);
+  font-family: "DuckOps Display", "DuckOps Text SC", sans-serif;
+  font-size: clamp(1.7rem, 4.2vw, 2.9rem);
+  font-weight: 900;
+  line-height: 1.1;
+  text-shadow: 0 2px 0 #fff, 0 5px 0 rgba(185, 68, 48, .22);
+}
+.plush-ui .pl-title-good { color: var(--pl-green-dark); text-shadow: 0 2px 0 #fff, 0 5px 0 rgba(79, 143, 69, .25); }
+.plush-ui .pl-title-bad { color: var(--pl-red-dark); }
+.plush-ui .pl-sub { margin: .4rem 0 0; color: var(--pl-ink-soft); font-size: clamp(.9rem, 1.3vw, 1.05rem); font-weight: 700; }
+.plush-ui .pl-tag {
+  display: inline-block;
+  margin-bottom: .3rem;
+  padding: .2rem .8rem;
+  border-radius: 999px;
+  background: var(--pl-panel-warm);
+  color: var(--pl-ink);
+  font-family: "DuckOps Numbers", sans-serif;
+  font-size: .85rem;
+  font-weight: 800;
+  letter-spacing: .12em;
+  box-shadow: 0 3px 0 var(--pl-khaki-2);
+}
+.plush-ui .pl-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+  gap: .6rem;
+  margin-top: 1rem;
+}
+.plush-ui .pl-stat {
+  padding: .6rem .8rem;
+  border: 3px solid #fffaf0;
+  border-radius: 20px;
+  background: var(--pl-panel-warm);
+  box-shadow: 0 4px 0 var(--pl-khaki-2);
+  text-align: center;
+}
+.plush-ui .pl-stat small { display: block; color: var(--pl-ink-soft); font-size: .8rem; font-weight: 700; }
+.plush-ui .pl-stat b {
+  display: block;
+  color: var(--pl-ink);
+  font-family: "DuckOps Numbers", "DuckOps Text SC", sans-serif;
+  font-size: clamp(1.15rem, 2vw, 1.5rem);
+  font-weight: 800;
+}
+.plush-ui .pl-stat-good b { color: var(--pl-green-dark); }
+.plush-ui .pl-stat-bad b { color: var(--pl-red-dark); }
+.plush-ui .pl-score { text-align: right; }
+.plush-ui .pl-score small { color: var(--pl-ink-soft); font-size: .85rem; font-weight: 800; }
+.plush-ui .pl-score b {
+  display: block;
+  color: var(--pl-red);
+  font-family: "DuckOps Numbers", sans-serif;
+  font-size: clamp(2.4rem, 6vw, 4rem);
+  font-weight: 800;
+  line-height: 1;
+  text-shadow: 0 3px 0 #fff, 0 6px 0 rgba(185, 68, 48, .2);
+}
+.plush-ui .pl-badge {
+  display: inline-block;
+  margin-top: .35rem;
+  padding: .2rem .8rem;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffe38a, var(--pl-yellow));
+  color: #5a3a12;
+  font-size: .85rem;
+  font-weight: 900;
+  box-shadow: 0 3px 0 var(--pl-yellow-dark);
+}
+.plush-ui .pl-actions { display: flex; flex-wrap: wrap; gap: .7rem; margin-top: 1.2rem; }
+.plush-ui .pl-actions > * { flex: 1 1 12rem; }
+.plush-ui .pl-note { margin: .8rem 0 0; color: var(--pl-ink-soft); font-size: .85rem; font-weight: 700; text-align: center; }
+.plush-ui .pl-loot {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.2rem, 1fr));
+  gap: .5rem;
+  margin-top: .6rem;
+}
+.plush-ui .pl-loot-item {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: .15rem;
+  padding: .5rem .35rem;
+  border: 3px solid #fffaf0;
+  border-radius: 18px;
+  background: var(--pl-panel-warm);
+  box-shadow: 0 4px 0 var(--pl-khaki-2);
+  text-align: center;
+}
+.plush-ui .pl-loot-item span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--pl-ink); font-size: .75rem; font-weight: 700; }
+.plush-ui .pl-loot-item b { color: var(--pl-red); font-family: "DuckOps Numbers", sans-serif; font-size: .85rem; }
+.plush-ui .pl-loot-item[data-lost="true"]::after {
+  content: "已丢失";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 15px;
+  background: rgba(74, 48, 28, .72);
+  color: #ffd9d0;
+  font-size: .8rem;
+  font-weight: 900;
+}
+.plush-ui .pl-list { margin: 0; padding: 0; list-style: none; }
+.plush-ui .pl-list li {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  padding: .55rem .7rem;
+  border-radius: 16px;
+}
+.plush-ui .pl-list li + li { border-top: 2px dashed rgba(192, 141, 85, .45); }
+.plush-ui .pl-list li[data-highlight="true"] { background: linear-gradient(180deg, #fff3c4, #ffe38a); box-shadow: 0 3px 0 var(--pl-yellow-dark); }
+.plush-ui .pl-rank {
+  width: 2rem;
+  text-align: center;
+  color: var(--pl-ink-faint);
+  font-family: "DuckOps Numbers", sans-serif;
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+.plush-ui .pl-list li:nth-child(1) .pl-rank { color: #d99a1c; }
+.plush-ui .pl-list li:nth-child(2) .pl-rank { color: #9aa0a6; }
+.plush-ui .pl-list li:nth-child(3) .pl-rank { color: #c9803f; }
+.plush-ui .pl-pill {
+  padding: .15rem .6rem;
+  border-radius: 999px;
+  font-size: .78rem;
+  font-weight: 900;
+  color: #fff;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, .18);
+}
+.plush-ui .pl-pill[data-outcome="extract"] { background: var(--pl-green); }
+.plush-ui .pl-pill[data-outcome="dead"] { background: var(--pl-red); }
+.plush-ui .pl-pill[data-outcome="mia"] { background: #b3a08c; }
+.plush-ui .pl-empty { padding: 1.4rem; color: var(--pl-ink-soft); font-weight: 700; text-align: center; }
+.plush-ui .pl-help { display: grid; gap: 1rem; padding: 1rem 1.2rem; }
+.plush-ui .pl-help h3 {
+  margin: 0 0 .4rem;
+  color: var(--pl-red);
+  font-size: 1rem;
+  font-weight: 900;
+}
+.plush-ui .pl-help-rows { display: grid; grid-template-columns: auto 1fr; gap: .45rem .9rem; align-items: center; font-weight: 700; }
+.plush-ui .pl-help p, .plush-ui .pl-help li { color: var(--pl-ink); font-weight: 600; line-height: 1.6; }
+.plush-ui .pl-help ul { margin: 0; padding-inline-start: 1.2rem; display: grid; gap: .3rem; }
+.plush-ui .pl-chip {
+  display: inline-block;
+  padding: .1rem .55rem;
+  border-radius: 999px;
+  background: var(--pl-panel-warm);
+  font-size: .78rem;
+  font-weight: 800;
+  box-shadow: 0 2px 0 var(--pl-khaki-2);
+}
+.plush-ui .pl-field {
+  min-height: 46px;
+  width: 100%;
+  padding: .4rem .8rem;
+  border: 3px solid #fffaf0;
+  border-radius: 16px;
+  background: #fffdf6;
+  color: var(--pl-ink);
+  font-weight: 700;
+  box-shadow: inset 0 2px 4px rgba(74, 48, 28, .2);
+}
+.plush-ui .pl-form { display: grid; gap: .7rem; padding: 1.1rem 1.3rem; }
+.plush-ui .pl-form label { color: var(--pl-ink); font-weight: 800; }
+
+/* ------------------------------------------------------------------ 暗色工具类覆盖 */
+/* 这些是组件里写死的 Tailwind 暗色类；在毛绒主题下统一换成墨棕/奶油色。 */
+.plush-ui :is(.text-white\/90, .text-white\/85, .text-white\/80, .text-white\/75, .text-white\/70) { color: var(--pl-ink); }
+.plush-ui :is(.text-white\/65, .text-white\/60, .text-white\/55, .text-white\/50, .text-white\/45, .text-white\/40, .text-white\/35) { color: var(--pl-ink-soft); }
+.plush-ui :is(.bg-white\/20, .bg-white\/15, .bg-white\/10, .bg-white\/5) { background-color: rgba(74, 48, 28, .1); }
+.plush-ui :is(.border-white\/20, .border-white\/15, .border-white\/10) { border-color: rgba(192, 141, 85, .55); }
+.plush-ui :is(.bg-black\/80, .bg-black\/65, .bg-black\/60, .bg-black\/55, .bg-black\/40) { background-color: rgba(74, 48, 28, .5); }
+.plush-ui :is(.bg-black\/30, .bg-black\/25, .bg-black\/15) { background-color: rgba(255, 246, 226, .7); }
+.plush-ui :is(.text-\[\#ffd23f\], .text-\[\#ffd376\], .text-\[\#ffe183\], .text-\[\#ffcf4a\], .text-\[\#ffe9b0\], .text-\[\#ffd98a\], .text-\[\#f5b82e\]) { color: var(--pl-red); }
+.plush-ui :is(.text-\[\#9fe6ff\], .text-\[\#a9d5cf\], .text-\[\#a8e6b0\]) { color: var(--pl-blue-dark); }
+.plush-ui .text-\[\#ff8a5c\] { color: #d9542f; }
+.plush-ui :is(.text-emerald-300, .text-emerald-200) { color: var(--pl-green-dark); }
+.plush-ui :is(.text-red-300, .text-red-200) { color: var(--pl-red-dark); }
+.plush-ui :is(.text-zinc-300, .text-zinc-200) { color: var(--pl-ink-soft); }
+.plush-ui .text-amber-600 { color: #c9803f; }
+.plush-ui .text-\[\#1d1500\] { color: #5a3a12; }
+.plush-ui :is(.bg-\[\#121418\], .bg-\[\#0d0f12\], .bg-\[\#1b1e23\], .bg-\[\#171b20\], .bg-\[\#171d1a\], .bg-\[\#252925\], .bg-\[\#262a31\]) {
+  background: var(--pl-panel);
+  color: var(--pl-ink);
+}
+.plush-ui :is(.bg-\[\#ffd23f\], .bg-\[\#ffe27d\], .bg-\[\#ffd376\], .bg-\[\#ffcd65\]) {
+  background: linear-gradient(180deg, #ffe38a, var(--pl-yellow));
+  color: #5a3a12;
+}
+.plush-ui .bg-\[\#9fe6ff\] { background: var(--pl-blue); }
+.plush-ui .border-\[\#ffd23f\] { border-color: var(--pl-yellow-dark); }
+.plush-ui :is(.bg-red-500\/20, .bg-red-500\/15, .bg-red-500\/10, .bg-red-400\/10) { background-color: rgba(226, 96, 74, .16); }
+.plush-ui :is(.border-red-400\/40, .border-red-400\/25, .border-red-400\/20) { border-color: rgba(185, 68, 48, .5); }
+.plush-ui .bg-emerald-400\/15 { background-color: rgba(125, 187, 107, .22); }
+.plush-ui .border-emerald-400\/30 { border-color: rgba(79, 143, 69, .5); }
+.plush-ui .bg-zinc-400\/15 { background-color: rgba(167, 138, 111, .22); }
+.plush-ui :is(.ring-emerald-400\/30, .ring-red-400\/30, .ring-zinc-400\/30) { --tw-ring-color: rgba(192, 141, 85, .5); }
+
+/* 滚动条：毛线轴 */
+.plush-ui .scroll-y::-webkit-scrollbar { width: 10px; }
+.plush-ui .scroll-y::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  background: var(--pl-thread);
+  background-clip: content-box;
+  border-radius: 999px;
+}
+.plush-ui .scroll-y::-webkit-scrollbar-track { background: rgba(74, 48, 28, .1); border-radius: 999px; }
+
+/* 动效：弹弹的入场 */
+.plush-ui .anim-pop { animation: pl-pop .5s var(--pl-bounce) both; }
+.plush-ui .anim-rise { animation: pl-rise .55s var(--pl-bounce) both; }
+.plush-ui .step-view { animation: pl-step-in .42s var(--pl-bounce) both; }
+.plush-ui .step-view[data-direction="back"] { --pl-step-shift: -26px; }
+.plush-ui .stagger-in { animation: pl-rise .5s var(--pl-bounce) both; }
+@keyframes pl-pop { 0% { transform: scale(.82); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes pl-rise { from { transform: translateY(22px) scale(.97); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes pl-step-in { from { opacity: .3; translate: var(--pl-step-shift, 26px) 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .plush-ui :is(.anim-pop, .anim-rise, .step-view, .stagger-in) { animation: none; }
+  .plush-ui :is(.lobby-button, .armory-primary, .deploy-btn, .pl-btn) { transition: none; }
+}
+
+/* ------------------------------------------------------------------ 细节修正（截图复查后补） */
+.plush-ui .stepper button { color: var(--pl-ink); text-shadow: none; }
+.plush-ui .stepper button[aria-current] { color: #5a3a12; }
+.plush-ui .tactical-lobby .zone-card { filter: none; background: var(--pl-panel); border-color: #fffaf0; }
+.plush-ui .tactical-lobby .zone-card:not([aria-pressed="true"]) { opacity: .92; }
+.plush-ui .lobby-step-actions .lobby-caption { justify-self: end; }
+.plush-ui :is(.kit-doctrine, .selection-reel-card)[aria-pressed="true"] small { color: #6b4a1c; }
+.plush-ui .sheet-drawer .lobby-dialog-heading h2::before { display: none; }
+.plush-ui .pl-actions-col { flex-direction: column; }
+.plush-ui .pl-actions-col > * { flex: 0 0 auto; }
+/* 3D 预览画布：组件用内联 style 写死了冷色渐变底，用 !important 换成毡布舞台 */
+.plush-ui :is(.kit-weapon-3d, .museum-gun, .armory-3d-stage, .zone-map-preview) canvas {
+  background: radial-gradient(ellipse at 50% 62%, #fffaf0, var(--pl-khaki) 88%) !important;
+}
+.plush-ui .museum-stage,
+.plush-ui .shop-exhibit,
+.plush-ui .armory-3d-panel,
+.plush-ui .zone-map-preview {
+  border-radius: 22px;
+  background: var(--pl-felt), radial-gradient(ellipse at 50% 60%, #fffaf0, var(--pl-khaki) 85%);
+  box-shadow: inset 0 3px 8px rgba(74, 48, 28, .22), 0 0 0 3px #fffaf0;
+}
+
+/* ------------------------------------------------------------------ 细节修正 · 第二轮 */
+/* 冷灰小字落在奶油毡布上太浅：统一换成墨棕，保证一眼能看清 */
+.plush-ui .doctrine-intel dt,
+.plush-ui .selection-reel-card small,
+.plush-ui .zone-card-title small,
+.plush-ui .zone-budget { color: var(--pl-ink-soft); }
+.plush-ui .doctrine-intel dd,
+.plush-ui .zone-card-title strong,
+.plush-ui .zone-boss-chip { color: var(--pl-ink); }
+/* 载入页的英文标也换成圆润字体，不再是等宽战术体 */
+.plush-ui .game-loading-wordmark {
+  font-family: "DuckOps Text SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  letter-spacing: .2em;
+}
+
+/* ------------------------------------------------------------------ 细节修正 · 第三轮（博物馆 / 商店） */
+/* 博物馆弹窗自带一套深绿配色，这里整体换成毡布 */
+.plush-ui .lobby-dialog[data-variant="museum"] { background: var(--pl-panel); border-color: #fffaf0; }
+.plush-ui .lobby-dialog[data-variant="museum"] .lobby-dialog-header { background: var(--pl-panel-warm); }
+.plush-ui .museum-balance { color: var(--pl-ink-soft); font-weight: 700; }
+.plush-ui .museum-balance strong { color: var(--pl-red); font-size: 1.15rem; }
+.plush-ui :is(.museum-layout, .museum-empty, .museum-trial) h3 { color: var(--pl-red); }
+.plush-ui :is(.museum-layout header p, .museum-empty p, .museum-funds, .museum-trial-readout p) {
+  color: var(--pl-ink-soft);
+  font-weight: 700;
+}
+/* 展品稀有度小字是内联颜色（浅蓝灰），在奶油底上看不清 */
+.plush-ui .museum-layout header p { color: var(--pl-ink-soft) !important; }
+.plush-ui :is(.museum-entry, .museum-tune) {
+  border: 3px solid #fffaf0;
+  border-radius: 18px;
+  background: var(--pl-panel);
+  color: var(--pl-ink);
+  box-shadow: 0 4px 0 var(--pl-btn-edge);
+}
+.plush-ui :is(.museum-entry, .museum-tune) small { color: var(--pl-ink-soft); }
+.plush-ui :is(.museum-entry[aria-pressed="true"], .museum-entry:hover, .museum-tune:enabled:hover) {
+  border-color: #fff6cf;
+  background: var(--pl-felt-light), linear-gradient(180deg, #ffe38a, var(--pl-yellow));
+  color: #5a3a12;
+}
+.plush-ui :is(.museum-entry[aria-pressed="true"], .museum-entry:hover, .museum-tune:enabled:hover) small { color: #6b4a1c; }
+.plush-ui .museum-tune .museum-part { color: var(--pl-thread-dark); }
+.plush-ui .museum-tune-state { color: var(--pl-ink); font-weight: 800; }
+.plush-ui :is(.museum-reset, .museum-trial-entry, .museum-trial-controls button) {
+  border: 3px solid #fffaf0;
+  border-radius: 18px;
+  background: var(--pl-panel);
+  color: var(--pl-ink);
+  font-weight: 800;
+  box-shadow: 0 4px 0 var(--pl-btn-edge);
+}
+.plush-ui .museum-trial-controls output strong { color: var(--pl-red); }
+.plush-ui .museum-trial-gun-stage {
+  border-radius: 18px;
+  background: var(--pl-felt), radial-gradient(ellipse at 50% 60%, #fffaf0, var(--pl-khaki) 85%);
+}
+/* 靶区：深绿网格换成奶油毡布 + 棕色缝线网格 */
+.plush-ui .museum-trial-stage {
+  border: 3px solid #fffaf0;
+  border-radius: 22px;
+  background: var(--pl-panel);
+  box-shadow: inset 0 3px 8px rgba(74, 48, 28, .22);
+}
+.plush-ui .museum-trial-target {
+  border-left: 2px dashed var(--pl-thread);
+  background:
+    repeating-linear-gradient(0deg, rgba(143, 98, 56, .16) 0 1px, transparent 1px 20px),
+    repeating-linear-gradient(90deg, rgba(143, 98, 56, .16) 0 1px, transparent 1px 20px),
+    radial-gradient(ellipse at center, #fffaf0, var(--pl-khaki));
+}
+/* 商店详情：标题与稀有度小字原本是奶油黄/浅蓝，落在奶油底上看不清 */
+.plush-ui .shop-intel h3 { color: var(--pl-red); }
+.plush-ui .shop-intel > p { color: var(--pl-ink-soft) !important; font-weight: 700; }
+
+/* Achievement badges */
+.plush-ui .pl-achievement-card {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  align-items: center;
+  gap: .7rem;
+  color: var(--pl-ink);
+  background: var(--pl-panel);
+  border: 1px solid var(--pl-thread);
+}
+.plush-ui .pl-achievement-card[data-unlocked="true"] { background: var(--pl-panel-warm); }
+.plush-ui .pl-achievement-state { color: var(--pl-ink-soft); }
+.plush-ui .pl-achievement-icon {
+  display: block;
+  inline-size: 56px;
+  block-size: 56px;
+  box-sizing: border-box;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 2px dashed #c9a477;
+  background: #fff3dc;
+  box-shadow: 0 1px 3px #5f41294a;
+}
+.plush-ui .pl-achievement-icon[data-unlocked="false"] { filter: saturate(.25); }
+/* 结算页的成就解锁提示：原来是 bg-black/35 深色条，换成暖棕毡布补丁 */
+.plush-ui .pl-unlocks {
+  margin-top: .8rem;
+  padding: .4rem .75rem;
+  border-radius: 12px;
+  border: 1.5px dashed var(--pl-thread);
+  background: rgba(255, 244, 220, .72);
+  color: var(--pl-ink);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.plush-ui .pl-unlocks h3 {
+  margin: 0;
+  color: var(--pl-red);
+  font-size: 13px;
+  font-weight: 800;
+}
+.plush-ui .pl-unlocks ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .2rem 1rem;
+  margin: .15rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--pl-ink);
+}
+
+@media (orientation: portrait) and (pointer: coarse) {
+  .plush-ui :is(.lobby-button, .armory-primary, .armory-quiet, .armory-step, .museum-tune, .museum-reset, .pl-btn) {
+    min-height: 44px;
+  }
+}
+
+/* Museum display and tuning share the exhibit reel, each on its own tab. */
+.plush-ui .museum-tabs {
+  display: flex;
+  gap: .55rem;
+  padding: .2rem .65rem .45rem;
+  border-bottom: 1px dashed var(--pl-thread);
+}
+.plush-ui .museum-tabs [aria-selected="true"] {
+  border-color: #fff6cf;
+  background: var(--pl-felt-light), linear-gradient(180deg, #ffe38a, var(--pl-yellow));
+}
+.plush-ui .museum-tab-layout { display: block; height: auto; padding: .65rem; }
+.plush-ui .museum-tab-layout .museum-stage { height: clamp(126px, 31dvh, 245px); }
+.plush-ui .museum-exhibit { grid-template-rows: auto auto auto; }
+.plush-ui .museum-tune-list { display: grid; gap: .5rem; max-height: none; overflow: visible; padding-bottom: .2rem; }
+.plush-ui .museum-tab-layout .museum-tune {
+  width: 100%;
+  min-height: 36px;
+  padding: .23rem .68rem;
+  border-width: 2px;
+  box-shadow: 0 3px 0 var(--pl-btn-edge);
+}
+.plush-ui .museum-tune strong { font-size: .78rem; line-height: 1.15; }
+.plush-ui .museum-tune-note { margin: .28rem .55rem 0; color: var(--pl-ink-soft); font-size: .72rem; line-height: 1.24; }
+.plush-ui .museum-tune-note .museum-part { color: var(--pl-thread-dark); }
+.plush-ui :is(.museum-reset, .museum-trial-entry, .museum-trial-controls button) {
+  min-height: 35px;
+  padding: .25rem .65rem;
+  font-size: .83rem;
+}
+@media (orientation: landscape) {
+  .plush-ui .museum-tune-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .plush-ui .museum-funds { grid-column: 1 / -1; }
+}
+@media (orientation: portrait) and (pointer: coarse) {
+  .plush-ui .museum-tab-layout .museum-tune,
+  .plush-ui :is(.museum-reset, .museum-trial-entry, .museum-trial-controls button) { min-height: 44px; }
+}
+
+
+/* Compact panels leave the footer visible in landscape. */
+.plush-ui .pl-page-controls {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .65rem;
+  margin-block: .55rem .2rem;
+  color: var(--pl-ink-soft);
+}
+.plush-ui .pl-page-controls .lobby-button { min-height: 34px; padding-inline: .7rem; }
+.plush-ui .armory-owned-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .6rem;
+  align-items: start;
+}
+.plush-ui .armory-owned-page .armory-details summary { position: static; max-width: none; min-height: 32px; }
+.plush-ui .armory-owned-page .armory-gear-line { padding-inline-end: 0; flex-wrap: wrap; }
+.plush-ui .armory-owned-page .armory-gear-card { padding: .45rem .6rem; }
+.plush-ui .armory-step { min-width: 34px; padding-inline: .45rem; }
+.plush-ui :is(.pl-result-board, .pl-result-scores) { padding-block: clamp(.75rem, 2dvh, 1.3rem); }
+.plush-ui :is(.pl-result-board, .pl-result-scores) .pl-actions { margin-top: .75rem; }
+.plush-ui .pl-result-scores .pl-title { font-size: clamp(1.3rem, 2.5vw, 1.85rem); margin-bottom: .4rem; }
+@media (orientation: landscape) and (min-width: 900px) {
+  .plush-ui .lobby-layout { gap: .7rem; }
+  .plush-ui .lobby-preparation { gap: .45rem; }
+  .plush-ui .lobby-step-actions { gap: .5rem; }
+  .plush-ui .lobby-dialog-header { padding: .35rem .75rem; }
+  .plush-ui .lobby-dialog-heading { min-height: 40px; }
+  .plush-ui .lobby-dialog[data-variant="armory"] { height: min(630px, calc(100dvh - 24px)); }
+  .plush-ui .armory-body { padding: .7rem; gap: .65rem; }
+  .plush-ui .armory-tabs { padding-top: .25rem; }
+  .plush-ui .armory-slot { padding: .42rem .62rem; }
+  .plush-ui .armory-owned-page { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .plush-ui :is(.museum-browser, .shop-browser, .kit-options) .selection-reel { height: 69px; }
+  .plush-ui .shop-exhibit { min-height: clamp(105px, 24dvh, 188px); }
+  .plush-ui .kit-console .kit-weapon-stage { min-height: clamp(85px, 19dvh, 160px); }
+  .plush-ui .kit-console .kit-options { gap: .6rem; }
+  .plush-ui .pl-loot { grid-template-columns: repeat(10, minmax(0, 1fr)); gap: .35rem; }
+  .plush-ui .pl-loot-item { min-width: 0; padding: .38rem .2rem; overflow-wrap: anywhere; }
+  .plush-ui .pl-result-board .pl-stats { margin-top: .65rem; }
+  .plush-ui .pl-result-board .pl-stat { padding: .38rem .55rem; }
+  .plush-ui .pl-achievement-card { padding-block: .38rem; }
+}
+@media (orientation: portrait) and (pointer: coarse) {
+  .plush-ui .pl-page-controls .lobby-button { min-height: 44px; }
+}
+
+/* Expanded gear gets the whole page and returns through its disclosure button. */
+.plush-ui .armory-owned-page:has(.armory-details[open]) { grid-template-columns: minmax(0, 1fr); }
+.plush-ui .armory-owned-page:has(.armory-details[open]) > :not(:has(.armory-details[open])),
+.plush-ui .armory-owned-page:has(.armory-details[open]) + .pl-page-controls,
+.plush-ui .armory-details:not([open]) .armory-detail-return,
+.plush-ui .armory-details[open] .armory-detail-label { display: none; }
+@media (orientation: landscape) and (min-width: 900px) {
+  .plush-ui .lobby-dialog .pl-list { display: grid; grid-auto-flow: column; grid-template-rows: repeat(5, auto); grid-auto-columns: minmax(0, 1fr); column-gap: .75rem; padding-inline: .55rem; }
+  .plush-ui .lobby-dialog .pl-list li { padding-block: .32rem; }
+  .plush-ui .lobby-dialog .pl-list li:nth-child(6) { border-top: 0; }
+  .plush-ui .lobby-dialog .pl-list li > span:nth-child(2) {
+    display: grid;
+    grid-template-columns: minmax(4.5rem, auto) minmax(0, 1fr) minmax(0, 1.3fr);
+    align-items: center;
+    gap: .55rem;
+  }
+}
+
+
+/* Felt face and sidewall share the same fibres. */
+.plush-ui button:is(.lobby-button, .pl-btn, .deploy-btn, .museum-tune, .museum-reset, .museum-back,
+  .museum-trial-entry, .museum-trial-controls button, .armory-primary, .armory-quiet,
+  .armory-filter, .armory-step, .armory-mod, .armory-tabs button, .range-controls button) {
+  --pl-button-face: linear-gradient(162deg, #fff6df, #efd5a9);
+  --pl-button-side: linear-gradient(172deg, #f6dfb6 30%, #bd8d57 88%, #a87a48);
+  border-color: transparent !important;
+  border-style: solid;
+  border-width: 2px 2px 4px !important;
+  background-image: var(--pl-felt-bold), var(--pl-felt), var(--pl-button-face), var(--pl-felt-bold), var(--pl-button-side) !important;
+  background-clip: padding-box, padding-box, padding-box, border-box, border-box !important;
+  background-origin: padding-box, padding-box, padding-box, border-box, border-box;
+  background-repeat: repeat;
+  background-blend-mode: luminosity, luminosity, normal, luminosity, normal;
+  background-size: 168px 126px, 184px 155px, auto, 168px 126px, auto;
+  color: #4b2b18 !important;
+  text-shadow: 0 1px 0 #fff3d3cf;
+  box-shadow: 0 4px 9px var(--pl-shadow-soft), inset 0 1px 1px #fff9e7 !important;
+}
+.plush-ui button:is(.lobby-primary, .pl-btn-primary, .deploy-btn, .armory-primary,
+  .lobby-button[aria-pressed="true"], .lobby-button[aria-selected="true"], .armory-filter[aria-pressed="true"],
+  .armory-mod[aria-pressed="true"], .armory-tabs button[aria-current]) {
+  --pl-button-face: linear-gradient(158deg, #ffe9a5, #f4c66a);
+  --pl-button-side: linear-gradient(172deg, #f7d481 25%, #c18c35 89%, #a76e28);
+}
+.plush-ui button.pl-btn-danger:is(.lobby-button, .pl-btn) {
+  --pl-button-face: linear-gradient(160deg, #ffd5bd, #eaa58e);
+  --pl-button-side: linear-gradient(172deg, #f0b295 25%, #a65a47 90%);
+}
+.plush-ui button:is(.lobby-button, .pl-btn, .deploy-btn, .museum-tune, .museum-reset,
+  .museum-trial-entry, .museum-trial-controls button, .armory-primary, .armory-quiet,
+  .armory-filter, .armory-step, .armory-mod, .armory-tabs button, .range-controls button):hover:not(:disabled) {
+  box-shadow: 0 6px 12px var(--pl-shadow-soft), inset 0 1px 1px #fff9e7 !important;
+}
+.plush-ui button:is(.lobby-button, .pl-btn, .deploy-btn, .museum-tune, .museum-reset,
+  .museum-trial-entry, .museum-trial-controls button, .armory-primary, .armory-quiet,
+  .armory-filter, .armory-step, .armory-mod, .armory-tabs button, .range-controls button):focus-visible {
+  outline: 3px solid #fff6e0;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px #bb8129, 0 5px 12px var(--pl-shadow) !important;
+}
+
+.plush-ui .operator-dossier-grid { display: grid; gap: .65rem; }
+.plush-ui .operator-dossier-grid dt { color: var(--pl-ink-soft); font-size: .9rem; font-weight: 700; }
+.plush-ui .operator-dossier-grid dd { margin: 0; color: var(--pl-ink); font-weight: 800; }
+.plush-ui .kit-preview { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: .6rem; background: none; border: 0; padding: 0; }
+.plush-ui .kit-inspection { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: .45rem; padding: .7rem; }
+.plush-ui .kit-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; }
+.plush-ui .kit-weapon-stage { margin: 0; }
+.plush-ui .kit-budget-card { padding: .5rem .7rem; }
+.plush-ui .kit-budget-card .kit-budget { border: 0; padding: 0; }
+.plush-ui .kit-options { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.plush-ui .kit-styles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem; padding: .55rem; }
+.plush-ui .kit-style-choice { flex-direction: column; line-height: 1.18; padding: .22rem .3rem; }
+.plush-ui .kit-style-choice svg { width: 2.3rem; height: 1.8rem; }
+.plush-ui .kit-console .doctrine-intel { overflow: visible; min-width: 0; }
+.plush-ui .kit-custom.glass-panel { background: var(--pl-panel); flex-wrap: wrap; padding: .55rem; }
+
+.plush-ui .zone-board-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: .55rem; }
+.plush-ui .zone-board-button { width: 100%; height: 100%; justify-content: flex-start; text-align: left; border-radius: 13px; padding: .35rem .45rem; }
+.plush-ui .zone-board-button:disabled { filter: none; opacity: .72; }
+.plush-ui .zone-board-portrait { width: 30px; height: 30px; }
+.plush-ui .zone-board-copy { display: grid; gap: .13rem; min-width: 0; line-height: 1.18; overflow-wrap: anywhere; }
+.plush-ui .zone-board-copy strong { font-size: .93rem; }
+.plush-ui .zone-board-copy small { font-size: .76rem; color: #67482e; }
+.plush-ui .zone-map-legend li { border-radius: 999px; background: var(--pl-panel-warm); gap: .24rem; padding: .18rem .35rem; }
+.plush-ui .war-table-boss { display: grid; justify-items: end; }
+.plush-ui :is(.zone-boss-portraits, .zone-boss-names) { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .23rem .38rem; }
+.plush-ui .zone-boss-names { line-height: 1.25; }
+
+.plush-ui .armory-detail-body, .plush-ui .armory-detail-stats { display: grid; gap: .5rem; }
+.plush-ui .armory-detail-body { padding-block: .45rem .25rem; }
+
+.plush-ui .shop-list-panel { min-width: 0; }
+.plush-ui .shop-product-list { display: grid; gap: .4rem; }
+.plush-ui .shop-product { width: 100%; justify-content: flex-start; text-align: left; padding: .28rem .5rem; border-radius: 12px; }
+.plush-ui .shop-product > span:last-child { display: grid; gap: .12rem; min-width: 0; }
+.plush-ui .shop-product small { display: block; color: #67482e; line-height: 1.2; }
+
+@media (orientation: landscape) and (min-width: 900px) and (min-height: 450px) {
+  .plush-ui .lobby-preparation { grid-template-rows: minmax(0, 1fr) auto; }
+  .plush-ui .lobby-step-actions { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; }
+  .plush-ui .lobby-step-actions .lobby-primary { grid-column: 3; grid-row: 1; width: auto; min-width: 11rem; }
+  .plush-ui .lobby-step-actions .lobby-caption { grid-column: 2; grid-row: 1; padding-block: .08rem; }
+  .plush-ui .lobby-caption label { min-height: 36px; }
+
+  .plush-ui .operator-layout { grid-template-columns: minmax(0, 1.65fr) minmax(17rem, 1fr); align-items: center; }
+  .plush-ui .operator-dossier { padding: .75rem; gap: .38rem; }
+  .plush-ui .operator-dossier-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+  .plush-ui .operator-dossier-grid > div { align-content: start; padding-top: .35rem; }
+  .plush-ui .operator-dossier-grid dd { line-height: 1.32; }
+  .plush-ui .tactical-char { height: clamp(215px, 53dvh, 390px); }
+
+  .plush-ui .kit-console { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .65rem; min-height: 0; padding-block: .2rem; }
+  .plush-ui .tactical-lobby .kit-console .kit-weapon-stage { min-height: 76px; }
+  .plush-ui .kit-weapon-stage .kit-weapon-fallback { position: absolute; width: 80%; height: 90%; object-fit: contain; }
+  .plush-ui .kit-custom .lobby-custom { flex-wrap: wrap; }
+
+  .plush-ui .tactical-lobby .war-table { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+  .plush-ui .tactical-lobby .war-table-chart {
+    position: static; display: grid; height: 100%; min-height: 0; grid-template-rows: minmax(0, 1fr) auto auto;
+    gap: .4rem; padding: .65rem; overflow: visible;
+  }
+  .plush-ui .war-table-chart .radar-screen { min-height: 0; height: 100%; }
+  .plush-ui .war-table-chart .zone-map-preview { min-height: 0; height: 100%; }
+  .plush-ui .war-table-chart .zone-map-controls { flex-wrap: nowrap; }
+  .plush-ui .war-table-chart .zone-map-legend { flex: 0 1 auto; flex-wrap: nowrap; gap: .25rem; }
+  .plush-ui .war-table-intel { margin: 0; padding-inline: .25rem; }
+  .plush-ui .tactical-lobby .war-table-boss { max-width: 47%; }
+  .plush-ui .zone-boss-portraits .size-8 { width: 24px; height: 24px; }
+
+  .plush-ui .shop-browser { display: grid; grid-template-columns: minmax(13rem, .75fr) minmax(0, 1.65fr); align-items: start; gap: .75rem; padding: 0; }
+  .plush-ui .shop-detail { margin: 0; grid-template-columns: minmax(0, .9fr) minmax(0, 1fr); align-items: stretch; }
+  .plush-ui .shop-intel { min-width: 0; }
+  .plush-ui .shop-exhibit { min-height: clamp(105px, 23dvh, 180px); }
+  .plush-ui .armory-supply-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .plush-ui .armory-loadout { display: grid; grid-template-columns: minmax(7rem, .4fr) minmax(0, 1fr); align-items: center; }
+  .plush-ui .armory-loadout-heading { align-items: start; flex-direction: column; justify-content: center; }
+  .plush-ui .armory-body:has(.armory-loadout) > :not(.armory-loadout) { overflow: visible; }
+
+  .plush-ui .armory-body:has(.armory-details[open]) { grid-template-rows: auto; }
+  .plush-ui .armory-body:has(.armory-details[open]) :is(.armory-loadout, .armory-filters) { display: none; }
+  .plush-ui .armory-detail-body[data-weapon="true"] { grid-template-columns: minmax(0, .75fr) minmax(0, 1.25fr); align-items: start; }
+  .plush-ui .armory-detail-mods { align-content: start; }
+  .plush-ui .pl-help { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); padding: .65rem .8rem; gap: .55rem 1.15rem; }
+  .plush-ui .pl-help > section:last-child { grid-area: 1 / 2 / span 2; }
+  .plush-ui .pl-help-rows { gap: .25rem .55rem; }
+  .plush-ui .pl-help :is(p, li) { line-height: 1.42; }
+  .plush-ui .pl-help ul { gap: .18rem; }
+
+  .plush-ui .pl-result-board { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); align-items: start; gap: .55rem .85rem; }
+  .plush-ui .pl-result-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .45rem; }
+  .plush-ui .pl-result-summary .pl-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .3rem; }
+  .plush-ui .pl-result-board .pl-actions { grid-column: 1 / -1; margin: .18rem 0 0; }
+  .plush-ui .pl-result-inventory .pl-loot { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .plush-ui .pl-result-inventory .pl-loot-item span { white-space: normal; text-align: center; overflow: visible; }
+  .plush-ui .pl-result-inventory .pl-loot-item :is(img, svg) { width: 36px; height: 36px; }
+  .plush-ui .pl-result-scores .pl-list li { padding-block: .32rem; }
+}
+@media (orientation: landscape) and (min-width: 900px) and (max-height: 575px) {
+  .plush-ui .lobby-layout { gap: .5rem; }
+  .plush-ui .museum-tab-layout .museum-stage { height: clamp(110px, 25dvh, 149px); }
+  .plush-ui .museum-tune-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .plush-ui .museum-trial { height: min(350px, 73dvh); }
+  .plush-ui .pl-board { padding-block: .8rem; }
+  .plush-ui .pl-result-summary .pl-title { font-size: clamp(1.6rem, 3.15vw, 2.2rem); }
+  .plush-ui .pl-result-summary .pl-score b { font-size: clamp(1.65rem, 4vw, 2.65rem); }
+}

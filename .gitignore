@@ -33,3 +33,6 @@ three-game/android/app/src/main/assets/public/index.html
 宣发素材/captions.ass
 宣发素材/capture-*.json
 宣发素材/鸭鸭鸭行动3D-完整宣发视频-旧版.mp4
+
+# UI 验收截图（本地验证产物，不入库）
+/three-game/docs/plush-ui/
