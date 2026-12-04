@@ -696,7 +696,7 @@ export const SCENERY_KINDS: SceneryProp['kind'][] = [
 ];
 
 export const BARRIER_FINISH = { metal: '#617b8e', edge: '#364956', yellow: '#f5cf36', black: '#222931' };
-export const LOOT_BOX_FINISH = { wood: '#ac7342', lid: '#cf9457', trim: '#563a29', lock: '#f3ca71' };
+export const LOOT_BOX_FINISH = { wood: '#98815e', lid: '#b29a70', trim: '#5a4b39', lock: '#d9c9a1' };
 
 export const STORAGE_RACK_FINISH = {
   back: '#3a444a', top: '#c5d1d2', shelf: '#6f828b', edge: '#bfccd0', brace: '#35444f', grid: '#283237',

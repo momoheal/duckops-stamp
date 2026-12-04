@@ -12,8 +12,8 @@ import { QUAKE_STEPS, SKILL_BASE } from './data';
 import { gunGeometry, gunMaterial } from './gun-instances';
 import { CEL_OUTLINE_COLOR, CEL_OUTLINE_PIXELS, createCelGradient } from './cel-shading';
 import {
-  PLUSH_ART, PLUSH_TREE, createPileTexture, makeFeltMaterial, makeFurBrush, makeFurCards,
-  makeFurMaterial, plushShapes,
+  PLUSH_ART, PLUSH_TREE, createContactShadowTexture, createPileTexture, makeFeltMaterial,
+  makeFurBrush, makeFurCards, makeFurMaterial, plushShapes,
 } from './style-plush';
 import { modsKey, type TuneType } from './warehouse';
 import { isMainBattleTank, VEHICLES, type MainBattleTankKind, type Vehicle, type VehicleFragment, type VehicleKind } from './vehicles';
@@ -624,6 +624,10 @@ export class WorldRenderer3D {
   private terrain?: ReturnType<typeof createTerrain>;
   private map?: Game['map'];
   private animT = 0;
+  /** 接触阴影贴花：建筑、树木、角色、箱子脚下共用一批柔和暗部。 */
+  private shadowMesh?: THREE.InstancedMesh;
+  private shadowAlpha?: THREE.InstancedBufferAttribute;
+  private shadowUsed = 0;
 
   constructor(canvas: HTMLCanvasElement) {
     this.gl = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:false, powerPreference:'high-performance' });
@@ -748,6 +752,45 @@ export class WorldRenderer3D {
     this.transform.rotation.set(0, -angle, 0);
     this.transform.updateMatrix();
     marks.mesh.setMatrixAt(marks.used++, this.transform.matrix);
+  }
+
+  /** 程序化接触阴影：在物体落地点铺一片柔和暗部，消除“悬空贴图”感。 */
+  private softShadow(x: number, y: number, w: number, d: number, alpha = .42, angle = 0, offsetX = 2, offsetY = 3) {
+    if (!this.shadowMesh) {
+      const capacity = 2048;
+      const geo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+      const alphaAttr = new THREE.InstancedBufferAttribute(new Float32Array(capacity), 1);
+      alphaAttr.setUsage(THREE.DynamicDrawUsage);
+      geo.setAttribute('aShadowAlpha', alphaAttr);
+      const material = new THREE.ShaderMaterial({
+        uniforms: { map: { value: createContactShadowTexture() } },
+        vertexShader: `attribute float aShadowAlpha; varying vec2 vShadowUv; varying float vShadowAlpha;
+          void main() { vShadowUv = uv; vShadowAlpha = aShadowAlpha;
+            gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }`,
+        fragmentShader: `uniform sampler2D map; varying vec2 vShadowUv; varying float vShadowAlpha;
+          void main() { float a = texture2D(map, vShadowUv).a * vShadowAlpha;
+            if (a < .004) discard;
+            gl_FragColor = vec4(vec3(.13, .115, .095), a);
+            #include <colorspace_fragment>
+          }`,
+        transparent: true, depthWrite: false,
+      });
+      const mesh = new THREE.InstancedMesh(geo, material, capacity);
+      mesh.frustumCulled = false;
+      mesh.renderOrder = -.5;
+      mesh.count = 0;
+      this.scene.add(mesh);
+      this.shadowMesh = mesh;
+      this.shadowAlpha = alphaAttr;
+    }
+    if (this.shadowUsed >= this.shadowMesh.instanceMatrix.count) return;
+    const i = this.shadowUsed++;
+    this.transform.position.set(x + offsetX, .32, y + offsetY);
+    this.transform.scale.set(w, 1, d);
+    this.transform.rotation.set(0, -angle, 0);
+    this.transform.updateMatrix();
+    this.shadowMesh.setMatrixAt(i, this.transform.matrix);
+    this.shadowAlpha!.setX(i, Math.min(1, alpha));
   }
 
   private stamp(shape: Shape,x: number,y: number,z: number,w: number,h: number,d: number,color: string,angle=0,alpha=this.actorAlpha,
@@ -1146,7 +1189,7 @@ export class WorldRenderer3D {
         z * scale + altitude, w * scale, h * scale, d * scale, color, assembly, this.actorAlpha * opacity, pitch, roll);
     };
     const contactShadow = (w: number, d: number) =>
-      this.stamp('block', x + 1.5 * scale, y + 2 * scale, .38, w * scale, .5, d * scale, '#393630', rot, .25);
+      this.softShadow(x, y, w * scale * 1.18, d * scale * 1.18, .4, rot);
     const truck = prop.americanRig ? americanTruck(kind) : undefined;
     if (truck) {
       part('round', 2, 5, .35, truck.footprint[0] * 2, .5, truck.footprint[1] * 2, '#30392c', 0, .25);
@@ -2207,17 +2250,17 @@ export class WorldRenderer3D {
     }
     if(kind==='ice_block'||kind==='ice_crystal') { this.stamp('crown',x,y,scale*15,scale*38,scale*50,scale*35,kind==='ice_block'?'#9bd1d8':'#c4f4f0',rot);return; }
     if (kind === 'crate_stack') {
-      const { metal, edge, yellow, black } = BARRIER_FINISH;
+      // 橄榄绿毡布军用箱：奶油缝线 + 四颗黄铜纽扣，不再是美漫金属箱。
+      const felt = '#5c704a', thread = '#dfd0a9', button = '#d9c89d';
       contactShadow(76, 32);
       for (let i = 0; i < 3; i++) {
         const dx = (i - 1) * 22, z = 10 + (i === 1 ? 18 : 0);
-        block(dx, 0, z, 30, 22, 28, metal);
-        for (const side of [-1, 1]) block(dx + side * 12, 0, z, 3, 24, 30, edge);
-        block(dx, 0, z + 11, 31, 3, 29, '#899da8');
-        block(dx, 0, z, 31, 3, 30, edge);
+        block(dx, 0, z, 30, 22, 28, felt);
+        for (const side of [-1, 1]) block(dx + side * 12, 0, z, 3, 24, 30, thread);
+        block(dx, 0, z + 11, 31, 3, 29, '#72865b');
+        for (let u = -9; u <= 9; u += 6) block(dx + u, 0, z + 13, 2.2, 1, 3, thread);
+        for (const side of [-1, 1]) part('drum', dx + side * 8, 0, z + 13.4, 3.4, 1.2, 3.4, button);
       }
-      block(0, 0, 40.9, 20, 1, 6, black);
-      for (const side of [-1, 1]) block(side * 6, 0, 41.45, 5, .8, 6, yellow);
       return;
     }
     if(kind==='hay_bale') {
@@ -2440,6 +2483,8 @@ export class WorldRenderer3D {
     const ridgeHeight = eaves + rise;
     const isHangar = g.mapId === 'airbase' && floor.name.endsWith('机库');
     if (!inside) {
+      // 整栋房子作为一块厚绒布压在草毡上，脚下留一圈柔和的接触阴影。
+      this.softShadow(x, y, roofWidth, roofDepth, .38);
       const dx = Math.abs(p.x - x);
       const crossSection = Math.max(0, 1 - dx / span);
       const roofHeightAtPlayer = eaves + rise * (isHangar ? Math.sin(crossSection * Math.PI / 2) : crossSection);
@@ -2462,24 +2507,56 @@ export class WorldRenderer3D {
       const slopeLength = Math.hypot(span, rise);
       // 灯芯绒屋顶：一根根圆滚滚的绒条顺着坡面从屋脊铺到屋檐。
       // 每根都是独立的圆角盒，条与条之间自然形成暗沟——参考图里那片红屋顶就是这么“缝”出来的。
-      const ribs = Math.max(6, Math.round(roofDepth / 19));
+      const ribs = Math.max(5, Math.round(roofDepth / 26));
       const ribWidth = roofDepth / ribs;
+      const thread = '#f7e6c4';
+      // 顺坡面的一排手工针脚：压在每两块绒布的交界上。
+      const slopeStitch = (px: number, py: number, pz: number, roll: number) => {
+        for (let o = -slopeLength * .43; o <= slopeLength * .43; o += 11) {
+          this.stamp('plushBlock', px + o * Math.cos(roll), py, pz + o * Math.sin(roll),
+            3.6, 1.7, 2.5, thread, 0, opacity, 0, roll);
+        }
+      };
+      // 沿屋脊/檐口方向的一排针脚。
+      const alongStitch = (px: number, py: number, pz: number) => {
+        for (let yy = -roofDepth * .46; yy <= roofDepth * .46; yy += 9) {
+          this.stamp('plushBlock', px, py + yy, pz, 2.4, 1.7, 4.2, thread, 0, opacity);
+        }
+      };
       for (const side of [-1, 1]) {
         const roll = side < 0 ? slopeAngle : -slopeAngle;
+        const cx = x + side * span * .5;
+        const cz = eaves + rise * .5 + 4.4;
         for (let i = 0; i < ribs; i++) {
           const dy = ((i + .5) / ribs - .5) * roofDepth * .99;
-          // 每三根换一档深浅，避免整片屋顶平得像一块布。
+          // 每三根换一档深浅；绒条加粗，条间只留一道窄沟。
           const tone = i % 3 === 1 ? art.rib : art.roof;
-          this.stamp('plushPanel', x + side * span * .5, y + dy, eaves + rise * .5 + 3.6,
-            slopeLength * 1.02, 10.5, ribWidth * .95, tone, 0, opacity, 0, roll);
+          this.stamp('plushPanel', cx, y + dy, cz,
+            slopeLength * 1.02, 12.5, ribWidth * .97, tone, 0, opacity, 0, roll);
+          if (i > 0) slopeStitch(cx, y + (i / ribs - .5) * roofDepth * .99, cz + 7.4, roll);
         }
-        // 檐口与山墙的浅橙包边 + 奶油色山墙。
-        this.stamp('plushBlock', x + side * span, y, eaves, 10, 10, roofDepth + 6, art.ridge, 0, opacity);
+        // 加粗的浅橙檐口包边 + 檐口针脚 + 奶油色山墙。
+        this.stamp('plushBlock', x + side * span, y, eaves + 1, 13, 13, roofDepth + 7, art.ridge, 0, opacity);
+        alongStitch(x + side * span, y, eaves + 9.5);
         this.stamp('gable', x, y + side * (roofDepth / 2 - 3), eaves + rise / 2, roofWidth - 9, rise, 2, art.wall, 0, opacity);
         if (g.mapId === 'mausoleum') this.stamp('crown', x, y + side * roofDepth / 2, ridgeHeight + 6, 18, 22, 17, art.trim, 0, opacity);
+        // 山墙斜边也压一圈缝线，和檐口的缝在转角处汇合。
+        slopeStitch(cx, y + side * (roofDepth / 2 + 2), cz + 7.4, roll);
       }
-      // 屋脊：一根粗圆的浅橙绒条压在两坡交界处。
-      this.stamp('plushBlock', x, y, ridgeHeight + 3.4, 15, 11, roofDepth + 9, art.ridge, 0, opacity);
+      // 屋脊：更粗的浅橙绒条，两侧各一排针脚。
+      this.stamp('plushBlock', x, y, ridgeHeight + 4.6, 18, 15, roofDepth + 11, art.ridge, 0, opacity);
+      alongStitch(x - 9, y, ridgeHeight + 13.5);
+      alongStitch(x + 9, y, ridgeHeight + 13.5);
+      // 四个转角：圆钝的布角盖 + 交叉缝线，把所有包边缝收口。
+      for (const end of [-1, 1]) {
+        const cy = y + end * (roofDepth / 2 + 2);
+        this.stamp('plushRound', x, cy, ridgeHeight + 5, 15, 15, 15, art.ridge, 0, opacity);
+        this.stamp('plushBlock', x, cy, ridgeHeight + 13, 11, 2, 3.2, thread, 0, opacity);
+        for (const side of [-1, 1]) {
+          this.stamp('plushRound', x + side * span, cy, eaves + 2, 12, 12, 12, art.ridge, 0, opacity);
+          this.stamp('plushBlock', x + side * span, cy, eaves + 10, 9, 2, 3, thread, 0, opacity);
+        }
+      }
       }
       if (g.mapId === 'airbase' && floor.name === '冰封雷达站') {
         const offset = floor.w * .26;
@@ -3803,6 +3880,7 @@ export class WorldRenderer3D {
     this.camera.position.set(center.x,2600,center.y+2600); this.camera.lookAt(center.x,0,center.y); this.camera.updateProjectionMatrix();
     for (const batch of this.batches.values()) batch.used = 0;
     for (const batch of this.gunBatches.values()) batch.used = 0;
+    this.shadowUsed = 0;
     if (this.marks) this.marks.used = 0;
     // Glow instances are rebuilt each frame, just like opaque scenery and actors.
     // Keeping the last frame's count leaves old lights behind when a boss moves.
@@ -3910,6 +3988,7 @@ export class WorldRenderer3D {
     }
     for(const t of g.map.trees) {
       if(!visible(t.x,t.y,t.r*4))continue;
+      this.softShadow(t.x, t.y, t.r * 2.6, t.r * 2.3, .34);
       const clear=g.mode!=='demo' && Math.abs(t.x-g.player.x)<t.r+12 && t.y>=g.player.y-t.r && t.y-g.player.y<3*t.r;
       if (t.kind === 'mushroom') {
         const { x, y, r, v } = t;
@@ -4094,19 +4173,20 @@ export class WorldRenderer3D {
       const boxStamp = (shape:Shape,x:number,y:number,z:number,w:number,height:number,d:number,color:string,
         angle=0,alpha=1,pitch=0,roll=0) => this.stampLayer(shape,x,y,z,w,height,d,color,3,angle,alpha,pitch,roll);
       this.stamp('round', c.x + 1.5, c.y + 1.8, .5, c.w * 1.17, .6, c.h * 1.13, '#393630', 0, .38);
+      this.softShadow(c.x, c.y, c.w * 1.5, c.h * 1.45, .45);
       if(c.type==='treasure_chest') {
         const w = c.w, d = c.h, lift = c.open > 0 ? 1.16 : 0;
         const lidY = c.y - d / 2 + Math.cos(lift) * d / 2;
         const lidZ = h * .71 + Math.sin(lift) * d / 2 + 4;
-        boxStamp('block', c.x, c.y, h * .35, w, h * .7, d, '#81502c');
-        boxStamp('block', c.x, c.y, h * .71, w - 4, 2, d - 4, '#4e3222');
-        boxStamp('chestLid', c.x, lidY, lidZ, w, 11, d, '#ae753c', 0, 1, -lift);
+        boxStamp('block', c.x, c.y, h * .35, w, h * .7, d, '#9a7b57');
+        boxStamp('block', c.x, c.y, h * .71, w - 4, 2, d - 4, '#6b5942');
+        boxStamp('chestLid', c.x, lidY, lidZ, w, 11, d, '#b58d60', 0, 1, -lift);
         for (const side of [-1, 1]) {
-          boxStamp('chestLid', c.x + side * w * .29, lidY, lidZ, 3, 11.8, d + 1, '#dfb74f', 0, 1, -lift);
-          boxStamp('block', c.x + side * w * .29, c.y + d / 2, h * .37, 3, h * .73, 1.8, '#dfb74f');
+          boxStamp('chestLid', c.x + side * w * .29, lidY, lidZ, 3, 11.8, d + 1, '#e1cfa5', 0, 1, -lift);
+          boxStamp('block', c.x + side * w * .29, c.y + d / 2, h * .37, 3, h * .73, 1.8, '#e1cfa5');
         }
-        boxStamp('block', c.x, c.y + d / 2, h * .67, 8, 8, 3, '#e7c66d');
-        boxStamp('block', c.x, c.y + d / 2 + 2, h * .67, 2, 3, 1, '#624622');
+        boxStamp('block', c.x, c.y + d / 2, h * .67, 8, 8, 3, '#d9c89d');
+        boxStamp('block', c.x, c.y + d / 2 + 2, h * .67, 2, 3, 1, '#5a4b39');
       } else if(c.type==='safe') {
         const front = c.y + c.h / 2;
         boxStamp('block', c.x, c.y, h * .55, c.w, h, c.h, LOOT_BOX_FINISH.trim);
@@ -4159,35 +4239,48 @@ export class WorldRenderer3D {
         const { wood, lid, trim, lock } = LOOT_BOX_FINISH;
         const open = c.open > 0;
         const lidY = c.y - (open ? c.h * .36 : 0), lidDepth = c.h * (open ? .35 : 1);
-        const fabric = c.type === 'duffel', metal = c.type === 'toolbox' || c.type === 'weaponcase';
-        const lidColor = fabric ? '#b3835c' : c.type === 'medbox' ? '#be966e' : lid;
-        boxStamp('block', c.x, c.y, h / 2, c.w, h, c.h, fabric ? '#82614a' : wood);
-        boxStamp('block', c.x, lidY, h + .85, c.w + 1.5, 2.7, lidDepth + 1.5, trim);
+        const fabric = c.type === 'duffel';
+        const greenCase = c.type === 'weaponcase';
+        // 军械箱回到橄榄绿的绒布箱；其余是暖卡其色毡布 + 奶油缝线 + 金属纽扣。
+        const body = greenCase ? '#5c704a' : fabric ? '#8c7356' : wood;
+        const lidColor = greenCase ? '#72865b' : fabric ? '#b3835c' : c.type === 'medbox' ? '#be966e' : lid;
+        const edge = greenCase ? '#3e5037' : trim;
+        const button = c.type === 'toolbox' ? '#cbd0c8' : '#d9c89d';
+        boxStamp('block', c.x, c.y, h / 2, c.w, h, c.h, body);
+        boxStamp('block', c.x, lidY, h + .85, c.w + 1.5, 2.7, lidDepth + 1.5, edge);
         boxStamp('block', c.x, lidY, h + 2.3, c.w - 4, 1.4, lidDepth - 3, lidColor);
         for (const side of [-1, 1]) {
-          boxStamp('block', c.x + side * c.w * .36, c.y, h * .52, 2.5, h * .86, c.h + .2, metal ? '#55595a' : trim);
-          boxStamp('block', c.x + side * c.w * .36, lidY, h + 3.1, 2.5, .9, lidDepth, metal ? '#64696a' : trim);
+          boxStamp('block', c.x + side * c.w * .36, c.y, h * .52, 2.5, h * .86, c.h + .2, edge);
+          boxStamp('block', c.x + side * c.w * .36, lidY, h + 3.1, 2.5, .9, lidDepth, edge);
         }
-        boxStamp('block', c.x, lidY + lidDepth * .3, h + 3.4, Math.min(11, c.w * .28), 1.7, Math.min(7, lidDepth * .32), trim);
+        boxStamp('block', c.x, lidY + lidDepth * .3, h + 3.4, Math.min(11, c.w * .28), 1.7, Math.min(7, lidDepth * .32), edge);
         boxStamp('block', c.x, lidY + lidDepth * .3, h + 4.3, Math.min(7, c.w * .19), 1.2, Math.min(4, lidDepth * .22), lock);
         const lidDetail = (u: number, v: number, width: number, depth: number, color: string, raised = 0) =>
           boxStamp('block', c.x + u * c.w, lidY + v * lidDepth, h + 3.1 + raised, width * c.w, .55, depth * lidDepth, color);
-        const seam = (z: number, color: string) =>
-          boxStamp('block', c.x, c.y + c.h / 2 + .35, h * z, c.w * .68, 1.1, .65, color);
+        // 箱盖边缘的虚线针脚，取代原来一整条美漫式深色包边。
+        const seam = (z: number, color: string) => {
+          for (let u = -.34; u <= .35; u += .115)
+            boxStamp('block', c.x + u * c.w, c.y + c.h / 2 + .35, h * z, 3.2, 1, .7, color);
+        };
+        // 四颗金属纽扣：亮扣面 + 深色扣眼。
+        for (const side of [-1, 1]) for (const v of [-.27, .27]) {
+          boxStamp('drum', c.x + side * c.w * .31, lidY + v * lidDepth, h + 4.2, 3.6, 1.2, 3.6, button);
+          boxStamp('drum', c.x + side * c.w * .31, lidY + v * lidDepth, h + 4.9, 1.9, .6, 1.9, edge);
+        }
         if (c.type === 'crate') {
-          lidDetail(0, -.1, .64, .045, '#985e32');
-          lidDetail(0, -.31, .63, .06, '#e2ae75');
-          seam(.38, '#86512b');
-          boxStamp('block', c.x + c.w * .17, c.y + c.h / 2 + .7, h * .5, c.w * .17, h * .19, .8, '#c6ae82');
+          lidDetail(0, -.1, .64, .045, '#d8c49b');
+          lidDetail(0, -.31, .63, .06, '#7c6a4f');
+          seam(.38, '#e5d5ae');
+          boxStamp('block', c.x + c.w * .17, c.y + c.h / 2 + .7, h * .5, c.w * .17, h * .19, .8, '#d9c89d');
         } else if (c.type === 'toolbox') {
-          seam(.32, '#55595a');
-          seam(.48, '#aab3ad');
-          lidDetail(0, -.16, .38, .11, '#4d5557', .5);
+          seam(.32, '#cbd0c8');
+          seam(.48, '#e0e4dc');
+          lidDetail(0, -.16, .38, .11, '#8d9690', .5);
         } else if (c.type === 'weaponcase') {
-          lidDetail(0, -.22, .46, .12, '#31383b');
-          lidDetail(-.12, -.22, .095, .12, '#e2bc52', .55);
-          lidDetail(.12, -.22, .095, .12, '#e2bc52', .55);
-          seam(.44, '#657072');
+          lidDetail(0, -.22, .46, .12, '#3e5037');
+          lidDetail(-.12, -.22, .095, .12, '#d9c89d', .55);
+          lidDetail(.12, -.22, .095, .12, '#d9c89d', .55);
+          seam(.44, '#d9c89d');
         } else if (fabric) {
           lidDetail(0, -.16, .62, .055, '#e0bf96');
           lidDetail(.18, .02, .17, .15, '#574239');
@@ -4216,6 +4309,7 @@ export class WorldRenderer3D {
       // 毛绒风格不描边
       const angle = celebration ? (celebration.kind === 'salute' ? Math.PI / 3 : Math.PI / 2) : p.aim;
       const armed = !!held && (!celebration || celebration.kind === 'salute');
+      if (!g.activeVehicle) this.softShadow(p.x, p.y, p.r * 2.7, p.r * 2.3, .4);
       this.bird(p.x,p.y,p.r,angle,colors[0],colors[1],armed,celebration ? 0 : p.walk,false,false,false,false,undefined,p.character.id,held?.def.id,held?.mods,{
         key:p, vx:celebration ? 0 : p.vx, vy:celebration ? 0 : p.vy, kick:celebration ? 0 : p.kick, hit:celebration ? 0 : p.flash/.08,
         rollP:!celebration && p.rollT>0?1-p.rollT/.3:-1, rollDx:p.rollDx, rollDy:p.rollDy, celebration,
@@ -4233,6 +4327,7 @@ export class WorldRenderer3D {
       if(e.dead || (g.mode!=='demo' && e.visA<.03) || !visible(e.x,e.y,420))continue;
       const colors=FEATHER_COLORS[e.type];
       this.actorAlpha=g.mode!=='demo'?e.visA:1;
+      this.softShadow(e.x, e.y, e.r * (e.def.boss ? 3.4 : 2.8), e.r * (e.def.boss ? 2.9 : 2.4), .42 * this.actorAlpha);
       // 毛绒风格不描边
       // D：受击瞬间的局部顿帧——被打中的角色在画面上停住约 40 ms（逻辑位置照常更新）。
       const hold=this.hitHold.get(e), held=hold&&performance.now()<hold.until;
@@ -4321,6 +4416,11 @@ export class WorldRenderer3D {
     if(this.marks){
       this.marks.mesh.count=this.marks.used;
       this.marks.mesh.instanceMatrix.needsUpdate=true;
+    }
+    if (this.shadowMesh) {
+      this.shadowMesh.count = this.shadowUsed;
+      this.shadowMesh.instanceMatrix.needsUpdate = true;
+      if (this.shadowAlpha) this.shadowAlpha.needsUpdate = true;
     }
     this.endDecals();
     if (this.shake > 0) {

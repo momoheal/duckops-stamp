@@ -83,6 +83,25 @@ export function createPileTexture() {
   return texture;
 }
 
+/** 接触阴影贴花：柔和的椭圆暗部，插在物体与地面的交界处。 */
+export function createContactShadowTexture() {
+  const size = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  const gradient = ctx.createRadialGradient(size / 2, size / 2, 6, size / 2, size / 2, size / 2 - 2);
+  gradient.addColorStop(0, 'rgba(255,255,255,.96)');
+  gradient.addColorStop(.42, 'rgba(255,255,255,.68)');
+  gradient.addColorStop(.72, 'rgba(255,255,255,.24)');
+  gradient.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, size, size);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.minFilter = THREE.LinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  return texture;
+}
+
 /* ------------------------------------------------------------------ *
  * 毛毡材质：绒面起伏 + 掠射角绒毛提亮 + 可选缝线。
  * ------------------------------------------------------------------ */
@@ -374,32 +393,67 @@ export function paintFeltWater(ctx: CanvasRenderingContext2D, pieces: readonly W
   }
 
   const image = brush.createImageData(w, h);
+  // 从岸到心：浅玉 → 青碧 → 深海军蓝。每一档是一块独立的绒布，交界处压缝。
+  const palette = [
+    [151, 201, 178], [116, 179, 166], [81, 151, 151], [52, 116, 134], [32, 78, 106],
+  ];
   for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
     const i = y * w + x;
     if (!depth[i]) continue;
     const d = depth[i] / (3 * scale);
-    const lap = d + (Math.sin(x * .21) + Math.cos(y * .19)) * 1.1;
-    // 圈层：每 24 单位一档，交界处压一道深色缝 + 一道浅色线迹。
-    const ring = lap / 24;
-    const edge = Math.abs(ring - Math.round(ring)) * 24;
-    const stitch = edge < 1.5 ? 1 : 0;
-    const blend = Math.min(1, Math.max(0, (lap - 6) / 80));
+    // Beer-Lambert：光穿过越厚的绒层被吸收得越多，得到真实水深的色调。
+    // 再把连续深度量化成等高线色带——参考图里水就是一圈圈不同颜色的布拼出来的。
+    const absorption = 1 - Math.exp(-d * .012);
+    const contour = absorption * palette.length;
+    const band = Math.min(palette.length - 1, Math.floor(contour));
+    const phase = contour - band;
+    const seam = phase < .095 || phase > .95;
+    // 缝线沿等高线的切线方向走，每 7 世界单位一针。
     const tangent = Math.abs(depth[i - 1] - depth[i + 1]) > Math.abs(depth[i - w] - depth[i + w]) ? y : x;
-    const thread = stitch && (tangent % 7 < 4) ? 1 : 0;
+    const thread = (Math.floor(tangent / scale / 7) % 2) === 0;
+    const grain = (Math.sin(x * .47 + y * .23) + Math.cos(y * .39 - x * .17)) * 3;
+    const base = palette[band];
+    const highlight = phase > .86 && phase < .96 ? 10 : 0;
+    let r = base[0] + grain + highlight - band * 1.5;
+    let g = base[1] + grain + highlight - band * 1.5;
+    let b = base[2] + grain + highlight - band * 1.5;
+    if (seam) {
+      r -= 32; g -= 31; b -= 26;
+      if (thread) { r = 226; g = 212; b = 181; }
+    }
+    if (d < 4) { r += 13; g += 15; b += 11; }
+    // 岸线是两块布的交界：沿水块的外轮廓压一圈虚线包边缝。
+    // 只认整体的外边界，不描每个重叠圆——否则湖里会出现交叉的弧线。
+    const coast = !depth[i - 1] || !depth[i + 1] || !depth[i - w] || !depth[i + w];
+    if (coast && (Math.floor((x + y) / scale / 7) % 2) === 0) {
+      r = 240; g = 227; b = 197;
+    }
     const pixel = i * 4;
-    const base = 1 - blend;
-    image.data[pixel] = 96 * base + 46 * blend - stitch * 24 + thread * 48;
-    image.data[pixel + 1] = 160 * base + 128 * blend - stitch * 24 + thread * 38;
-    image.data[pixel + 2] = 148 * base + 122 * blend - stitch * 20 + thread * 28;
+    image.data[pixel] = r;
+    image.data[pixel + 1] = g;
+    image.data[pixel + 2] = b;
     image.data[pixel + 3] = 255;
   }
   brush.putImageData(image, 0, 0);
+  const shorePath = () => {
+    ctx.beginPath();
+    for (const piece of pieces) {
+      if (piece.w && piece.h) ctx.rect(piece.x - piece.w / 2, piece.y - piece.h / 2, piece.w, piece.h);
+      else { ctx.moveTo(piece.x + piece.r, piece.y); ctx.arc(piece.x, piece.y, piece.r, 0, Math.PI * 2); }
+    }
+  };
+  // 水这块厚绒布压在草毡上的接触阴影：先铺暗部，再用不透明水层盖住内侧。
+  ctx.save();
+  ctx.shadowColor = 'rgba(48,42,31,.44)';
+  ctx.shadowBlur = 15; ctx.shadowOffsetX = 3; ctx.shadowOffsetY = 5;
+  ctx.strokeStyle = 'rgba(52,46,34,.2)'; ctx.lineWidth = 10;
+  shorePath(); ctx.stroke();
+  ctx.restore();
   ctx.save();
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(layer, 0, 0, width, height);
   ctx.restore();
-
   // 表面短绒。
   ctx.save();
   ctx.lineCap = 'round';
