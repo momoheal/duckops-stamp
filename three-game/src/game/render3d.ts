@@ -11,6 +11,10 @@ import { createTerrain } from './terrain3d';
 import { QUAKE_STEPS, SKILL_BASE } from './data';
 import { gunGeometry, gunMaterial } from './gun-instances';
 import { CEL_OUTLINE_COLOR, CEL_OUTLINE_PIXELS, createCelGradient } from './cel-shading';
+import {
+  PLUSH_ART, PLUSH_TREE, createPileTexture, makeFeltMaterial, makeFurBrush, makeFurCards,
+  makeFurMaterial, plushShapes,
+} from './style-plush';
 import { modsKey, type TuneType } from './warehouse';
 import { isMainBattleTank, VEHICLES, type MainBattleTankKind, type Vehicle, type VehicleFragment, type VehicleKind } from './vehicles';
 
@@ -258,8 +262,9 @@ function projectileGeometry(): Record<ProjectileShape, THREE.BufferGeometry> {
   return shapes;
 }
 
-const geometry = () => ({
+const baseGeometry = () => ({
   ...projectileGeometry(),
+  ...plushShapes(),
   block: new THREE.BoxGeometry(1,1,1),
   round: new THREE.SphereGeometry(.5,12,8),
   /** M1：主角头身用的细分球，描边和明暗过渡更圆润。 */
@@ -312,7 +317,30 @@ const geometry = () => ({
   /** Upright glow volume for fixtures and existing telegraphs. */
   disc: new THREE.CylinderGeometry(.5,.5,1,20).rotateX(-Math.PI/2),
 });
+/** 绒毛卡片几何：只给树冠和角色身体做，轮廓才真正“炸毛”。 */
+function geometry() {
+  const shapes = baseGeometry();
+  return {
+    ...shapes,
+    canopyFur: makeFurCards(shapes.plushCanopy, 820),
+    duckFur: makeFurCards(shapes.plushRound, 260),
+  };
+}
 type Shape = keyof ReturnType<typeof geometry>;
+
+/**
+ * 基础形体 → 毛绒形体的全局映射。所有方块走大圆角盒，球/柱走更圆润的细分，
+ * 树冠走“上窄下宽”的梨形球，松树走圆钝锥体。
+ */
+const PLUSH_SHAPE_MAP: Partial<Record<string, Shape>> = {
+  block: 'plushBlock',
+  drum: 'plushDrum',
+  horizontalDrum: 'plushHorizontalDrum',
+  round: 'plushRound',
+  smooth: 'plushRound',
+  crown: 'plushCanopy',
+  pine: 'plushCone',
+};
 
 /** 角色模型的显示倍率（只影响画面，不影响碰撞与命中）。 */
 const ACTOR_VISUAL_SCALE = 1.3;
@@ -367,6 +395,17 @@ type DeathGhost = { e: Enemy; x: number; y: number; dx: number; dy: number; t: n
 const HIT_STOP_MS = 40;
 type Batch = { mesh: THREE.InstancedMesh; outline?: THREE.InstancedMesh; used: number };
 
+/** 串联两个 onBeforeCompile：毛毡着色器先跑，货架标记后跑。 */
+function chainShaders(
+  first: THREE.Material['onBeforeCompile'],
+  second: THREE.Material['onBeforeCompile'],
+) {
+  return function (this: THREE.Material, shader: THREE.WebGLProgramParametersWithUniforms, renderer: THREE.WebGLRenderer) {
+    first?.call(this, shader, renderer);
+    second?.call(this, shader, renderer);
+  };
+}
+
 const MUSHROOM_VARIANTS = [
   ['mushroomDome', '#ce6249', '#e5b594', .63],
   ['mushroomBell', '#bf8946', '#edcb86', .86],
@@ -380,20 +419,6 @@ const SCENE_BG: Record<string,string> = {
   airbase: '#454b3a', vehicleRange: '#50523a',
 };
 // Roofs keep the wall's hue; a small linear-light value reduction separates the planes.
-const ROOF_SHADE_FACTOR = .94;
-function roofColorFromWall(wall: string) {
-  return `#${new THREE.Color(wall).multiplyScalar(ROOF_SHADE_FACTOR).getHexString(THREE.SRGBColorSpace)}`;
-}
-const BUILDING_ART = {
-  island: { wall: '#e4a34b', trim: '#ffe080', fascia: '#382a3f', rise: .235 },
-  harbor: { wall: '#39a7ad', trim: '#b7e46f', fascia: '#263d4b', rise: .12 },
-  foundry: { wall: '#df6048', trim: '#ffc05d', fascia: '#392a38', rise: .13 },
-  hatchery: { wall: '#c0b83e', trim: '#f3d868', fascia: '#35422e', rise: .21 },
-  outpost: { wall: '#70c1d0', trim: '#e9f28a', fascia: '#294657', rise: .12 },
-  airbase: { wall: '#88ad45', trim: '#f0d66a', fascia: '#303d36', rise: .10 },
-  mausoleum: { wall: '#9b68b4', trim: '#f0ca68', fascia: '#34283e', rise: .19 },
-  vehicleRange: { wall: '#c4a546', trim: '#e8d37b', fascia: '#364331', rise: .12 },
-};
 const CARGO_FINISHES = [
   { body: '#29648a', rib: '#477fa0', frame: '#24475e' },
   { body: '#993f37', rib: '#bd6454', frame: '#663934' },
@@ -521,6 +546,12 @@ export class WorldRenderer3D {
   private batches = new Map<string,Batch>();
   private translucent = new Map<number,THREE.MeshToonMaterial>();
   private blockMaterials = new Map<number, THREE.MeshToonMaterial>();
+  /** 毛绒风格：毛毡材质（按缝线类型分三桶）+ 绒毛卡片材质。 */
+  private feltPlainMaterials = new Map<number, THREE.Material>();
+  private feltSeamMaterials = new Map<number, THREE.Material>();
+  private furMaterials = new Map<number, THREE.Material>();
+  private pileTexture = createPileTexture();
+  private furBrush = makeFurBrush();
   private outlineMaterial = new THREE.MeshToonMaterial({
     color:CEL_OUTLINE_COLOR, side:THREE.BackSide, depthWrite:false,
     gradientMap:this.celGradient,
@@ -530,7 +561,6 @@ export class WorldRenderer3D {
     color:CEL_OUTLINE_COLOR, side:THREE.BackSide, depthWrite:false,
     gradientMap:this.celGradient,
   });
-  private actorOutline = false;
   /** 路障斜纹板：每帧重建的一小批竖立贴图面（整块板面一张贴图，不用台阶块拼斜纹）。 */
   private marks?: { mesh: THREE.InstancedMesh; used: number };
   private marksBroken = false;
@@ -625,8 +655,9 @@ export class WorldRenderer3D {
     this.actorOutlineMaterial.onBeforeCompile = outlineShader(ACTOR_OUTLINE_PIXELS, 48 * 2 / (this.camera.far - this.camera.near));
     this.initDecals();
     this.scene.background = new THREE.Color(SCENE_BG.island);
-    this.scene.add(new THREE.HemisphereLight('#fff0d4','#40394f',1.25));
-    const sun = new THREE.DirectionalLight('#fff3d6',1.8);
+    // 毛绒质感：强天光把暗部托起来（棉花是透光的），主光偏暖但不刺眼。
+    this.scene.add(new THREE.HemisphereLight('#fff4e0', '#9a8f7a', 2.1));
+    const sun = new THREE.DirectionalLight('#ffeed0', 1.35);
     sun.position.set(-350,650,300); this.scene.add(sun);
   }
 
@@ -723,15 +754,16 @@ export class WorldRenderer3D {
     pitch=0,roll=0,parentRotation?: THREE.Quaternion,renderOrder=0) {
     const opacity = Math.min(1, Math.round(alpha * 8) / 8);
     if (opacity <= 0) return;
-    const thick = this.actorOutline && opacity >= 1;
-    const batch = this.batchFor(this.batches, shape === 'block' ? this.blockMaterials : this.translucent, () => {
-      const m = this.material.clone();
-      m.transparent = opacity < 1; m.opacity = opacity; m.depthWrite = opacity >= 1;
-      if (shape === 'block') m.onBeforeCompile = applyRackSurfaces;
+    // 毛绒风格：全局把基础形体换成塞棉花的圆润版本，材质换成毛毡。
+    // 一次改动覆盖全部地图、全部道具和角色。
+    shape = PLUSH_SHAPE_MAP[shape] ?? shape;
+    const bucket = shape === 'plushCanopy' ? this.feltSeamMaterials : this.feltPlainMaterials;
+    const stitch = shape === 'plushCanopy' ? 'meridian' : 'none';
+    const batch = this.batchFor(this.batches, bucket, () => {
+      const m = makeFeltMaterial(opacity, this.pileTexture, stitch);
+      if (shape === 'plushBlock') m.onBeforeCompile = chainShaders(m.onBeforeCompile, applyRackSurfaces);
       return m;
-    // 角色批次排在地面与场景之后（外壳 1.5、本体 2）：外壳先画、本体覆盖内部，只留下外轮廓；
-    // 否则地面后画会把不写深度的描边整片盖掉（这正是原来 1.25px 描边在角色上看不见的原因）。
-    },shape,opacity,thick?renderOrder+2:renderOrder,opacity>=1,thick?this.actorOutlineMaterial:this.outlineMaterial,thick?'|A':'');
+    }, shape, opacity, renderOrder, false, this.outlineMaterial);
     this.transform.position.set(x,z,y);
     this.transform.scale.set(w,h,d);
     this.transform.rotation.set(pitch,-angle,roll);
@@ -754,6 +786,16 @@ export class WorldRenderer3D {
       this.colors.set(color, linear);
     }
     batch.mesh.setColorAt(batch.used++,linear);
+    // 树冠与角色身体额外撒一层绒毛卡片：只有它们需要真正“炸毛”的轮廓。
+    if (opacity === 1) {
+      const furShape = shape === 'plushCanopy' ? 'canopyFur' : shape === 'plushRound' ? 'duckFur' : undefined;
+      if (furShape && Math.max(w, h, d) >= 12) {
+        const fur = this.batchFor(this.batches, this.furMaterials, () => makeFurMaterial(this.furBrush),
+          furShape, 1, renderOrder, false);
+        fur.mesh.setMatrixAt(fur.used, this.transform.matrix);
+        fur.mesh.setColorAt(fur.used++, linear);
+      }
+    }
   }
 
   private stampLayer(shape: Shape,x: number,y: number,z: number,w: number,h: number,d: number,color: string,
@@ -825,7 +867,7 @@ export class WorldRenderer3D {
 
   private cover(s: Solid,g:Game) {
     if (s.dead || ['bound','water','tree','container','asset'].includes(s.kind)) return;
-    const art = BUILDING_ART[g.mapId];
+    const art = PLUSH_ART[g.mapId] ?? PLUSH_ART.island;
     const x=s.x+(s.t===0?s.w/2:0),y=s.y+(s.t===0?s.h/2:0);
     if (s.kind === 'raid_gate') {
       const alpha = this.behindPlayer(g, x, y, s.w, s.h, 80) ? .25 : 1;
@@ -914,7 +956,8 @@ export class WorldRenderer3D {
         return f.roofed && x >= f.x - inset && x <= f.x + f.w + inset &&
           y >= f.y - inset && y <= f.y + f.h + inset;
       });
-      if (floor) this.wallSeams(x, y, angle, Math.max(s.w, s.h), Math.min(s.w, s.h), h, floor.type, alpha);
+      // 毛绒风格：墙面是一整块抓绒布，不画木板/瓷砖接缝。
+      void floor;
     }
     if (castle) {
       this.stamp('block', x, y, 7, s.w + 3, 14, s.h + 3, '#3f2e51');
@@ -948,26 +991,6 @@ export class WorldRenderer3D {
       panel(width * .34, face + 1, height * .39, width * .16, 3.2, 1.3, '#eac47e');
     } else {
       this.stamp('block', x, y + 1, .42, width + 5, .55, depth + 5, '#393630', rot, .25);
-    }
-  }
-
-  private wallSeams(x: number, y: number, angle: number, length: number, depth: number,
-    height: number, type: Floor['type'], alpha: number) {
-    const color = type === 'wood' ? '#875b37' : type === 'tile' ? '#b7bcad' : '#67666b';
-    const cos = Math.cos(angle), sin = Math.sin(angle);
-    const step = type === 'wood' ? 8 : type === 'tile' ? 12 : 18;
-    const seam = (u: number, v: number, z: number, w: number, h: number) =>
-      this.stamp('block', x + u * cos - v * sin, y + u * sin + v * cos, z, w, h, .65, color, angle, alpha);
-    for (const side of [-1, 1]) {
-      const face = side * (depth / 2 + .12);
-      for (let z = step; z < Math.min(height - 3, step * 4); z += step) {
-        seam(0, face, z, length - 1, type === 'concrete' ? 1.15 : .85);
-        if (type === 'wood') continue;
-        const joint = Math.max(length / 8, type === 'tile' ? 19 : 59);
-        for (let u = joint * (1 + (Math.round(z / step) % 2) * .5); u < length - 4; u += joint) {
-          seam(u - length / 2, face, z - step / 2, 1, step - 1);
-        }
-      }
     }
   }
 
@@ -2404,7 +2427,7 @@ export class WorldRenderer3D {
   private house(floor:Floor,g:Game) {
     if(!floor.roofed)return;
     const x = floor.x + floor.w / 2, y = floor.y + floor.h / 2;
-    const p = g.player, art = BUILDING_ART[g.mapId];
+    const p = g.player, art = PLUSH_ART[g.mapId] ?? PLUSH_ART.island;
     const inside = g.mode !== 'demo' && p.x >= floor.x && p.x <= floor.x + floor.w
       && p.y >= floor.y && p.y <= floor.y + floor.h;
     if (g.mapId === 'mausoleum' && floor.name === '王座大厅') {
@@ -2424,59 +2447,39 @@ export class WorldRenderer3D {
         && p.y < y + roofDepth / 2 - roofHeightAtPlayer + p.r * 2
         && p.y > y - roofDepth / 2 - roofHeightAtPlayer - p.r;
       const opacity = coversPlayer ? .25 : 1;
-      const roofColor = roofColorFromWall(art.wall);
       if (isHangar) {
-        this.stamp('hangarRoof', x, y, eaves + rise / 2, roofWidth, rise, roofDepth, roofColor, 0, opacity);
+        this.stamp('hangarRoof', x, y, eaves + rise / 2, roofWidth, rise, roofDepth, art.roof, 0, opacity);
         const ribs = 6;
         for (let i = 0; i <= ribs; i++) {
           const offset = (i / ribs - .5) * roofDepth * .95;
           this.stamp('hangarRoof', x, y + offset, eaves + rise / 2 + 1.5, roofWidth + 2, rise,
-            5, art.trim, 0, opacity);
+            5, art.ridge, 0, opacity);
         }
       } else {
-      this.stamp('roofLeft',x,y,eaves+rise/2,roofWidth,rise,roofDepth,roofColor,0,opacity);
-      this.stamp('roofRight',x,y,eaves+rise/2,roofWidth,rise,roofDepth,roofColor,0,opacity);
+      this.stamp('roofLeft',x,y,eaves+rise/2,roofWidth,rise,roofDepth,art.rib,0,opacity);
+      this.stamp('roofRight',x,y,eaves+rise/2,roofWidth,rise,roofDepth,art.rib,0,opacity);
       const slopeAngle = Math.atan2(rise, span);
-      const bands = Math.max(3, Math.min(9, Math.round(span / 25)));
+      const slopeLength = Math.hypot(span, rise);
+      // 灯芯绒屋顶：一根根圆滚滚的绒条顺着坡面从屋脊铺到屋檐。
+      // 每根都是独立的圆角盒，条与条之间自然形成暗沟——参考图里那片红屋顶就是这么“缝”出来的。
+      const ribs = Math.max(6, Math.round(roofDepth / 19));
+      const ribWidth = roofDepth / ribs;
       for (const side of [-1, 1]) {
-        for (let i = 1; i <= bands; i++) {
-          const fraction = i / (bands + 1);
-          this.stamp('block', x + side * span * fraction, y, eaves + rise * (1 - fraction) + 1.4,
-            2.5, 2, roofDepth * .96, art.trim, 0, opacity, 0, side < 0 ? slopeAngle : -slopeAngle);
+        const roll = side < 0 ? slopeAngle : -slopeAngle;
+        for (let i = 0; i < ribs; i++) {
+          const dy = ((i + .5) / ribs - .5) * roofDepth * .99;
+          // 每三根换一档深浅，避免整片屋顶平得像一块布。
+          const tone = i % 3 === 1 ? art.rib : art.roof;
+          this.stamp('plushPanel', x + side * span * .5, y + dy, eaves + rise * .5 + 3.6,
+            slopeLength * 1.02, 10.5, ribWidth * .95, tone, 0, opacity, 0, roll);
         }
-        this.stamp('block', x + side * span, y, eaves, 8, 7, roofDepth + 5, art.fascia, 0, opacity);
+        // 檐口与山墙的浅橙包边 + 奶油色山墙。
+        this.stamp('plushBlock', x + side * span, y, eaves, 10, 10, roofDepth + 6, art.ridge, 0, opacity);
         this.stamp('gable', x, y + side * (roofDepth / 2 - 3), eaves + rise / 2, roofWidth - 9, rise, 2, art.wall, 0, opacity);
         if (g.mapId === 'mausoleum') this.stamp('crown', x, y + side * roofDepth / 2, ridgeHeight + 6, 18, 22, 17, art.trim, 0, opacity);
       }
-      // 屋脊：深色脊瓦 + 米白脊顶 + 一条细脊线，两端加脊头。屋顶先要有这条“脊”，才不像一块铺开的布。
-      this.stamp('block', x, y, ridgeHeight + .4, 16, 4, roofDepth + 7, art.fascia, 0, opacity);
-      this.stamp('block', x, y, ridgeHeight + 3.4, 11, 2.2, roofDepth + 7, '#ddd3b6', 0, opacity);
-      this.stamp('block', x, y, ridgeHeight + 4.9, 3, 1.2, roofDepth + 7, '#cfc5a8', 0, opacity);
-      for (const side of [-1, 1]) {
-        this.stamp('block', x, y + side * (roofDepth / 2 + 1.5), ridgeHeight + 2.4, 16, 6, 4, art.fascia, 0, opacity);
-      }
-      // 屋脊两侧的老虎窗：离脊约三成坡长，浅色窗框 + 亮玻璃，一栋 4~6 扇。
-      // 之前顺着屋脊铺长条、又用深色框，整张图看着都像仓库；现在小窗、成排、浅框。
-      if (!(g.mapId === 'island' && floor.name === '车站')
-        && !(g.mapId === 'airbase' && floor.name === '冰封雷达站')) {
-        const count = roofDepth > 260 ? 3 : 2;
-        const fraction = .27;
-        const along = Math.min(17, span * .24);
-        const across = Math.min(12, roofDepth / (count * 3.8));
-        for (const side of [-1, 1]) {
-          const roll = side < 0 ? slopeAngle : -slopeAngle;
-          const sx = x + side * span * fraction;
-          const surface = eaves + rise * (1 - fraction);
-          for (let i = 0; i < count; i++) {
-            const dy = (i - (count - 1) / 2) * (roofDepth / (count + .6));
-            // 深灰金属框 → 亮玻璃 → 靠脊一侧的反光 → 横棂
-            this.stamp('block', sx, y + dy, surface + 2, along + 5, 3.8, across + 5, '#5b6a63', 0, opacity, 0, roll);
-            this.stamp('block', sx, y + dy, surface + 4.4, along, 2.2, across, '#a9c9cf', 0, opacity, 0, roll);
-            this.stamp('block', sx - side * along * .2, y + dy, surface + 5.6, along * .38, .8, across, '#e6f2ef', 0, opacity, 0, roll);
-            this.stamp('block', sx, y + dy, surface + 5.7, 1.3, .9, across, '#4c5a55', 0, opacity, 0, roll);
-          }
-        }
-      }
+      // 屋脊：一根粗圆的浅橙绒条压在两坡交界处。
+      this.stamp('plushBlock', x, y, ridgeHeight + 3.4, 15, 11, roofDepth + 9, art.ridge, 0, opacity);
       }
       if (g.mapId === 'airbase' && floor.name === '冰封雷达站') {
         const offset = floor.w * .26;
@@ -2513,13 +2516,13 @@ export class WorldRenderer3D {
       const plate = (w: number, h: number, z: number, off: number, thick: number, color: string, layer: number, dx = 0) =>
         this.stamp('block', wx + dx, face + off, z, w, h, thick, color, 0, opacity, 0, 0, undefined, layer);
       // 深色窗套 → 上亮下暗的玻璃 → 米白窗棂 → 窗台与台下投影。不做窗楣：它会把矮墙上的窗压扁。
-      plate(windowWidth + 8, height + 8, center, .7, 1.4, art.fascia, 2);
+      plate(windowWidth + 8, height + 8, center, .7, 1.4, '#7a5a44', 2);
       plate(windowWidth, height * .52, center + height * .22, 1.7, 1.2, glassTop, 3);
       plate(windowWidth, height * .48, center - height * .24, 1.7, 1.2, glassBottom, 3);
-      plate(2, height, center, 2.2, 1, '#ece7d6', 4);
-      plate(windowWidth, 2, center + 1, 2.2, 1, '#ece7d6', 4);
-      plate(windowWidth + 11, 2.6, center - height / 2 - 2.6, 1.5, 2.6, '#e4ddc8', 4);
-      plate(windowWidth + 15, 1.2, center - height / 2 - 4.6, 1.2, .9, '#494436', 3);
+      plate(2, height, center, 2.2, 1, '#f8f1e2', 4);
+      plate(windowWidth, 2, center + 1, 2.2, 1, '#f8f1e2', 4);
+      plate(windowWidth + 11, 2.6, center - height / 2 - 2.6, 1.5, 2.6, '#f2e8d2', 4);
+      plate(windowWidth + 15, 1.2, center - height / 2 - 4.6, 1.2, .9, '#9a8468', 3);
     };
     // 南墙被门洞切成若干段，每段按宽度排 1~2 扇窗，天然避开门口。
     const southWalls = g.map.solids.filter(s => !s.dead && s.t === 0
@@ -3963,10 +3966,12 @@ export class WorldRenderer3D {
         this.stamp('pine', x, y, r*2.48, r*.89, r*1.5, r*.89, '#5f7c64', v+.4);
         continue;
       }
-      this.stamp('drum',t.x,t.y,t.r*.66,t.r*.38,t.r*1.32,t.r*.38,'#675541',0,clear ? .18 : 1);
+      // 阔叶树：参考图里“蓬松的毛绒球 + 灯芯绒树干”，一树一球。
+      const leaf = PLUSH_TREE[g.mapId] ?? PLUSH_TREE.island;
+      this.stamp('drum',t.x,t.y,t.r*.86,t.r*.62,t.r*1.72,t.r*.62,leaf.trunk,0,clear ? .18 : 1);
       if(clear)continue;
-      this.stamp('crown',t.x,t.y,t.r*1.85,t.r*2.2,t.r*2.3,t.r*2.1,g.mapId==='outpost'?'#c6dbd8':'#527550',t.v);
-      this.stamp('crown',t.x-t.r*.28,t.y-t.r*.14,t.r*2.35,t.r*1.45,t.r*1.5,t.r*1.4,g.mapId==='outpost'?'#e7eeeb':'#799566',t.v+.8);
+      const warm = t.v % 2 > 1 ? leaf.canopyLight : leaf.canopy;
+      this.stamp('crown',t.x,t.y,t.r*2.42,t.r*2.34,t.r*2.92,t.r*2.2,warm,t.v);
     }
     for(const e of g.extracts) {
       this.stamp('ring',e.x,e.y,1,e.r*2,6,e.r*2,'#79f6aa');
@@ -4208,14 +4213,14 @@ export class WorldRenderer3D {
       // 恢复三名角色的原版配色：小黄亮黄、铁头灰绿重甲、快羽淡蓝。
       const colors = p.character.id==='scout'?['#addee0','#496e73']:p.character.id==='tank'?['#c1c4ae','#58604b']:['#ffd453','#626f4e'];
       const held = p.weapons[p.cur];
-      this.actorOutline = true;
+      // 毛绒风格不描边
       const angle = celebration ? (celebration.kind === 'salute' ? Math.PI / 3 : Math.PI / 2) : p.aim;
       const armed = !!held && (!celebration || celebration.kind === 'salute');
       this.bird(p.x,p.y,p.r,angle,colors[0],colors[1],armed,celebration ? 0 : p.walk,false,false,false,false,undefined,p.character.id,held?.def.id,held?.mods,{
         key:p, vx:celebration ? 0 : p.vx, vy:celebration ? 0 : p.vy, kick:celebration ? 0 : p.kick, hit:celebration ? 0 : p.flash/.08,
         rollP:!celebration && p.rollT>0?1-p.rollT/.3:-1, rollDx:p.rollDx, rollDy:p.rollDy, celebration,
       });
-      this.actorOutline = false;
+      // 毛绒风格不描边
       if (!g.activeVehicle) this.stamp('ring',p.x,p.y,1,p.r*2.45*1.15,5,p.r*2.45*1.15,'#fce999');
     }
     for(const e of g.enemies) {
@@ -4228,7 +4233,7 @@ export class WorldRenderer3D {
       if(e.dead || (g.mode!=='demo' && e.visA<.03) || !visible(e.x,e.y,420))continue;
       const colors=FEATHER_COLORS[e.type];
       this.actorAlpha=g.mode!=='demo'?e.visA:1;
-      this.actorOutline = true;
+      // 毛绒风格不描边
       // D：受击瞬间的局部顿帧——被打中的角色在画面上停住约 40 ms（逻辑位置照常更新）。
       const hold=this.hitHold.get(e), held=hold&&performance.now()<hold.until;
       this.bird(held?hold.x:e.x,held?hold.y:e.y,e.r,e.aim,colors[0],colors[1],!!e.weapon,held?hold.walk:e.walk,!!e.def.boss,e.type==='chicken',false,false,e.type,undefined,e.weapon?.id,undefined,{
@@ -4248,7 +4253,7 @@ export class WorldRenderer3D {
           this.stampGlow('round', e.x + Math.cos(a) * vr * 1.2, e.y + Math.sin(a) * vr * 1.2, 6 + t * vr * 2.6, 5, 5, 5, aura, 0, (1 - t) * .8 * e.visA);
         }
       }
-      this.actorOutline = false;
+      // 毛绒风格不描边
       // L3：敌人脚下红色识别环；BOSS 用双环，更粗更醒目。
       if (g.mode !== 'demo') {
         const vr = e.r * (e.def.boss ? ACTOR_VISUAL_SCALE_BOSS : ACTOR_VISUAL_SCALE);
@@ -4467,6 +4472,11 @@ export class WorldRenderer3D {
     for(const shape of Object.values(this.shapes))shape.dispose();
     for(const material of this.translucent.values())material.dispose();
     for (const material of this.blockMaterials.values()) material.dispose();
+    for (const materials of [this.feltPlainMaterials, this.feltSeamMaterials, this.furMaterials]) {
+      for (const material of materials.values()) material.dispose();
+    }
+    this.pileTexture.dispose();
+    this.furBrush.dispose();
     this.outlineMaterial.dispose(); this.celGradient.dispose();
     for(const material of this.glowOpacities.values())material.dispose();
     this.glowMaterial.dispose();

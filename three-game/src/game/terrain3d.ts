@@ -2,13 +2,9 @@ import * as THREE from 'three';
 import type { Game } from './game';
 import { FIELD_INSET, ROAD_EDGE_WIDTH, ROYAL_PLAZA_BORDER_WIDTH, fieldRows } from './map';
 import { drawStorageFloorMarks } from './scenery';
+import { PLUSH_BIOME, paintFeltGround, paintFeltWater, paintStitchPath } from './style-plush';
 
-const biome = {
-  island: ['#75885a', '#bbab80'], harbor: ['#71827e', '#a7a99b'],
-  foundry: ['#817a63', '#a39b7f'], hatchery: ['#6c784e', '#94835e'],
-  outpost: ['#bdcfd3', '#879ca1'], mausoleum: ['#81816e', '#afa38c'],
-  airbase: ['#6d6a62', '#585c60'], vehicleRange: ['#78815f', '#8d9280'],
-};
+const biome = PLUSH_BIOME;
 
 function paintLavaGround(c: CanvasRenderingContext2D, floor: Game['map']['floors'][number], noise: () => number) {
   const { x, y, w, h } = floor;
@@ -66,15 +62,13 @@ export function createTerrain(game: Game) {
   const c = canvas.getContext('2d')!;
   c.scale(canvas.width / map.w, canvas.height / map.h);
   const [grass, road] = biome[game.mapId];
-  c.fillStyle = game.training ? '#78886a' : grass;
+  c.fillStyle = game.training ? '#93a074' : grass;
   c.fillRect(0, 0, map.w, map.h);
+  // 毛毡地面：整片短绒纤维，亮暗两遍叠出方向感。
+  paintFeltGround(c, map.w, map.h, Math.round(map.w * map.h / 26), 'rgba(214,232,150,.16)', 'rgba(38,66,30,.17)');
   // Repeatable grain independent of the simulation random stream.
   let seed = 951;
   const noise = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
-  for (let i = 0; i < map.w * map.h / 155; i++) {
-    c.fillStyle = noise() > 0.5 ? 'rgba(245,238,194,.105)' : 'rgba(27,49,28,.105)';
-    c.fillRect(noise() * map.w, noise() * map.h, 2 + noise() * 10, 1 + noise() * 3);
-  }
   for (const p of map.pads) {
     if (p.type === 'nest_ground') continue;
     if (p.type === 'royal_plaza') {
@@ -206,7 +200,8 @@ export function createTerrain(game: Game) {
     for (let i = 2; i < path.length; i += 2) c.lineTo(path[i], path[i + 1]);
   };
   const paintRoads = (edge: boolean) => {
-    c.strokeStyle = edge ? '#65634f' : road;
+    // 毛毡路：路缘是同色系的深一档布边，不是硬描边。
+    c.strokeStyle = edge ? '#c4a273' : road;
     c.fillStyle = c.strokeStyle;
     for (const [i, path] of map.roads.entries()) {
       c.lineCap = i < mainCount ? 'round' : 'butt';
@@ -221,9 +216,24 @@ export function createTerrain(game: Game) {
   };
   paintRoads(true);
   paintRoads(false);
-  c.setLineDash([15,22]); c.lineWidth = 2; c.strokeStyle = '#d7cba4';
-  for (const path of map.roads.slice(0, mainCount)) { traceRoad(path); c.stroke(); }
-  c.setLineDash([]);
+  // 路毡上再撒一层暖色短绒，让它和草地是同一种材质。
+  paintFeltGround(c, map.w, map.h, Math.round(map.w * map.h / 60), 'rgba(255,238,206,.14)', 'rgba(150,112,72,.13)');
+  // 路缘的手工缝线：路毡是“缝”到草地上的。
+  for (const [i, path] of map.roads.entries()) {
+    const half = (map.roadWidths?.[i] ?? ROAD_EDGE_WIDTH) / 2 - 3.5;
+    for (const side of [-1, 1]) {
+      paintStitchPath(c, () => {
+        c.beginPath();
+        for (let k = 0; k + 3 < path.length; k += 2) {
+          const ax = path[k], ay = path[k + 1], dx = path[k + 2] - ax, dy = path[k + 3] - ay;
+          const length = Math.hypot(dx, dy) || 1;
+          const nx = -dy / length * half * side, ny = dx / length * half * side;
+          if (k === 0) c.moveTo(ax + nx, ay + ny); else c.lineTo(ax + nx, ay + ny);
+          c.lineTo(path[k + 2] + nx, path[k + 3] + ny);
+        }
+      }, 'rgba(255,244,220,.62)');
+    }
+  }
   const junctions: {x:number;y:number}[] = [];
   for (let a=0;a<map.roads.length;a++)for(let b=a+1;b<map.roads.length;b++) {
     const first=map.roads[a],second=map.roads[b];
@@ -243,8 +253,7 @@ export function createTerrain(game: Game) {
   for(const junction of junctions) {
     c.beginPath(); c.arc(junction.x,junction.y,19,0,Math.PI*2); c.fill();
   }
-  // Grain, tire wear and curb joints are baked into the terrain's existing texture.
-  const nearJunction = (x: number, y: number) => junctions.some(p => Math.hypot(x - p.x, y - p.y) < 42);
+  // 毛毡风格：路面不画轮胎磨痕和路缘石，只留一层很淡的布面压痕。
   for (const [index, path] of map.roads.entries()) {
     const half = (map.roadWidths?.[index] ?? ROAD_EDGE_WIDTH) / 2;
     for (let i = 0; i + 3 < path.length; i += 2) {
@@ -254,20 +263,12 @@ export function createTerrain(game: Game) {
       const ux = dx / length, uy = dy / length;
       c.save();
       c.transform(ux, uy, -uy, ux, ax, ay);
-      for (let j = 0; j < length * half / 105; j++) {
-        const x = noise() * length, y = (noise() * 2 - 1) * (half - 6);
-        c.fillStyle = j % 3 ? 'rgba(36,31,30,.16)' : 'rgba(244,239,216,.26)';
-        c.fillRect(x, y, 1.1 + noise() * 1.6, 1.1 + noise() * 1.2);
-      }
-      for (const side of [-1, 1]) {
-        c.fillStyle = 'rgba(44,40,38,.12)';
-        for (let x = 12; x + 12 < length; x += 32) {
-          if (!nearJunction(ax + ux * x, ay + uy * x)) c.fillRect(x, side * half * .45 - 1.5, Math.min(28, length - x), 3);
-        }
-        c.fillStyle = 'rgba(38,33,35,.30)';
-        for (let x = 18; x + 12 < length; x += 23) {
-          if (!nearJunction(ax + ux * x, ay + uy * x)) c.fillRect(x, side * (half - 2.4) - 2.4, 1.35, 4.8);
-        }
+      for (let j = 0; j < length * half / 420; j++) {
+        const x = noise() * length, y = (noise() * 2 - 1) * (half - 8);
+        c.fillStyle = j % 3 ? 'rgba(140,104,66,.09)' : 'rgba(255,244,220,.13)';
+        c.beginPath();
+        c.ellipse(x, y, 9 + noise() * 14, 3 + noise() * 3.5, 0, 0, Math.PI * 2);
+        c.fill();
       }
       c.restore();
     }
@@ -275,32 +276,14 @@ export function createTerrain(game: Game) {
   for (const p of approaches) {
     c.save();
     c.beginPath(); c.rect(p.x + 5, p.y + 5, p.w - 10, p.h - 10); c.clip();
-    for (let y = p.y + 12; y < p.y + p.h; y += 18) {
-      c.fillStyle = 'rgba(39,34,29,.17)';
-      c.fillRect(p.x, y, p.w, 1.25);
-      for (let x = p.x + ((y - p.y) % 4 ? 14 : 7); x < p.x + p.w; x += 23) c.fillRect(x, y, 1, 18);
+    for (let y = p.y + 12; y < p.y + p.h; y += 30) {
+      c.fillStyle = 'rgba(140,104,66,.08)';
+      c.fillRect(p.x, y, p.w, 1.6);
     }
     c.restore();
   }
-  const waterPath = () => {
-    c.beginPath();
-    for (const lake of map.water) {
-      if (lake.w && lake.h) c.rect(lake.x-lake.w/2,lake.y-lake.h/2,lake.w,lake.h);
-      else c.moveTo(lake.x+lake.r,lake.y), c.arc(lake.x,lake.y,lake.r,0,Math.PI*2);
-    }
-  };
-  // Stroke every component first, then fill the complete union. The fill hides
-  // shorelines where lake shapes overlap while retaining only the outer coast.
-  c.strokeStyle = '#87c2b3'; c.lineWidth = 8;
-  waterPath(); c.stroke();
-  c.fillStyle = '#4e9397'; waterPath(); c.fill();
-  c.save(); waterPath(); c.clip();
-  c.fillStyle = '#7cb5ae';
-  for (let i=0;i<Math.max(60,map.water.length*60);i++) {
-    const x=noise()*map.w,y=noise()*map.h;
-    c.fillRect(x,y,5+noise()*15,1.6);
-  }
-  c.restore();
+  // 绗缝水面：缝出来的湖。
+  paintFeltWater(c, map.water, map.w, map.h);
   for (const track of map.tracks) {
     c.fillStyle = '#645b48'; for(let x=0;x<map.w;x+=22)c.fillRect(x,track-16,9,32);
     c.fillStyle = '#b7b9ae'; c.fillRect(0,track-12,map.w,3); c.fillRect(0,track+9,map.w,3);
