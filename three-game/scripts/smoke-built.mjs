@@ -56,6 +56,7 @@ try {
     webgl: !!document.querySelector('canvas')?.getContext('webgl2'),
     width: document.querySelector('canvas')?.width || 0,
     height: document.querySelector('canvas')?.height || 0,
+    fpsPanel: [...document.documentElement.children].some(n => n.tagName === 'DIV' && n !== document.body && n.textContent.includes('FPS')) ? 'visible' : 'absent',
     text: document.body.innerText.slice(0, 160),
   })`);
   console.log(JSON.stringify({ url, ...state, errors: errors.slice(0, 8) }));

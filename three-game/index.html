@@ -12,6 +12,29 @@
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      // 手机测帧：带 ?fps=1 打开时显示实时帧率；默认不显示，不影响正常游戏。
+      if (new URLSearchParams(location.search).get('fps') === '1') {
+        const panel = document.createElement('div');
+        panel.style.cssText = 'position:fixed;top:8px;left:8px;z-index:2147483647;padding:6px 9px;' +
+          'background:rgba(12,16,14,.78);color:#d8f5c8;border:1px solid rgba(216,245,200,.35);' +
+          'border-radius:6px;font:12px/1.35 monospace;white-space:pre;pointer-events:none';
+        document.documentElement.appendChild(panel);
+        let frames = 0, last = performance.now();
+        const tick = now => {
+          frames++;
+          const dt = now - last;
+          if (dt >= 1000) {
+            panel.textContent = `FPS ${(frames * 1000 / dt).toFixed(1)}\n` +
+              `${(dt / frames).toFixed(1)} ms/frame\n` +
+              `${innerWidth}x${innerHeight} @${devicePixelRatio}x`;
+            frames = 0; last = now;
+          }
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
