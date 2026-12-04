@@ -407,25 +407,29 @@ export function paintFeltWater(ctx: CanvasRenderingContext2D, pieces: readonly W
     const contour = absorption * palette.length;
     const band = Math.min(palette.length - 1, Math.floor(contour));
     const phase = contour - band;
-    const seam = phase < .095 || phase > .95;
-    // 缝线沿等高线的切线方向走，每 7 世界单位一针。
-    const tangent = Math.abs(depth[i - 1] - depth[i + 1]) > Math.abs(depth[i - w] - depth[i + w]) ? y : x;
-    const thread = (Math.floor(tangent / scale / 7) % 2) === 0;
+    // 缝线宽度按世界单位算，和屋顶针脚（约 2.5 单位宽）一致，不随水深变化。
+    const gx = depth[i + 1] - depth[i - 1], gy = depth[i + w] - depth[i - w];
+    const slope = Math.max(.0001, Math.hypot(gx, gy) / 3 * palette.length * .012 * Math.exp(-.012 * d));
+    const seam = Math.min(phase, 1 - phase) / slope < 1.2;
+    // 针脚沿等高线的切线走（梯度转 90°），不再按 x/y 轴切，转弯处才不会互相交叉。
+    const length = Math.hypot(gx, gy);
+    const tx = length > .001 ? -gy / length : 1, ty = length > .001 ? gx / length : 0;
+    const along = (((x * tx + y * ty) / scale) % 11.5 + 11.5) % 11.5;
+    // 一针 3.6 单位、间隔 11.5 单位 —— 与屋顶那排针脚的尺寸一致。
+    const thread = along < 3.6;
     const grain = (Math.sin(x * .47 + y * .23) + Math.cos(y * .39 - x * .17)) * 3;
     const base = palette[band];
-    const highlight = phase > .86 && phase < .96 ? 10 : 0;
-    let r = base[0] + grain + highlight - band * 1.5;
-    let g = base[1] + grain + highlight - band * 1.5;
-    let b = base[2] + grain + highlight - band * 1.5;
+    let r = base[0] + grain - band * 1.5;
+    let g = base[1] + grain - band * 1.5;
+    let b = base[2] + grain - band * 1.5;
     if (seam) {
-      r -= 32; g -= 31; b -= 26;
-      if (thread) { r = 226; g = 212; b = 181; }
+      r -= 22; g -= 20; b -= 16;
+      if (thread) { r = 238; g = 224; b = 192; }
     }
     if (d < 4) { r += 13; g += 15; b += 11; }
-    // 岸线是两块布的交界：沿水块的外轮廓压一圈虚线包边缝。
-    // 只认整体的外边界，不描每个重叠圆——否则湖里会出现交叉的弧线。
+    // 岸线包边缝同样按切线定向、同尺寸针脚；只认整体外边界，不描每个重叠圆。
     const coast = !depth[i - 1] || !depth[i + 1] || !depth[i - w] || !depth[i + w];
-    if (coast && (Math.floor((x + y) / scale / 7) % 2) === 0) {
+    if (coast && along < 3.6) {
       r = 240; g = 227; b = 197;
     }
     const pixel = i * 4;

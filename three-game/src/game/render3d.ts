@@ -2547,14 +2547,12 @@ export class WorldRenderer3D {
       this.stamp('plushBlock', x, y, ridgeHeight + 4.6, 18, 15, roofDepth + 11, art.ridge, 0, opacity);
       alongStitch(x - 9, y, ridgeHeight + 13.5);
       alongStitch(x + 9, y, ridgeHeight + 13.5);
-      // 四个转角：圆钝的布角盖 + 交叉缝线，把所有包边缝收口。
+      // 四个转角：圆钝的布角盖收口。针脚在盖前停住，不在角上交叉。
       for (const end of [-1, 1]) {
         const cy = y + end * (roofDepth / 2 + 2);
         this.stamp('plushRound', x, cy, ridgeHeight + 5, 15, 15, 15, art.ridge, 0, opacity);
-        this.stamp('plushBlock', x, cy, ridgeHeight + 13, 11, 2, 3.2, thread, 0, opacity);
         for (const side of [-1, 1]) {
           this.stamp('plushRound', x + side * span, cy, eaves + 2, 12, 12, 12, art.ridge, 0, opacity);
-          this.stamp('plushBlock', x + side * span, cy, eaves + 10, 9, 2, 3, thread, 0, opacity);
         }
       }
       }
