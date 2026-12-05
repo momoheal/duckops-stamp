@@ -1710,6 +1710,18 @@
 @media (orientation: landscape) and (min-width: 900px) and (max-height: 440px) {
   .plush-ui .lobby[data-stage="equipment"] .lobby-layout { gap: 5px; }
   .plush-ui .lobby[data-stage="equipment"] .lobby-step-body { padding-block: 0; }
+  .plush-ui .kit-inspection { --kit-flip-toggle-width: 100px; }
+  .plush-ui .kit-inspection .pl-flip-heading {
+    min-width: 0; padding-inline-end: calc(var(--kit-flip-toggle-width) + 8px);
+  }
+  .plush-ui .kit-inspection .pl-flip-heading :is(h3, .kit-specialty) {
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .plush-ui .kit-inspection .kit-specialty { margin-block-start: 4px; }
+  .plush-ui .lobby .kit-inspection .pl-flip-toggle {
+    width: var(--kit-flip-toggle-width); max-width: none; min-height: 30px;
+    inset: 7px 10px auto auto; gap: 4px; padding: 2px 5px; font-size: .75rem; white-space: nowrap;
+  }
   .plush-ui .kit-inspection .pl-flip-face { gap: 4px; padding: 3px 9px 4px; }
   /* 允许预览区随可用高度收缩，避免在极矮视口下把预算卡顶出卡片造成重叠 */
   .plush-ui .kit-inspection .pl-flip-front { grid-template-rows: min-content minmax(0, 1fr) min-content; }
@@ -1717,8 +1729,26 @@
   .plush-ui .tactical-lobby .kit-console .kit-weapon-stage { min-height: clamp(58px, 20dvh, 96px); }
   .plush-ui .kit-inspection .kit-stats > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 4px; }
   .plush-ui .kit-budget-card { padding: 3px 9px; }
+  .plush-ui .kit-budget-card .kit-budget {
+    --kit-knob-size: 56px;
+    grid-template-columns: var(--kit-knob-size) minmax(0, 1fr); column-gap: 8px;
+  }
+  .plush-ui .kit-budget .thermal-knob { inline-size: var(--kit-knob-size); block-size: var(--kit-knob-size); }
+  .plush-ui .kit-budget .thermal-knob-well {
+    width: 80%; background: var(--pl-felt), var(--pl-cream-2);
+    box-shadow: 0 0 0 1px var(--pl-thread), inset 0 2px 4px var(--pl-shadow-soft);
+  }
+  .plush-ui .kit-budget .thermal-knob-body {
+    background: var(--pl-felt), var(--pl-khaki-2);
+    box-shadow: 0 2px 3px var(--pl-shadow), 0 0 0 1px var(--pl-thread-dark);
+  }
+  .plush-ui .kit-budget .thermal-knob-cap { background: var(--pl-felt), var(--pl-cream); }
   .plush-ui .kit-budget .budget-readout { row-gap: 0; }
-  .plush-ui .budget-notes { display: flex; flex-wrap: wrap; gap: 0 12px; line-height: 17px; }
+  .plush-ui .kit-budget .budget-heading { line-height: 20px; }
+  .plush-ui .budget-notes {
+    display: flex; flex-wrap: nowrap; gap: 8px; font-size: .75rem; line-height: 17px; white-space: nowrap;
+  }
+  .plush-ui .budget-notes span { overflow-wrap: normal; }
   .plush-ui .lobby .kit-budget .budget-heat input { min-height: 24px; height: 24px; }
   .plush-ui .kit-options-scroll { padding-block-end: 5px; }
   .plush-ui .kit-options-content { gap: 5px; }
@@ -1729,6 +1759,15 @@
   .plush-ui .kit-console .kit-doctrine-rows > div { min-height: 26px; padding: 4px 0; }
   .plush-ui .kit-console .kit-custom { flex: 0 0 auto; gap: 4px; padding: 4px 8px; }
   .plush-ui .kit-price-row { padding-bottom: 3px; }
+}
+
+@media (orientation: landscape) and (min-width: 900px) and (max-height: 375px) {
+  .plush-ui .kit-console .kit-options { grid-template-columns: minmax(0, 1fr) auto; gap: 0; }
+  .plush-ui .kit-options-scrollbar { margin-inline-start: 7px; }
+  .plush-ui .kit-options-scrollbar[aria-disabled="true"] { display: none; }
+  .plush-ui .kit-console .kit-custom { grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: 8px; }
+  .plush-ui .kit-price-row { padding: 0 8px 0 0; border: 0; border-inline-end: 1px dashed var(--pl-thread); }
+  .plush-ui .kit-custom .lobby-custom { grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); gap: 6px; }
 }
 
 @media (orientation: portrait), (max-width: 899px) {

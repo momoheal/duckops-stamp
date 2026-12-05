@@ -17,7 +17,8 @@ const verifyPreparation = process.env.DUCK_VERIFY_PREPARATION === '1';
 const verifyRound3 = process.env.DUCK_VERIFY_ROUND3 === '1';
 const verifyRound4 = process.env.DUCK_VERIFY_ROUND4 === '1';
 const verifyRound7 = process.env.DUCK_VIEW === '944x384' && !verifyRound4 && !verifyRound3 && !verifyPreparation;
-const verifyLayout = verifyRound7 || verifyRound4 || verifyRound3 || verifyPreparation || process.env.DUCK_VERIFY_LAYOUT === '1';
+const verifyShortEquipment = process.env.DUCK_VIEW === '944x361' && !verifyRound4 && !verifyRound3 && !verifyPreparation;
+const verifyLayout = verifyShortEquipment || verifyRound7 || verifyRound4 || verifyRound3 || verifyPreparation || process.env.DUCK_VERIFY_LAYOUT === '1';
 const traceBody = process.env.DUCK_TRACE_BODY === '1';
 const locale = process.env.DUCK_LOCALE === 'en' ? 'en' : 'zh';
 const expectedTitle = locale === 'en' ? 'DuckOps' : '小鸭特攻';
@@ -90,7 +91,7 @@ try {
       [...document.querySelectorAll('.pl-flip-faces, .pl-flip-face:not([inert]), .lobby-step-body')].flatMap(node =>
         node.getAnimations().map(animation => animation.finished.catch(() => {})))
     ).then(() => true)`);
-    if (verifyLayout && !verifyRound7) {
+    if (verifyLayout && !verifyRound7 && !verifyShortEquipment) {
       const layout = await evaluate(`(() => {
         const visible = e => !e.closest('[inert]') && e.getClientRects().length > 0;
         const portraitEquipment = ${verifyRound3} && innerWidth < innerHeight && !!document.querySelector('.lobby[data-stage="equipment"]');
@@ -203,13 +204,15 @@ try {
   await send('Page.enable');
   await send('Runtime.enable');
   await send('Emulation.setDeviceMetricsOverride', { width: viewW, height: viewH, deviceScaleFactor: 1, mobile: viewW < 600 });
-  if (verifyRound7 || verifyRound4 || verifyRound3 || (verifyPreparation && viewH <= 550)) await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 2 });
+  if (verifyShortEquipment || verifyRound7 || verifyRound4 || verifyRound3 || (verifyPreparation && viewH <= 550)) await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 2 });
+  const fixtureKit = verifyShortEquipment ? (process.env.DUCK_EQUIPMENT_KIT || 'budget-balanced-3')
+    : verifyRound7 ? 'budget-breach-2' : verifyRound4 ? 'budget-balanced-4' : 'assault';
   if (verifyLayout) await send('Page.addScriptToEvaluateOnNewDocument', { source: `
     localStorage.setItem('duckops3d-locale', ${JSON.stringify(locale)});
     if (!localStorage.getItem('duckops3d.save.v1')) localStorage.setItem('duckops3d.save.v1', JSON.stringify({
       trainingCompleted: ${!verifyRound3}, extracts: ${verifyRound4 ? 0 : 12},
-      kit: ${JSON.stringify(verifyRound7 ? 'budget-breach-2' : verifyRound4 ? 'budget-balanced-4' : 'assault')},
-      stash: ${verifyPreparation || verifyRound3 || verifyRound4 ? 99635200 : 5000000},
+      kit: ${JSON.stringify(fixtureKit)},
+      stash: ${verifyShortEquipment ? 110821700 : verifyPreparation || verifyRound3 || verifyRound4 ? 99635200 : 5000000},
       warehouse: { items: ['w_rifle','w_smg','w_hk416','w_s12k','armor1','armor2','armor3','armor4'].map(id => ({ id, count: 2, tuned: false })),
         selected: { weapon: {id:'w_rifle', tuned:false}, armor: {id:'armor2', tuned:false} } },
       scores: Array.from({length:10}, (_,i)=>({score:1000-i,value:800,kills:2,time:90,date:i+1,outcome:'extract',kit:'assault',mapId:'island',characterId:'duck'}))
@@ -608,7 +611,16 @@ try {
     }
   }
 
-  if (verifyRound7) {
+  if (verifyShortEquipment) {
+    await click("b.matches('.lobby-home-actions .lobby-primary')");
+    await click("b.matches('.lobby-step-actions .lobby-primary')");
+    await waitFor(`(() => {
+      const canvas = document.querySelector('.kit-weapon-3d canvas');
+      const gl = canvas?.getContext('webgl2');
+      return gl && !gl.isContextLost() && canvas.clientHeight > 0 && canvas.height === canvas.clientHeight;
+    })()`, 'short equipment preview', 20);
+    await shot('944x361-配装页');
+  } else if (verifyRound7) {
     await captureRound7();
   } else if (verifyRound4) {
     await captureRound4();
@@ -786,7 +798,7 @@ try {
   await closeDialogs();
   }
 
-  if (verifyLayout && !verifyRound7) {
+  if (verifyLayout && !verifyRound7 && !verifyShortEquipment) {
     const legendStates = verifyRound3 ? ['07-map', '07c-hatchery', '07d-royal-map'] : verifyPreparation ? ['07-map-front', '07c-hatchery-map', '07d-royal-map'] : ['07-map', '07a-hatchery', '07b-royal-map'];
     const mapLegendOk = verifyRound4 || legendStates.every((name, index) => {
       const record = layoutRecords.find(r => r.name === name);

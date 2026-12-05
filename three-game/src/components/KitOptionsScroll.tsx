@@ -11,7 +11,7 @@ export default function KitOptionsScroll({ children }: { children: ReactNode }) 
   const measure = useCallback(() => {
     const area = viewport.current;
     const rail = track.current;
-    if (!area || !rail || !rail.clientHeight) return;
+    if (!area || !rail) return;
     const range = Math.max(0, area.scrollHeight - area.clientHeight);
     const height = range
       ? Math.min(rail.clientHeight, Math.max(44, Math.round(rail.clientHeight * area.clientHeight / area.scrollHeight)))

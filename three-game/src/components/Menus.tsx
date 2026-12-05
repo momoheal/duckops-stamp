@@ -338,7 +338,7 @@ export function StartScreen({ save, account, kit: sel, mapId, onMap, onWarehouse
                     <FlipCard mode="fade" className="kit-inspection" frontLabel="翻回武器预览" backLabel="查看武器属性"
                       front={(visible) => <>
                         <header className="pl-flip-heading">
-                          <h3>{weapon.name}</h3>
+                          <h3 title={weapon.name}>{weapon.name}</h3>
                           <p className="kit-specialty">{weaponCategory(weaponId)}</p>
                         </header>
                         <div className="kit-weapon-stage">
@@ -349,7 +349,7 @@ export function StartScreen({ save, account, kit: sel, mapId, onMap, onWarehouse
                       </>}
                       back={<>
                         <header className="pl-flip-heading">
-                          <h3>{weapon.name}</h3>
+                          <h3 title={weapon.name}>{weapon.name}</h3>
                           <p className="kit-specialty">{weaponCategory(weaponId)}</p>
                         </header>
                         {weaponStats}
