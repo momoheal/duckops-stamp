@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./assets/fonts/fonts.css";
 
 @custom-variant short (@media (max-height: 520px));
 

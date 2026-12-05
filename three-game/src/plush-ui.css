@@ -39,8 +39,12 @@
   --pl-btn-edge: #d9bd8a;
   --pl-btn-edge-strong: #c79f63;
 
+  /* ---- 字体族：正文走思源黑（小字清晰），标题/按钮/标签走圆润黄油体 ---- */
+  --pl-font-round: "DuckOps Display", "DuckOps Text SC", "PingFang SC", sans-serif;
+  --pl-font-body: "DuckOps Text SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+
   color: var(--pl-ink);
-  font-family: "DuckOps Text SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  font-family: var(--pl-font-body);
 }
 
 /* 大厅整体：暖色柔光罩在 3D 场景上，不再是冷色扫描线 */
@@ -122,9 +126,10 @@
   border-radius: 999px;
   background: var(--pl-panel);
   color: var(--pl-ink);
-  font-size: clamp(.78rem, 1.25vw, .9rem);
-  font-weight: 800;
-  letter-spacing: .02em;
+  font-family: var(--pl-font-round);
+  font-size: clamp(.88rem, 1.36vw, 1rem);
+  font-weight: 400;
+  letter-spacing: .05em;
   box-shadow:
     0 3px 0 var(--pl-btn-edge),
     0 6px 12px var(--pl-shadow-soft),
@@ -573,8 +578,11 @@
 }
 .plush-ui .lobby-dialog-heading h2 {
   color: var(--pl-red);
-  font-size: clamp(1.25rem, 2.2vw, 1.7rem);
-  font-weight: 900;
+  font-family: var(--pl-font-round);
+  font-size: clamp(1.42rem, 2.6vw, 2rem);
+  font-weight: 400;
+  letter-spacing: .08em;
+  text-shadow: 0 2px 0 #fff7e3;
 }
 .plush-ui .lobby-dialog-content { font-size: clamp(.9rem, 1.2vw, 1.02rem); }
 .plush-ui .lobby-dialog[data-variant="armory"] { height: min(680px, calc(100dvh - 24px)); }
@@ -1707,36 +1715,120 @@
 .plush-ui .lobby-settings { gap: .8rem; padding: .8rem; }
 .plush-ui .settings-links .settings-language { min-width: 44px; padding-inline: .55rem; }
 .plush-ui :is(.settings-controls, .settings-links) { display: grid; align-content: start; gap: .55rem; padding: .9rem; }
-.plush-ui .settings-volume {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .1rem .5rem;
-  font-weight: 850;
+
+/* 设置面板：软乎乎的标题与小标签 */
+/* 注意：DuckOps Display 只有 400 一个字重，强制 700/900 会触发浏览器合成假粗体，
+   小字号汉字会糊成一团，所以这里只用真实字重 + 加大字距来获得“圆润可爱”感。 */
+.plush-ui .settings-volume > label,
+.plush-ui .settings-links .lobby-setting > span {
+  font-family: var(--pl-font-round);
+  font-size: 1.06rem;
+  font-weight: 400;
+  letter-spacing: .08em;
+  color: var(--pl-ink);
 }
-.plush-ui .settings-volume output { color: var(--pl-red-dark); font-variant-numeric: tabular-nums; }
-.plush-ui .settings-volume input { grid-column: 1 / -1; appearance: none; background: transparent; height: 40px; width: 100%; cursor: pointer; }
+.plush-ui .settings-volume output {
+  font-family: "DuckOps Numbers", sans-serif;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--pl-red-dark);
+  font-variant-numeric: tabular-nums;
+  padding: .05rem .45rem;
+  border-radius: 999px;
+  background: rgba(255, 250, 240, .72);
+  box-shadow: inset 0 1px 0 #fff, 0 1px 0 rgba(192, 141, 85, .35);
+}
+
+/* 音量：粗胖毡布槽 + 鼓起来的绒球旋钮 */
+.plush-ui .settings-volume input {
+  grid-column: 1 / -1; appearance: none; background: transparent;
+  height: 44px; width: 100%; cursor: pointer; margin: 0;
+}
 .plush-ui .settings-volume input::-webkit-slider-runnable-track {
-  height: 14px; border: 1px dashed #8c603b; border-radius: 999px;
-  background: var(--pl-felt), linear-gradient(to right, #e2ae57 var(--pl-volume), #ead4aa var(--pl-volume));
-  box-shadow: inset 0 2px 3px var(--pl-shadow-soft);
+  height: 22px; border: 2px solid #fffaf0; border-radius: 999px;
+  background:
+    var(--pl-felt),
+    linear-gradient(to right, #f2c46a 0, #e9b155 var(--pl-volume), #e6d3b2 var(--pl-volume), #dfc9a3 100%);
+  box-shadow:
+    inset 0 3px 5px rgba(74, 48, 28, .3),
+    inset 0 -2px 0 rgba(255, 255, 255, .55),
+    0 2px 0 rgba(192, 141, 85, .5);
 }
 .plush-ui .settings-volume input::-moz-range-track {
-  height: 14px; border: 1px dashed #8c603b; border-radius: 999px;
-  background: var(--pl-felt), linear-gradient(to right, #e2ae57 var(--pl-volume), #ead4aa var(--pl-volume));
+  height: 22px; border: 2px solid #fffaf0; border-radius: 999px;
+  background:
+    var(--pl-felt),
+    linear-gradient(to right, #f2c46a 0, #e9b155 var(--pl-volume), #e6d3b2 var(--pl-volume), #dfc9a3 100%);
+  box-shadow: inset 0 3px 5px rgba(74, 48, 28, .3), inset 0 -2px 0 rgba(255, 255, 255, .55);
 }
 .plush-ui .settings-volume input::-webkit-slider-thumb {
-  appearance: none; width: 24px; height: 24px; margin-top: -6px;
-  border: 2px solid #fff6df; border-radius: 50%; background: var(--pl-felt-bold), #efc886;
-  box-shadow: 0 2px 4px var(--pl-shadow);
+  appearance: none; width: 34px; height: 34px; margin-top: -8px;
+  border: 3px solid #fffaf0; border-radius: 50%;
+  background:
+    var(--pl-felt-bold),
+    radial-gradient(circle at 34% 28%, #fff8e2, #f6d79a 55%, #dfae67 100%);
+  box-shadow:
+    0 3px 0 #c99a5d,
+    0 6px 10px rgba(74, 48, 28, .32),
+    inset 0 -3px 4px rgba(160, 108, 54, .3);
+  cursor: grab;
+  transition: scale .14s var(--pl-bounce);
 }
 .plush-ui .settings-volume input::-moz-range-thumb {
-  width: 20px; height: 20px; border: 2px solid #fff6df; border-radius: 50%;
-  background: var(--pl-felt-bold), #efc886; box-shadow: 0 2px 4px var(--pl-shadow);
+  width: 30px; height: 30px; border: 3px solid #fffaf0; border-radius: 50%;
+  background: var(--pl-felt-bold), radial-gradient(circle at 34% 28%, #fff8e2, #f6d79a 55%, #dfae67 100%);
+  box-shadow: 0 3px 0 #c99a5d, 0 6px 10px rgba(74, 48, 28, .32);
 }
+.plush-ui .settings-volume input:active::-webkit-slider-thumb { scale: 1.08; cursor: grabbing; }
 .plush-ui .settings-volume input:focus-visible { outline: 2px solid #9f6f2c; outline-offset: 2px; border-radius: 999px; }
+
+/* 开关：做成一颗会滚的纽扣 */
 .plush-ui .settings-switches {
-  border-top: 2px dashed var(--pl-thread); padding-top: .5rem;
-  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem;
+  border-top: 2px dashed var(--pl-thread); padding-top: .55rem;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem;
 }
-.plush-ui .settings-switches label { min-height: 37px; }
+.plush-ui .settings-switches label {
+  min-height: 40px; gap: .5rem;
+  font-family: var(--pl-font-round); font-size: 1rem; font-weight: 400; letter-spacing: .06em;
+  padding: .2rem .55rem; border-radius: 999px;
+  background: rgba(255, 250, 240, .5);
+  border: 1px dashed rgba(192, 141, 85, .55);
+}
+.plush-ui .pl-switch input {
+  width: 3.1rem; height: 1.8rem; border-radius: 999px;
+  border: 2px solid #fffaf0;
+  background: var(--pl-felt), linear-gradient(180deg, #d7c1a0, #c9b08c);
+  box-shadow:
+    inset 0 3px 5px rgba(74, 48, 28, .3),
+    0 2px 0 rgba(150, 110, 70, .5);
+}
+.plush-ui .pl-switch input::before {
+  width: 1.2rem; height: 1.2rem; margin-inline-start: 3px;
+  border: 2px solid #fffaf0;
+  background: var(--pl-felt-bold), radial-gradient(circle at 34% 28%, #fffdf5, #f4e0b8 60%, #dcbd8b);
+  box-shadow: 0 2px 3px rgba(74, 48, 28, .35), inset 0 -2px 3px rgba(160, 120, 70, .25);
+  transition: transform .2s var(--pl-bounce);
+}
+.plush-ui .pl-switch input:checked {
+  background: var(--pl-felt), linear-gradient(180deg, #a9c986, #86ad68);
+  border-color: #fffaf0;
+  box-shadow: inset 0 3px 5px rgba(58, 84, 40, .35), 0 2px 0 rgba(110, 145, 80, .55);
+}
+.plush-ui .pl-switch input:checked::before { transform: translateX(1.3rem); }
+
+/* 设置里的链接按钮：加高、加圆、居中排 */
+.plush-ui .settings-links .lobby-button {
+  min-height: 46px;
+  font-family: var(--pl-font-round);
+  font-size: 1.04rem;
+  font-weight: 400;
+  letter-spacing: .07em;
+}
+.plush-ui .settings-links .lobby-setting {
+  display: flex; align-items: center; justify-content: space-between; gap: .6rem;
+  padding: .1rem .1rem .15rem;
+}
+
 .plush-ui .fps-indicator {
   position: absolute; z-index: 16; pointer-events: none;
   top: max(113px, calc(env(safe-area-inset-top) + 97px)); left: max(12px, env(safe-area-inset-left));
