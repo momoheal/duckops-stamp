@@ -38,7 +38,9 @@ const PALETTES: Record<RaidMapId, [string, string, string]> = {
 };
 
 const WIDTH = 10;
-const ELEVATION = THREE.MathUtils.degToRad(45);
+// 30° 左右时，地图投影的长宽比刚好贴近横屏卡片（约 2.3:1），能把卡片填满；
+// 再抬角就会变成「上下留白」的小图。
+const ELEVATION = THREE.MathUtils.degToRad(31);
 const START_YAW = THREE.MathUtils.degToRad(10);
 const ORBIT_SPEED = Math.PI * 2 / 48;
 const MARKER_SIZE: Record<MarkerKind, number> = { enemy: .106, boss: .135, royal: .18, exit: .145 };
@@ -144,9 +146,13 @@ function buildModel(map: GameMap, level: RaidMapDef, points: Marker[]) {
     if (!group.getObjectsByProperty('geometry', geometry).length) geometry.dispose();
   }
   const bounds = new THREE.Box3().setFromObject(group);
-  const radius = Math.hypot(Math.max(Math.abs(bounds.min.x), Math.abs(bounds.max.x)),
-    Math.max(Math.abs(bounds.min.z), Math.abs(bounds.max.z)));
-  return { group, markers, radius, centerY: (bounds.min.y + bounds.max.y) / 2 };
+  return {
+    group, markers,
+    halfX: Math.max(Math.abs(bounds.min.x), Math.abs(bounds.max.x)),
+    halfZ: Math.max(Math.abs(bounds.min.z), Math.abs(bounds.max.z)),
+    halfY: (bounds.max.y - bounds.min.y) / 2,
+    centerY: (bounds.min.y + bounds.max.y) / 2,
+  };
 }
 
 interface Preview {
@@ -217,19 +223,50 @@ export default function MapPreview3D({ map, level, showMarkers, visible = true }
       frame = 0;
       if (last !== null) yaw = (yaw + (now - last) / 1000 * ORBIT_SPEED) % (Math.PI * 2);
       last = now;
+      settle();
       if (draw() && !reduced) frame = requestAnimationFrame(tick);
     };
     const resume = () => {
       stop();
       if (draw() && !reduced) frame = requestAnimationFrame(tick);
     };
-    const fitCamera = () => {
+    // 正交投影下地图在屏幕上的外接矩形随偏航角变化。按当前角度实时取景（而不是取整个
+    // 旋转周期的并集），地图才会始终贴着卡片边缘，不会白留一大圈。
+    const fitAt = (angle: number) => {
       const model = state.model;
-      if (!model) return;
-      const fit = Math.max(model.radius / aspect, model.radius) * 1.22;
+      if (!model) return null;
+      const sinY = Math.abs(Math.sin(angle)), cosY = Math.abs(Math.cos(angle));
+      const sinE = Math.sin(ELEVATION), cosE = Math.cos(ELEVATION);
+      const extentX = model.halfX * cosY + model.halfZ * sinY;
+      const extentY = sinE * (model.halfX * sinY + model.halfZ * cosY) + cosE * model.halfY;
+      return Math.max(extentY, extentX / aspect) * 1.03;
+    };
+    let zoom = 0;
+    const applyFit = (fit: number) => {
       camera.left = -fit * aspect; camera.right = fit * aspect;
       camera.top = fit; camera.bottom = -fit;
       camera.updateProjectionMatrix();
+    };
+    const fitCamera = () => {
+      const model = state.model;
+      if (!model) return;
+      // 取整圈里最紧的一帧作为起点，避免首帧先放大再缩回。
+      let tightest = Infinity;
+      for (let step = 0; step < 24; step++) {
+        const fit = fitAt(step / 24 * Math.PI * 2);
+        if (fit) tightest = Math.min(tightest, fit);
+      }
+      zoom = Number.isFinite(tightest) ? tightest : 1;
+      applyFit(zoom);
+    };
+    const settle = () => {
+      // 平滑跟随当前角度的最佳取景，避免旋转时画面抖动。
+      const target = fitAt(yaw);
+      if (target === null) return;
+      if (!Number.isFinite(zoom) || Math.abs(target - zoom) > .5) { zoom = target; applyFit(zoom); return; }
+      if (Math.abs(target - zoom) < .0005) return;
+      zoom += (target - zoom) * .16;
+      applyFit(zoom);
     };
     const refresh = () => {
       fitCamera();

@@ -276,7 +276,6 @@ export default function ZoneReel({ zones, activeIndex, isLocked, onPick }: {
                       <small>{'推荐预算 ¥' + fmtMoney(recommendedBudget(level))}</small>
                       {locked && <small className="zone-unlock">{formatZoneUnlock(level.requiredExtracts, locale)}</small>}
                     </span>
-                    <small className="zone-board-loot">{level.loot}</small>
                   </span>
                 </button>
               </li>

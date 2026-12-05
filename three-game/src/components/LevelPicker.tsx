@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import ZoneReel, { recommendedBudget } from './ZoneReel';
 import { ENEMIES, fmtMoney } from '../game/data';
 import { RAID_MAPS, type RaidMapDef, type RaidMapId } from '../game/map';
+import { VEHICLES, type VehicleKind } from '../game/vehicles';
 import MapPreview3D, { MAP_MARKER_COLORS } from './MapPreview3D';
 import Portrait from './Portrait';
 import FlipCard from './FlipCard';
@@ -9,21 +10,54 @@ import PageControls from './PageControls';
 
 const zones = RAID_MAPS.filter((level) => level.id !== 'vehicleRange');
 
+/** 可驾驶载具的型号（去重），用于取代「几个点位」的计数说法。 */
+function driveableVehicles(map: ReturnType<RaidMapDef['build']>) {
+  const kinds: VehicleKind[] = [];
+  for (const spot of map.vehicleSpots ?? []) {
+    if (spot.hostile || kinds.includes(spot.kind)) continue;
+    kinds.push(spot.kind);
+  }
+  return kinds;
+}
+
 function BossBriefing({ bosses, zoneName }: { bosses: readonly (keyof typeof ENEMIES)[]; zoneName: string }) {
   const [page, setPage] = useState(0);
   const boss = ENEMIES[bosses[page]];
   return (
-    <>
-      <header className="pl-flip-heading"><h3>战区首领</h3><p>{zoneName}</p></header>
+    <section className="zone-boss-section" aria-label="战区首领">
+      <h4 className="zone-boss-caption">战区首领<span>{zoneName}</span></h4>
       <article className="zone-boss-briefing" aria-live="polite">
         <Portrait id={boss.id} className="zone-briefing-portrait" />
         <div>
-          <h4>{boss.name}</h4>
+          <h5>{boss.name}</h5>
           <p>{'生命值 ' + boss.hp + ' · 护甲 ' + boss.armor}</p>
           <p>{boss.encounter?.warning}</p>
         </div>
       </article>
       <PageControls page={page} pages={bosses.length} onPage={setPage} />
+    </section>
+  );
+}
+
+/** 翻转卡背面：把推荐预算/战利品/载具型号等情报从地图卡正面挪进来，给地图腾出空间。 */
+function ZoneIntel({ zone, vehicles, bosses }: {
+  zone: RaidMapDef;
+  vehicles: readonly VehicleKind[];
+  bosses: readonly (keyof typeof ENEMIES)[];
+}) {
+  return (
+    <>
+      <header className="pl-flip-heading zone-intel-heading"><h3>{zone.name}</h3><p>{zone.theme}</p></header>
+      <dl className="zone-intel-list">
+        <div data-field="difficulty"><dt>难度</dt><dd>{zone.difficulty}</dd></div>
+        <div data-field="budget"><dt>推荐预算</dt><dd>¥{fmtMoney(recommendedBudget(zone))}</dd></div>
+        <div data-field="loot"><dt>战利品</dt><dd>{zone.loot}</dd></div>
+        <div data-field="vehicle">
+          <dt>可驾驶载具</dt>
+          <dd>{vehicles.length ? vehicles.map((kind) => VEHICLES[kind].name).join(' · ') : '无载具站'}</dd>
+        </div>
+      </dl>
+      <BossBriefing key={zone.id} zoneName={zone.name} bosses={bosses} />
     </>
   );
 }
@@ -36,13 +70,13 @@ export default function LevelPicker({ selected, extracts, debugMode, onPick }: {
   const hasRoyalPair = bosses.includes('duckKing') && bosses.includes('broodQueen');
   const map = useMemo(() => active.build(), [active]);
   // Match in-game vehicle interaction eligibility and exclude hostile emplacements.
-  const vehicleCount = map.vehicleSpots?.filter((spot) => !spot.hostile).length ?? 0;
+  const vehicles = useMemo(() => driveableVehicles(map), [map]);
   const isLocked = useCallback((level: RaidMapDef) => !debugMode && extracts < level.requiredExtracts, [debugMode, extracts]);
 
   return (
     <div className="war-table">
-      <FlipCard mode="fade" className="war-table-chart" frontLabel="翻回战区地图" backLabel="查看首领介绍"
-        back={<BossBriefing key={active.id} zoneName={active.name} bosses={bosses} />}
+      <FlipCard mode="fade" className="war-table-chart" frontLabel="翻回战区地图" backLabel="查看战区情报"
+        back={<ZoneIntel key={active.id} zone={active} vehicles={vehicles} bosses={bosses} />}
         front={(visible) => <>
         <header className="pl-flip-heading"><h3>{active.name}</h3><p>{active.theme}</p></header>
         <div className="radar-screen">
@@ -62,12 +96,6 @@ export default function LevelPicker({ selected, extracts, debugMode, onPick }: {
               ))}
             </ul>
           )}
-        </div>
-        <div className="zone-detail-copy">
-          <span className="zone-budget">{'推荐预算 ¥' + fmtMoney(recommendedBudget(active))}</span>
-          <p className="zone-vehicle-status" role="status">
-            {vehicleCount ? '载具站 · 可驾驶点位：' + vehicleCount : '载具站：无'}
-          </p>
         </div>
         </>} />
       <ZoneReel zones={zones} activeIndex={activeIndex} isLocked={isLocked} onPick={onPick} />

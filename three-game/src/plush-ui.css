@@ -1509,22 +1509,86 @@
   background: none; border: 0; box-shadow: none;
 }
 .plush-ui .war-table-chart.pl-flip-card::after { content: none; }
-.plush-ui .war-table-chart .pl-flip-front { display: flex; flex-direction: column; }
+/* 地图卡：整张卡就是地图，地名与图例浮在地图上方，不再占用纵向空间。 */
+.plush-ui .war-table-chart .pl-flip-front {
+  display: block; position: relative; height: 100%; padding: 0 !important; overflow: hidden;
+  border-radius: 22px;
+}
 .plush-ui .war-table-chart .radar-screen {
-  display: flex; flex: 1; min-height: clamp(150px, 34vh, 300px);
+  display: flex; flex: 1; width: 100%; height: 100%; min-height: clamp(150px, 34vh, 300px);
   background: var(--pl-panel-warm);
 }
-.plush-ui .war-table-chart .zone-map-preview { flex: 1; height: auto; min-width: 0; }
+.plush-ui .war-table-chart .zone-map-preview { flex: 1; height: 100%; min-width: 0; }
 .plush-ui .war-table-chart .zone-map-preview canvas { position: absolute; inset: 0; }
-.plush-ui .war-table-chart .zone-map-preview .zone-map-fallback { inset: 8%; width: 84%; height: 84%; }
-.plush-ui .war-table-chart .zone-detail-copy { display: flex; flex: 0 0 auto; flex-wrap: wrap; gap: .18rem .65rem; align-items: baseline; }
-.plush-ui .zone-boss-briefing {
-  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .7rem; align-items: start;
-  padding: .8rem; border: 2px dashed var(--pl-thread); border-radius: 16px; background: var(--pl-panel-warm);
+.plush-ui .war-table-chart .zone-map-preview .zone-map-fallback { inset: 0; width: 100%; height: 100%; }
+/* 浮在地图上的地名铭牌 */
+.plush-ui .war-table-chart .pl-flip-heading {
+  position: absolute; z-index: 3; inset: 8px auto auto 10px; max-width: min(62%, 18rem);
+  min-height: 0; padding: .16rem .6rem .2rem;
+  border: 2px solid #fffaf0; border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 250, 240, .96), rgba(247, 233, 205, .94));
+  box-shadow: 0 2px 0 var(--pl-btn-edge), 0 5px 12px rgba(74, 48, 28, .22);
+  pointer-events: none;
 }
-.plush-ui .zone-boss-briefing h4 { color: var(--pl-red); font-size: 1.25rem; font-weight: 900; }
-.plush-ui .zone-boss-briefing p { margin-top: .25rem; line-height: 1.4; }
-.plush-ui .zone-briefing-portrait { width: clamp(52px, 8vw, 94px); aspect-ratio: 1; }
+.plush-ui .war-table-chart .pl-flip-heading h3 {
+  font-size: 1.02rem; line-height: 1.18; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.plush-ui .war-table-chart .pl-flip-heading p {
+  margin-top: 0; font-size: .72rem; line-height: 1.18; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.plush-ui .war-table-chart .zone-map-controls {
+  position: absolute; z-index: 3; inset: auto 0 0 0;
+  display: flex; align-items: center; gap: .3rem .55rem; flex-wrap: wrap;
+  padding: 6px 10px; margin: 0;
+  background: linear-gradient(to top, rgba(74, 48, 28, .46), transparent);
+}
+.plush-ui .war-table-chart .radar-toggle {
+  padding: .1rem .55rem; border-radius: 999px;
+  background: rgba(255, 250, 240, .92); box-shadow: 0 2px 0 var(--pl-btn-edge);
+}
+.plush-ui .war-table-chart .zone-map-legend {
+  flex: 1 1 auto; gap: .18rem .28rem; font-size: .7rem; font-weight: 800;
+  color: var(--pl-ink);
+}
+.plush-ui .war-table-chart .zone-map-legend li {
+  gap: .2rem; padding: .08rem .4rem; border-radius: 999px;
+  background: rgba(255, 250, 240, .93); box-shadow: 0 1px 0 var(--pl-btn-edge);
+}
+
+/* 翻转卡背面：战区情报（难度 / 预算 / 战利品 / 载具型号 / 首领） */
+.plush-ui .war-table-chart .pl-flip-back {
+  display: grid; grid-template-rows: max-content max-content max-content;
+  align-content: space-evenly; gap: .28rem; overflow-y: auto; overscroll-behavior: contain;
+}
+.plush-ui .zone-intel-list { display: grid; gap: .18rem; align-content: start; margin: 0; }
+.plush-ui .zone-intel-list > div {
+  display: grid; grid-template-columns: 5.2em minmax(0, 1fr); gap: .5rem; align-items: baseline;
+  padding-bottom: .16rem; border-bottom: 2px dashed var(--pl-thread);
+}
+.plush-ui .zone-intel-list dt { color: var(--pl-ink-soft); font-size: .76rem; font-weight: 800; }
+.plush-ui .zone-intel-list dd { margin: 0; color: var(--pl-ink); font-size: .82rem; font-weight: 800; line-height: 1.24; }
+.plush-ui .zone-intel-list > div[data-field="budget"] dd { color: var(--pl-red); font-variant-numeric: tabular-nums; }
+.plush-ui .zone-intel-bosses { display: flex; flex-wrap: wrap; gap: .3rem .5rem; align-items: center; }
+.plush-ui .war-table-chart .pl-flip-heading.zone-intel-heading {
+  position: static; inset: auto; max-width: none; padding: 0;
+  border: 0; background: none; box-shadow: none;
+}
+.plush-ui .zone-boss-section { display: grid; gap: .26rem; align-content: start; min-height: 0; }
+.plush-ui .zone-boss-caption {
+  display: flex; align-items: baseline; gap: .4rem;
+  color: var(--pl-red); font-size: .8rem; font-weight: 900; letter-spacing: .04em;
+}
+.plush-ui .zone-boss-caption span { color: var(--pl-ink-soft); font-size: .7rem; font-weight: 700; letter-spacing: 0; }
+.plush-ui .zone-boss-briefing {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .5rem; align-items: start;
+  padding: .42rem .6rem; border: 2px dashed var(--pl-thread); border-radius: 14px; background: var(--pl-panel-warm);
+}
+.plush-ui .zone-boss-briefing h5 { color: var(--pl-red); font-size: .98rem; font-weight: 900; line-height: 1.16; }
+.plush-ui .zone-boss-briefing p { margin-top: .1rem; font-size: .72rem; line-height: 1.28; }
+.plush-ui .zone-boss-briefing p:last-child {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.plush-ui .zone-briefing-portrait { width: clamp(42px, 6vw, 62px); aspect-ratio: 1; }
 .plush-ui .zone-board { display: flex; flex-direction: row; align-items: stretch; min-height: 0; min-width: 0; gap: 7px; overflow: hidden; }
 .plush-ui .zone-board-viewport {
   position: relative; flex: 1 1 0; height: 100%; min-width: 0; min-height: 0; overflow: hidden;
@@ -1624,27 +1688,23 @@
   }
   .plush-ui .lobby[data-stage="map"] .lobby-step-body { padding: 0; min-height: 0; }
   .plush-ui .tactical-lobby .war-table {
-    grid-template-columns: minmax(0, 56fr) minmax(0, 44fr);
+    grid-template-columns: minmax(0, 66fr) minmax(0, 34fr);
     grid-template-rows: minmax(0, 1fr); height: 100%; gap: 12px; align-items: stretch;
   }
   .plush-ui .war-table .war-table-chart.pl-flip-card, .plush-ui .war-table .zone-board {
     height: 100%; max-height: 100%; min-height: 0;
   }
   .plush-ui .war-table-chart.pl-flip-card { grid-template-rows: minmax(0, 1fr); }
-  .plush-ui .war-table-chart .pl-flip-face { gap: 6px; padding: 9px 11px; }
-  .plush-ui .war-table-chart .pl-flip-heading { min-height: 0; padding: 0; }
-  .plush-ui .war-table-chart .pl-flip-heading h3 {
-    display: flex; align-items: center; min-height: 28px; padding-inline-end: min(52%, 11rem);
-    font-size: 1.12rem; line-height: 1.13;
-  }
-  .plush-ui .war-table-chart .pl-flip-heading p { margin-top: 1px; font-size: .87rem; line-height: 1.2; }
+  .plush-ui .war-table-chart .pl-flip-back { gap: 3px; padding: 6px 10px; }
+  .plush-ui .war-table-chart .pl-flip-heading h3 { font-size: 1rem; }
+  .plush-ui .war-table-chart .pl-flip-heading p { font-size: .7rem; }
   .plush-ui .lobby .war-table-chart .pl-flip-toggle {
-    inset: 8px 11px auto auto; min-height: 29px; padding: .1rem .55rem; font-size: .78rem;
+    inset: 8px 8px auto auto; min-height: 29px; padding: .1rem .55rem; font-size: .78rem;
   }
   .plush-ui .war-table-chart .radar-screen { min-height: 0; flex: 1 1 auto; }
-  .plush-ui .war-table-chart .zone-map-controls { padding-block: 0; }
-  .plush-ui .war-table-chart .radar-toggle { min-height: 30px; }
-  .plush-ui .war-table-chart .zone-map-legend { flex: 0 1 auto; gap: .25rem; }
+  .plush-ui .war-table-chart .zone-map-controls { padding: 5px 8px; }
+  .plush-ui .war-table-chart .radar-toggle { min-height: 28px; font-size: .78rem; }
+  .plush-ui .zone-intel-list dd { font-size: .82rem; }
 }
 
 @media (orientation: landscape) and (min-width: 900px) and (max-height: 440px) {
@@ -1673,7 +1733,7 @@
 
 @media (orientation: portrait), (max-width: 899px) {
   .plush-ui .kit-console .pl-flip-card { min-height: 255px; }
-  .plush-ui .war-table-chart .pl-flip-face { min-height: calc(clamp(150px, 34vh, 300px) + 98px); }
+  .plush-ui .war-table-chart .pl-flip-back { min-height: calc(clamp(150px, 34vh, 300px) + 98px); }
 }
 @media (orientation: portrait) {
   .plush-ui .lobby[data-stage="home"] {
@@ -1697,8 +1757,7 @@
     height: 100%; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(170px, 1fr);
     align-items: stretch; gap: 8px;
   }
-  .plush-ui .war-table-chart .pl-flip-front { gap: 5px; padding: 9px; }
-  .plush-ui .war-table-chart .pl-flip-heading { min-height: 35px; }
+  .plush-ui .war-table-chart .pl-flip-heading { max-width: 58%; }
   .plush-ui .war-table-chart .zone-map-controls { gap: 3px 7px; }
   .plush-ui .war-table-chart .radar-toggle { min-height: 30px; }
 }
