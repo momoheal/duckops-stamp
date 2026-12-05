@@ -16,7 +16,8 @@ const only = new Set(process.argv.slice(4));
 const verifyPreparation = process.env.DUCK_VERIFY_PREPARATION === '1';
 const verifyRound3 = process.env.DUCK_VERIFY_ROUND3 === '1';
 const verifyRound4 = process.env.DUCK_VERIFY_ROUND4 === '1';
-const verifyLayout = verifyRound4 || verifyRound3 || verifyPreparation || process.env.DUCK_VERIFY_LAYOUT === '1';
+const verifyRound7 = process.env.DUCK_VIEW === '944x384' && !verifyRound4 && !verifyRound3 && !verifyPreparation;
+const verifyLayout = verifyRound7 || verifyRound4 || verifyRound3 || verifyPreparation || process.env.DUCK_VERIFY_LAYOUT === '1';
 const traceBody = process.env.DUCK_TRACE_BODY === '1';
 const locale = process.env.DUCK_LOCALE === 'en' ? 'en' : 'zh';
 const expectedTitle = locale === 'en' ? 'DuckOps' : '小鸭特攻';
@@ -89,7 +90,7 @@ try {
       [...document.querySelectorAll('.pl-flip-faces, .pl-flip-face:not([inert]), .lobby-step-body')].flatMap(node =>
         node.getAnimations().map(animation => animation.finished.catch(() => {})))
     ).then(() => true)`);
-    if (verifyLayout) {
+    if (verifyLayout && !verifyRound7) {
       const layout = await evaluate(`(() => {
         const visible = e => !e.closest('[inert]') && e.getClientRects().length > 0;
         const portraitEquipment = ${verifyRound3} && innerWidth < innerHeight && !!document.querySelector('.lobby[data-stage="equipment"]');
@@ -202,12 +203,12 @@ try {
   await send('Page.enable');
   await send('Runtime.enable');
   await send('Emulation.setDeviceMetricsOverride', { width: viewW, height: viewH, deviceScaleFactor: 1, mobile: viewW < 600 });
-  if (verifyRound4 || verifyRound3 || (verifyPreparation && viewH <= 550)) await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 2 });
+  if (verifyRound7 || verifyRound4 || verifyRound3 || (verifyPreparation && viewH <= 550)) await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 2 });
   if (verifyLayout) await send('Page.addScriptToEvaluateOnNewDocument', { source: `
     localStorage.setItem('duckops3d-locale', ${JSON.stringify(locale)});
     if (!localStorage.getItem('duckops3d.save.v1')) localStorage.setItem('duckops3d.save.v1', JSON.stringify({
       trainingCompleted: ${!verifyRound3}, extracts: ${verifyRound4 ? 0 : 12},
-      kit: ${JSON.stringify(verifyRound4 ? 'budget-balanced-4' : 'assault')},
+      kit: ${JSON.stringify(verifyRound7 ? 'budget-breach-2' : verifyRound4 ? 'budget-balanced-4' : 'assault')},
       stash: ${verifyPreparation || verifyRound3 || verifyRound4 ? 99635200 : 5000000},
       warehouse: { items: ['w_rifle','w_smg','w_hk416','w_s12k','armor1','armor2','armor3','armor4'].map(id => ({ id, count: 2, tuned: false })),
         selected: { weapon: {id:'w_rifle', tuned:false}, armor: {id:'armor2', tuned:false} } },
@@ -508,7 +509,108 @@ try {
     round4Checks.zoneDamping = damped;
   }
 
-  if (verifyRound4) {
+  async function captureRound7() {
+    const next = () => click("b.matches('.lobby-step-actions .lobby-primary')");
+    const flip = () => click("b.matches('.kit-inspection .pl-flip-toggle')");
+    const previewReady = () => waitFor(`(() => {
+      const canvas = document.querySelector('.kit-weapon-3d canvas');
+      const gl = canvas?.getContext('webgl2');
+      return gl && !gl.isContextLost() && canvas.clientWidth > 0 && canvas.clientHeight > 0 &&
+        canvas.width === canvas.clientWidth && canvas.height === canvas.clientHeight;
+    })()`, 'fitted weapon canvas', 20);
+    await click("b.matches('.lobby-home-actions .lobby-primary')");
+    await next();
+    await previewReady();
+    await flip();
+    await waitFor("!!document.querySelector('.kit-inspection[data-face=back] .kit-traits')?.getClientRects().length",
+      'weapon details after flip', 8);
+    await flip();
+    await previewReady();
+    const equipment = await evaluate(`(() => {
+      const node = selector => document.querySelector(selector);
+      const rect = selector => node(selector).getBoundingClientRect();
+      const stage = rect('.kit-weapon-stage');
+      const canvas = node('.kit-weapon-3d canvas');
+      const face = node('.kit-inspection .pl-flip-front');
+      const scroller = node('.kit-options-scroll');
+      const step = node('.lobby-step-body');
+      return {
+        weapon: node('.kit-inspection .pl-flip-front h3').textContent,
+        titleTop: rect('.kit-inspection .pl-flip-front h3').top,
+        cardTop: rect('.kit-inspection').top,
+        cardBottom: rect('.kit-inspection').bottom,
+        categoryBottom: rect('.kit-inspection .pl-flip-front .kit-specialty').bottom,
+        stageHeight: stage.height, stageTop: stage.top, stageBottom: stage.bottom,
+        statsTop: rect('.kit-inspection .pl-flip-front .kit-stats').top,
+        statsBottom: rect('.kit-inspection .pl-flip-front .kit-stats').bottom,
+        budgetTop: rect('.kit-budget-card').top,
+        feeOccurrences: (document.body.innerText.match(/装备费/g) ?? []).length,
+        scrollbarHeight: node('.kit-options-scrollbar').offsetHeight,
+        rightColumnHeight: node('.kit-options').offsetHeight,
+        rightScrollRange: scroller.scrollHeight - scroller.clientHeight,
+        customBottom: rect('.kit-custom').bottom,
+        scrollerBottom: scroller.getBoundingClientRect().bottom,
+        stepOverflow: step.scrollHeight - step.clientHeight,
+        canvas: { width: canvas.width, height: canvas.height, display: getComputedStyle(canvas).display,
+          transform: getComputedStyle(face).transform, backfaceVisibility: getComputedStyle(face).backfaceVisibility }
+      };
+    })()`);
+    await shot('944x384-配装页');
+    await next();
+    await waitFor("!!document.querySelector('.zone-board-viewport')?.dataset.offset", 'zone reel', 12);
+    const map = await evaluate(`(() => {
+      const viewport = document.querySelector('.zone-board-viewport');
+      const list = document.querySelector('.zone-board-list');
+      const step = document.querySelector('.lobby-step-body');
+      const css = getComputedStyle(viewport);
+      const bounds = viewport.getBoundingClientRect();
+      const buttons = [...list.querySelectorAll('.zone-board-button')];
+      return {
+        visibleButtons: buttons.filter(button => {
+          const style = getComputedStyle(button);
+          return button.getClientRects().length && style.display !== 'none' &&
+            style.visibility === 'visible' && Number(style.opacity) > 0;
+        }).length,
+        fullyInViewport: buttons.filter(button => {
+          const card = button.getBoundingClientRect();
+          return card.top >= bounds.top && card.bottom <= bounds.bottom;
+        }).length,
+        listHeight: list.offsetHeight, listPosition: getComputedStyle(list).position,
+        viewportHeight: viewport.clientHeight, stepScrollHeight: step.scrollHeight,
+        stepClientHeight: step.clientHeight, stepOverflow: step.scrollHeight - step.clientHeight,
+        contain: css.contain, maskImage: css.maskImage, webkitMaskImage: css.webkitMaskImage,
+        overlayHeights: [getComputedStyle(viewport, '::before').height, getComputedStyle(viewport, '::after').height],
+        offsetBefore: viewport.dataset.offset, transformBefore: list.style.transform,
+        wheelPoint: { x: Math.round(bounds.left + bounds.width / 2), y: Math.round(bounds.top + bounds.height / 2) }
+      };
+    })()`);
+    await shot('944x384-选区页');
+    await send('Input.dispatchMouseEvent', { type: 'mouseWheel', ...map.wheelPoint, deltaX: 0, deltaY: 136 });
+    await waitFor(`document.querySelector('.zone-board-viewport').dataset.offset !== ${JSON.stringify(map.offsetBefore)}`,
+      'zone reel moves after wheel input', 10);
+    Object.assign(map, await evaluate(`({
+      offsetAfter: document.querySelector('.zone-board-viewport').dataset.offset,
+      transformAfter: document.querySelector('.zone-board-list').style.transform,
+      velocityAfter: document.querySelector('.zone-board-viewport').dataset.velocity
+    })`));
+    const probes = { viewport: await evaluate('({ width: innerWidth, height: innerHeight, dpr: devicePixelRatio })'), map, equipment };
+    await writeFile(resolve(out, 'round7-probes.json'), JSON.stringify(probes, null, 2));
+    console.log('ROUND7 PROBES', JSON.stringify(probes, null, 2));
+    if (map.visibleButtons !== 7 || map.listHeight <= 200 || map.stepOverflow !== 0 ||
+      map.contain.includes('paint') || map.maskImage !== 'none' || map.webkitMaskImage !== 'none' ||
+      map.offsetAfter === map.offsetBefore || map.transformAfter === map.transformBefore ||
+      equipment.titleTop <= equipment.cardTop + 4 || equipment.stageHeight < 96 ||
+      equipment.categoryBottom >= equipment.stageTop || equipment.stageBottom >= equipment.statsTop ||
+      equipment.statsBottom > equipment.cardBottom || equipment.stageBottom >= equipment.budgetTop ||
+      equipment.customBottom > equipment.scrollerBottom || equipment.feeOccurrences !== 0 ||
+      equipment.scrollbarHeight < equipment.rightColumnHeight * .7 || equipment.stepOverflow !== 0) {
+      throw new Error('Round 7 layout probe failed. See round7-probes.json.');
+    }
+  }
+
+  if (verifyRound7) {
+    await captureRound7();
+  } else if (verifyRound4) {
     await captureRound4();
   } else if (verifyRound3) {
     await captureRound3();
@@ -684,7 +786,7 @@ try {
   await closeDialogs();
   }
 
-  if (verifyLayout) {
+  if (verifyLayout && !verifyRound7) {
     const legendStates = verifyRound3 ? ['07-map', '07c-hatchery', '07d-royal-map'] : verifyPreparation ? ['07-map-front', '07c-hatchery-map', '07d-royal-map'] : ['07-map', '07a-hatchery', '07b-royal-map'];
     const mapLegendOk = verifyRound4 || legendStates.every((name, index) => {
       const record = layoutRecords.find(r => r.name === name);

@@ -236,7 +236,7 @@ export default function ZoneReel({ zones, activeIndex, isLocked, onPick }: {
 
   return (
     <div className="zone-board">
-      <div className="zone-board-viewport zone-reel stagger-in" ref={viewport}
+      <div className="zone-board-viewport" ref={viewport}
         onPointerDown={begin} onPointerMove={drag} onPointerUp={release} onPointerCancel={release}
         onLostPointerCapture={(event) => { if (event.target === event.currentTarget) release(event); }}
         onPointerLeave={(event) => { if (!pointer.current?.dragging) release(event); }}

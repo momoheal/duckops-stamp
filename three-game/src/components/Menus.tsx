@@ -279,7 +279,6 @@ export function StartScreen({ save, account, kit: sel, mapId, onMap, onWarehouse
     ...THROWABLE_IDS.map((id) => ({ key: id, name: THROWABLES[id].name, count: sel.throwables[id] ?? 0 })),
   ];
   const stepTitle = { character: '选择角色', equipment: '选择装备', map: '选择战区' } as const;
-  const kitCost = sel.cost ? `¥${fmtMoney(sel.cost)}` : sel.id === WAREHOUSE_KIT ? '无装备费' : '免费部署';
 
   const weaponStats = (
     <dl className="kit-stats">
@@ -378,11 +377,8 @@ export function StartScreen({ save, account, kit: sel, mapId, onMap, onWarehouse
                     </div>
                     <section className="doctrine-intel glass-panel" aria-label="配装详情">
                       <header className="kit-doctrine-heading">
-                        <div className="kit-doctrine-copy">
-                          <h3>{sel.id === WAREHOUSE_KIT ? sel.name : doctrine.name}</h3>
-                          {sel.id !== WAREHOUSE_KIT && <p>{doctrine.note}</p>}
-                        </div>
-                        <output className="kit-fee-pill">{withoutGear ? '免费部署' : sel.cost ? '装备费 ' + kitCost : kitCost}</output>
+                        <h3>{sel.id === WAREHOUSE_KIT ? sel.name : doctrine.name}</h3>
+                        {sel.id !== WAREHOUSE_KIT && <p>{doctrine.note}</p>}
                       </header>
                       <dl className="kit-doctrine-rows">
                         <div><dt>主武器</dt><dd>{weapon.name}</dd></div>

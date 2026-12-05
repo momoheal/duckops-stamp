@@ -1273,10 +1273,10 @@
 .plush-ui .operator-dossier-grid { display: grid; gap: .65rem; }
 .plush-ui .operator-dossier-grid dt { color: var(--pl-ink-soft); font-size: .9rem; font-weight: 700; }
 .plush-ui .operator-dossier-grid dd { margin: 0; color: var(--pl-ink); font-weight: 800; }
-.plush-ui .kit-preview { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: .6rem; background: none; border: 0; padding: 0; }
+.plush-ui .kit-preview { display: flex; flex-direction: column; min-height: 0; gap: .6rem; background: none; border: 0; padding: 0; }
 .plush-ui .kit-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; }
 .plush-ui .kit-weapon-stage { margin: 0; }
-.plush-ui .kit-budget-card { padding: .5rem .7rem; }
+.plush-ui .kit-budget-card { flex: 0 0 auto; padding: .5rem .7rem; }
 .plush-ui .kit-budget-card .kit-budget { border: 0; padding: 0; }
 .plush-ui .kit-options { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
 .plush-ui .kit-styles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem; padding: .55rem; }
@@ -1386,14 +1386,24 @@
   max-width: 48%; min-height: 34px; padding: .2rem .6rem; line-height: 1.18;
 }
 .plush-ui .pl-flip-toggle span { font-size: 1.15em; }
+.plush-ui .kit-inspection { flex: 1 1 auto; grid-template-rows: minmax(0, 1fr); }
+.plush-ui .kit-inspection[data-mode="fade"] .pl-flip-front:not([inert]) { animation: none; }
+.plush-ui .lobby:is([data-stage="equipment"], [data-stage="map"]) .step-view { animation: none; }
 .plush-ui .kit-inspection .pl-flip-face { gap: var(--pl-gap); padding: 8px 12px; }
 .plush-ui .kit-console .glass-panel::after { inset: 5px 7px; }
 .plush-ui .kit-inspection .pl-flip-front { grid-template-rows: auto minmax(150px, 1fr) auto; }
 .plush-ui .kit-inspection .pl-flip-back { grid-template-rows: auto auto auto; }
-.plush-ui .kit-inspection .pl-flip-heading { min-height: 32px; }
-.plush-ui .kit-inspection .pl-flip-heading h3 { font-size: 1.15rem; font-weight: 900; }
+.plush-ui .kit-inspection .pl-flip-heading { min-height: 32px; padding-block-start: 6px; }
+.plush-ui .kit-inspection .pl-flip-heading h3 { font-size: 1.15rem; font-weight: 900; line-height: 1.25; }
 .plush-ui .kit-inspection .kit-specialty { font-size: .75rem; line-height: 1.3; }
-.plush-ui .tactical-lobby .kit-console .kit-weapon-stage { min-height: 150px; border-radius: 16px; }
+.plush-ui .tactical-lobby .kit-console .kit-weapon-stage {
+  flex: 1 1 auto; min-height: 150px; border-radius: 16px;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: stretch;
+}
+.plush-ui .kit-weapon-stage .kit-weapon-fallback { grid-area: 1 / 1; place-self: center; }
+.plush-ui .kit-weapon-stage .kit-weapon-3d {
+  position: static; grid-area: 1 / 1; min-width: 0; min-height: 0;
+}
 .plush-ui .kit-inspection .kit-stats { padding: 0; }
 .plush-ui .kit-stats > div { border-inline-start: 1px dashed var(--pl-thread); padding-inline: var(--pl-gap); }
 .plush-ui .kit-stats > div:first-child { border-inline-start: 0; }
@@ -1430,16 +1440,7 @@
 .plush-ui .kit-options-content { display: flex; flex-direction: column; gap: max(10px, var(--pl-gap)); }
 .plush-ui .kit-options-scrollbar { display: none; }
 .plush-ui .kit-doctrine-heading {
-  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .2rem .45rem;
-}
-.plush-ui .kit-doctrine-copy {
   display: flex; align-items: baseline; flex-wrap: wrap; min-width: 0; gap: .1rem .5rem;
-}
-.plush-ui .kit-fee-pill {
-  display: inline-flex; align-items: center; min-height: 1.2rem; margin-inline-start: auto; max-width: 100%;
-  padding-inline: .42rem; border: 1px solid var(--pl-thread); border-radius: 999px;
-  background: var(--pl-panel-warm); color: var(--pl-ink);
-  font-size: .75rem; font-weight: 800; line-height: 1.2; font-variant-numeric: tabular-nums;
 }
 .plush-ui .tactical-lobby .kit-console { --pl-gap: clamp(6px, 1.1vh, 12px); gap: var(--pl-gap); }
 .plush-ui .kit-console .kit-preview,
@@ -1518,18 +1519,25 @@
 .plush-ui .zone-briefing-portrait { width: clamp(52px, 8vw, 94px); aspect-ratio: 1; }
 .plush-ui .zone-board { display: flex; flex-direction: row; align-items: stretch; min-height: 0; min-width: 0; gap: 7px; overflow: hidden; }
 .plush-ui .zone-board-viewport {
-  position: relative; flex: 1 1 0; min-width: 0; min-height: 0; overflow: hidden;
-  touch-action: pan-x; cursor: grab; contain: paint;
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - 18px), transparent 100%);
-  mask-image: linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - 18px), transparent 100%);
+  position: relative; flex: 1 1 0; height: 100%; min-width: 0; min-height: 0; overflow: hidden;
+  touch-action: pan-x; cursor: grab;
+}
+.plush-ui .zone-board-viewport::before,
+.plush-ui .zone-board-viewport::after {
+  content: ""; position: absolute; inset-inline: 0; z-index: 2; pointer-events: none;
+}
+.plush-ui .zone-board-viewport::before {
+  top: 0; height: 14px; background: linear-gradient(to bottom, rgba(112, 77, 48, .48), transparent);
+}
+.plush-ui .zone-board-viewport::after {
+  bottom: 0; height: 18px; background: linear-gradient(to top, rgba(112, 77, 48, .48), transparent);
 }
 .plush-ui .zone-board-viewport:active { cursor: grabbing; }
 .plush-ui .zone-board-list {
-  position: absolute; inset: 0 auto auto 0; width: 100%;
+  width: 100%;
   display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content;
   align-content: start;
   padding: 2px 4px 2px 2px; gap: 7px; margin: 0; list-style: none;
-  will-change: transform; backface-visibility: hidden;
 }
 .plush-ui .zone-board-list > li { min-width: 0; }
 .plush-ui .zone-scroll-rail {
@@ -1578,17 +1586,9 @@
   display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 
-@keyframes zone-board-reveal {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-.plush-ui .zone-board-list > li {
-  animation: zone-board-reveal .12s linear both;
-}
-
 @media (orientation: landscape) and (min-width: 900px) {
   .plush-ui .tactical-lobby .kit-console { height: 100%; grid-template-rows: minmax(0, 1fr); }
-  .plush-ui .kit-console .kit-preview { grid-template-rows: minmax(0, 1fr) auto; gap: max(10px, var(--pl-gap)); }
+  .plush-ui .kit-console .kit-preview { gap: max(8px, var(--pl-gap)); }
   .plush-ui .kit-console .kit-options { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) 16px; gap: 7px; }
   .plush-ui .kit-options-scroll {
     min-width: 0; min-height: 0; padding: 0 2px 7px; overflow: hidden auto;
@@ -1637,6 +1637,30 @@
   .plush-ui .war-table-chart .zone-map-controls { padding-block: 0; }
   .plush-ui .war-table-chart .radar-toggle { min-height: 30px; }
   .plush-ui .war-table-chart .zone-map-legend { flex: 0 1 auto; gap: .25rem; }
+}
+
+@media (orientation: landscape) and (min-width: 900px) and (max-height: 440px) {
+  .plush-ui .lobby[data-stage="equipment"] .lobby-layout { gap: 5px; }
+  .plush-ui .lobby[data-stage="equipment"] .lobby-step-body { padding-block: 0; }
+  .plush-ui .kit-inspection .pl-flip-face { gap: 4px; padding: 3px 9px 4px; }
+  /* 允许预览区随可用高度收缩，避免在极矮视口下把预算卡顶出卡片造成重叠 */
+  .plush-ui .kit-inspection .pl-flip-front { grid-template-rows: min-content minmax(0, 1fr) min-content; }
+  .plush-ui .kit-inspection { overflow: hidden; }
+  .plush-ui .tactical-lobby .kit-console .kit-weapon-stage { min-height: clamp(58px, 20dvh, 96px); }
+  .plush-ui .kit-inspection .kit-stats > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 4px; }
+  .plush-ui .kit-budget-card { padding: 3px 9px; }
+  .plush-ui .kit-budget .budget-readout { row-gap: 0; }
+  .plush-ui .budget-notes { display: flex; flex-wrap: wrap; gap: 0 12px; line-height: 17px; }
+  .plush-ui .lobby .kit-budget .budget-heat input { min-height: 24px; height: 24px; }
+  .plush-ui .kit-options-scroll { padding-block-end: 5px; }
+  .plush-ui .kit-options-content { gap: 5px; }
+  .plush-ui .kit-console .kit-styles { padding: 5px; }
+  .plush-ui .kit-styles .kit-style-choice { min-height: 34px; height: 34px; }
+  .plush-ui .kit-console .doctrine-intel { flex: 0 0 auto; gap: 2px; padding: 5px 10px; }
+  .plush-ui .kit-doctrine-heading p { font-size: .75rem; }
+  .plush-ui .kit-console .kit-doctrine-rows > div { min-height: 26px; padding: 4px 0; }
+  .plush-ui .kit-console .kit-custom { flex: 0 0 auto; gap: 4px; padding: 4px 8px; }
+  .plush-ui .kit-price-row { padding-bottom: 3px; }
 }
 
 @media (orientation: portrait), (max-width: 899px) {

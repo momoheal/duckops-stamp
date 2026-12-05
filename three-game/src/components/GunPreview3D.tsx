@@ -272,9 +272,13 @@ export default function GunPreview3D({ weaponId, mods, className, wideFraming = 
   }, [trialMotion, wideFraming]);
 
   useEffect(() => {
-    shown.current = visible;
+    shown.current = false;
     if (!visible) return;
-    const frame = requestAnimationFrame(() => state.current?.resize());
+    const frame = requestAnimationFrame(() => {
+      state.current?.resize();
+      // The render loop fits the gun against the new projection before drawing.
+      shown.current = true;
+    });
     return () => cancelAnimationFrame(frame);
   }, [visible]);
 
