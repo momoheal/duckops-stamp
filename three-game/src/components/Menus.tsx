@@ -12,6 +12,7 @@ import Armory, { type WarehouseAction } from './Armory';
 import WeaponMuseum from './WeaponMuseum';
 import LevelPicker from './LevelPicker';
 import FlipCard from './FlipCard';
+import KitOptionsScroll from './KitOptionsScroll';
 import settingsGear from '../assets/settings-gear-plush.webp';
 import DoctrinePack from './DoctrinePack';
 import LobbyDialog from './LobbyDialog';
@@ -242,7 +243,6 @@ export function StartScreen({ save, account, kit: sel, mapId, onMap, onWarehouse
   const closePanel = () => setPanel(null);
   const canStartRaid = save.trainingCompleted || save.debugMode;
   const character = getCharacter(save.characterId);
-  const map = getRaidMap(mapId);
   const gear = availableGear(save.warehouse);
   const hasCustom = hasWarehouseLoadout(gear);
   const equippedWeapon = sel.id === WAREHOUSE_KIT ? gear.weapon : undefined;
@@ -366,7 +366,7 @@ export function StartScreen({ save, account, kit: sel, mapId, onMap, onWarehouse
                         onChange={(amount) => chooseBudget(kitStyle, amount)} />
                     </div>
                   </section>
-                  <section className="kit-options" aria-label="选择配装">
+                  <KitOptionsScroll>
                     <div className="kit-styles glass-panel" role="group" aria-label="配装风格">
                       {doctrines.map((style) => (
                         <button key={style.id} type="button" className="lobby-button kit-style-choice"
@@ -378,10 +378,13 @@ export function StartScreen({ save, account, kit: sel, mapId, onMap, onWarehouse
                     </div>
                     <section className="doctrine-intel glass-panel" aria-label="配装详情">
                       <header className="kit-doctrine-heading">
-                        <h3>{sel.id === WAREHOUSE_KIT ? sel.name : doctrine.name}</h3>
-                        {sel.id !== WAREHOUSE_KIT && <p>{doctrine.note}</p>}
+                        <div className="kit-doctrine-copy">
+                          <h3>{sel.id === WAREHOUSE_KIT ? sel.name : doctrine.name}</h3>
+                          {sel.id !== WAREHOUSE_KIT && <p>{doctrine.note}</p>}
+                        </div>
+                        <output className="kit-fee-pill">{withoutGear ? '免费部署' : sel.cost ? '装备费 ' + kitCost : kitCost}</output>
                       </header>
-                      <dl className="kit-doctrine-rows" tabIndex={0}>
+                      <dl className="kit-doctrine-rows">
                         <div><dt>主武器</dt><dd>{weapon.name}</dd></div>
                         <div><dt>护甲</dt><dd>{sel.armor ? characterArmor(character, sel.armor) : '无护甲'}</dd></div>
                         <div className="kit-doctrine-supplies"><dt>携带补给</dt><dd>{supplies.filter(({ count }) => count > 0).map(({ name, count }) => `${name}×${count}`).join(' · ') || '无补给'}</dd></div>
@@ -389,9 +392,6 @@ export function StartScreen({ save, account, kit: sel, mapId, onMap, onWarehouse
                     </section>
                     <div className="kit-custom glass-panel">
                       <div className="kit-price-row">
-                        <div className="kit-fee" aria-live="polite">
-                          <span>实际装备费</span><strong>{withoutGear ? '免费部署' : kitCost}</strong>
-                        </div>
                         <label className="pl-switch kit-empty-toggle">
                           <input type="checkbox" role="switch" checked={withoutGear}
                             onChange={(event) => setWithoutGear(event.currentTarget.checked)} />
@@ -407,7 +407,7 @@ export function StartScreen({ save, account, kit: sel, mapId, onMap, onWarehouse
                         )}
                       </div>
                     </div>
-                  </section>
+                  </KitOptionsScroll>
                 </div>
               )}
 
@@ -424,12 +424,6 @@ export function StartScreen({ save, account, kit: sel, mapId, onMap, onWarehouse
               }>
                 {step === 'map' ? '开始行动' : step === 'equipment' ? '下一步：选择战区' : training ? '进入新手行动' : '下一步：选择装备'}
               </button>
-              {step === 'map' && (
-                <div className="lobby-caption raid-summary">
-                  <span>{map.name}</span><span>{withoutGear ? '零装备' : sel.name}</span>
-                  <strong>{withoutGear ? '免费部署' : kitCost}</strong>
-                </div>
-              )}
             </footer>
           </section>
         )}

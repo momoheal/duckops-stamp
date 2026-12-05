@@ -163,6 +163,8 @@ const ENTRIES: [string, string][] = [
   ['实际装备费', 'Actual gear cost'], ['去商店买一把武器', 'Buy a weapon in the shop'],
   ['角色', 'Operator'], ['战区', 'Zone'], ['武器专精', 'Weapon specialty'], ['人物特性', 'Operator trait'],
   ['护甲按二级甲计算', 'Armor shown with a level 2 vest'], ['推荐预算', 'Budget'],
+  ['查看未解锁战区', 'Show locked zones'], ['收起未解锁战区', 'Hide locked zones'],
+  ['配装栏滚动', 'Scroll loadout options'],
   ['战区列表', 'Zone list'], ['载具站：有', 'Vehicle station: Yes'], ['载具站：无', 'Vehicle station: None'],
   [' 个可驾驶点位', ' driveable spots'],
   ['突击步枪与冲锋枪伤害 +12%', '+12% assault rifle and SMG damage'], ['换弹时间 −8%', '−8% reload time'],

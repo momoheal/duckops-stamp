@@ -15,10 +15,13 @@ const source = new URL(process.argv[3] || 'http://localhost:5177/');
 const only = new Set(process.argv.slice(4));
 const verifyPreparation = process.env.DUCK_VERIFY_PREPARATION === '1';
 const verifyRound3 = process.env.DUCK_VERIFY_ROUND3 === '1';
-const verifyLayout = verifyRound3 || verifyPreparation || process.env.DUCK_VERIFY_LAYOUT === '1';
+const verifyRound4 = process.env.DUCK_VERIFY_ROUND4 === '1';
+const verifyLayout = verifyRound4 || verifyRound3 || verifyPreparation || process.env.DUCK_VERIFY_LAYOUT === '1';
+const traceBody = process.env.DUCK_TRACE_BODY === '1';
 const locale = process.env.DUCK_LOCALE === 'en' ? 'en' : 'zh';
 const expectedTitle = locale === 'en' ? 'DuckOps' : '小鸭特攻';
 const layoutRecords = [];
+const round4Checks = {};
 // 视口尺寸可用 DUCK_VIEW=390x844 覆盖（竖屏手机检查）。
 const [viewW, viewH] = (process.env.DUCK_VIEW || '1280x720').split('x').map(Number);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -82,7 +85,7 @@ try {
     if (only.size && !only.has(name)) return;
     await evaluate('document.fonts.ready.then(() => true)');
     await sleep(260);
-    if (verifyPreparation || verifyRound3) await evaluate(`Promise.all(
+    if (verifyPreparation || verifyRound3 || verifyRound4) await evaluate(`Promise.all(
       [...document.querySelectorAll('.pl-flip-faces, .pl-flip-face:not([inert]), .lobby-step-body')].flatMap(node =>
         node.getAnimations().map(animation => animation.finished.catch(() => {})))
     ).then(() => true)`);
@@ -94,20 +97,29 @@ try {
         const viewport = { width: innerWidth, height: innerHeight };
         const overflow = [...document.querySelectorAll(selectors)].filter(visible).filter(e => !portraitEquipment || !e.matches('.lobby-step-body')).filter(e => e.scrollHeight - e.clientHeight > 4 || e.scrollWidth - e.clientWidth > 4)
           .map(e => ({ element: e.className, x: e.scrollWidth - e.clientWidth, y: e.scrollHeight - e.clientHeight }));
-        const important = '.lobby-step-actions button, .operator-dossier-grid, .kit-weapon-stage, .kit-stats, .kit-budget, .budget-heading, .budget-heat, .budget-notes, .kit-price-row, .kit-custom .lobby-button, .pl-flip-toggle, .zone-map-legend, .zone-boss-briefing, .settings-controls, .raid-summary, .zone-board-list, .shop-purchase, .shop-intel dl, .museum-exhibit dl, .pl-achievement-card, .pl-actions';
+        const important = '.lobby-step-actions button, .operator-dossier-grid, .kit-weapon-stage, .kit-stats, .kit-budget, .budget-heading, .budget-heat, .budget-notes, .kit-price-row, .kit-custom .lobby-button, .pl-flip-toggle, .zone-map-legend, .zone-boss-briefing, .settings-controls, .raid-summary, .zone-board-viewport, .shop-purchase, .shop-intel dl, .museum-exhibit dl, .pl-achievement-card, .pl-actions';
         const clipped = [...document.querySelectorAll(important)].filter(visible)
           .filter(e => !portraitEquipment || !e.closest('.lobby-step-body')).filter(e => {
           const r = e.getBoundingClientRect();
           const box = e.closest('dialog[open] .lobby-dialog-content, .lobby-step-body, .pl-overlay')?.getBoundingClientRect();
           return r.top < Math.max(0, box?.top ?? 0) - 4 || r.bottom > Math.min(innerHeight, box?.bottom ?? innerHeight) + 4;
         }).map(e => e.className || e.tagName);
-        const overlaps = ['.kit-preview > *', '.kit-options > *', '.budget-readout > *', '.kit-custom > *'].flatMap(selector => {
+        const overlaps = ['.kit-preview > *', '.kit-options-content > *', '.budget-readout > *', '.kit-custom > *'].flatMap(selector => {
           const sections = [...document.querySelectorAll(selector)].filter(visible);
           return sections.slice(1).flatMap((node, i) => sections[i].getBoundingClientRect().bottom > node.getBoundingClientRect().top + 2
             ? [[sections[i].className, node.className]] : []);
         });
         const metrics = {};
-        if (${verifyRound3}) {
+        if (${traceBody}) {
+          const body = document.querySelector('.lobby-step-body');
+          const bodyRect = body.getBoundingClientRect();
+          metrics.kids = [...body.children].map(e => {
+            const r = e.getBoundingClientRect();
+            return { c: (e.className || e.tagName).toString().slice(0, 40), t: Math.round(r.top), b: Math.round(r.bottom), h: Math.round(r.height), sh: e.scrollHeight, ch: e.clientHeight };
+          });
+          metrics.bodyBox = { top: Math.round(bodyRect.top), bottom: Math.round(bodyRect.bottom), sh: body.scrollHeight, ch: body.clientHeight, ph: getComputedStyle(body).paddingBottom };
+        }
+        if (${verifyRound3 || verifyRound4}) {
           const rail = document.querySelector('.zone-board-list');
           const button = rail?.querySelector('.zone-board-button');
           if (button) {
@@ -142,6 +154,29 @@ try {
           if (home) metrics.home = { columns: getComputedStyle(home).gridTemplateColumns,
             top: Math.round(home.getBoundingClientRect().top), heights: [...home.querySelectorAll('button')].map(b => b.offsetHeight) };
           metrics.muteInLobby = !!document.querySelector('.lobby-tools button[aria-pressed]');
+          const chart = document.querySelector('.war-table-chart');
+          if (chart) {
+            const rail = document.querySelector('.zone-board');
+            const boardViewport = rail.querySelector('.zone-board-viewport').getBoundingClientRect();
+            const choice = rail.querySelector('.zone-board-button[aria-pressed="true"]').getBoundingClientRect();
+            const bounds = chart.getBoundingClientRect();
+            const safePadding = parseFloat(getComputedStyle(chart.closest('.lobby-layout')).paddingBottom);
+            const actions = chart.closest('.lobby-preparation').querySelector('.lobby-step-actions');
+            metrics.map = { fraction: bounds.width / chart.parentElement.clientWidth, safeBottom: innerHeight - safePadding - bounds.bottom,
+              choiceCenterOffset: Math.abs((choice.top + choice.bottom - boardViewport.top - boardViewport.bottom) / 2),
+              choiceWidthFraction: choice.width / boardViewport.width, footer: actions.textContent.trim() };
+          }
+          const bar = document.querySelector('.kit-options-scrollbar');
+          if (bar) {
+            const preview = document.querySelector('.kit-inspection').getBoundingClientRect();
+            const budget = document.querySelector('.kit-budget-card').getBoundingClientRect();
+            const column = bar.closest('.kit-options').getBoundingClientRect();
+            const barBox = bar.getBoundingClientRect();
+            metrics.loadout = { barWidth: barBox.width, barHeight: barBox.height, columnHeight: column.height,
+              rightGap: column.right - barBox.right, scrollRange: Number(bar.getAttribute('aria-valuemax')),
+              budgetGap: budget.top - preview.bottom, fee: document.querySelector('.kit-fee-pill')?.textContent.trim(),
+              feeInHeader: !!document.querySelector('.kit-doctrine-heading > .kit-fee-pill') };
+          }
         }
         return { viewport, overflow, clipped, overlaps, metrics, stalePrompts: !!document.querySelector('.pl-prompts'),
           title: document.title, stageTitle: !!document.querySelector('#lobby-step'),
@@ -167,11 +202,13 @@ try {
   await send('Page.enable');
   await send('Runtime.enable');
   await send('Emulation.setDeviceMetricsOverride', { width: viewW, height: viewH, deviceScaleFactor: 1, mobile: viewW < 600 });
-  if (verifyRound3 || (verifyPreparation && viewH <= 550)) await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 2 });
+  if (verifyRound4 || verifyRound3 || (verifyPreparation && viewH <= 550)) await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 2 });
   if (verifyLayout) await send('Page.addScriptToEvaluateOnNewDocument', { source: `
     localStorage.setItem('duckops3d-locale', ${JSON.stringify(locale)});
     if (!localStorage.getItem('duckops3d.save.v1')) localStorage.setItem('duckops3d.save.v1', JSON.stringify({
-      trainingCompleted: ${!verifyRound3}, extracts: 12, stash: ${verifyPreparation || verifyRound3 ? 99635200 : 5000000},
+      trainingCompleted: ${!verifyRound3}, extracts: ${verifyRound4 ? 0 : 12},
+      kit: ${JSON.stringify(verifyRound4 ? 'budget-balanced-4' : 'assault')},
+      stash: ${verifyPreparation || verifyRound3 || verifyRound4 ? 99635200 : 5000000},
       warehouse: { items: ['w_rifle','w_smg','w_hk416','w_s12k','armor1','armor2','armor3','armor4'].map(id => ({ id, count: 2, tuned: false })),
         selected: { weapon: {id:'w_rifle', tuned:false}, armor: {id:'armor2', tuned:false} } },
       scores: Array.from({length:10}, (_,i)=>({score:1000-i,value:800,kills:2,time:90,date:i+1,outcome:'extract',kit:'assault',mapId:'island',characterId:'duck'}))
@@ -256,7 +293,7 @@ try {
     await shot('06c-equipment-no-gear');
 
     await nextStep();
-    await check("!document.querySelector('.kit-empty-toggle') && /零装备|No gear/.test(document.querySelector('.raid-summary').textContent)", 'map summary keeps zero gear');
+    await check("!document.querySelector('.kit-empty-toggle, .raid-summary')", 'map footer contains only the navigation actions');
     await shot('07-map-front');
     await tap('.war-table-chart .pl-flip-front .pl-flip-heading h3');
     await check("document.querySelector('.war-table-chart').dataset.flipped === 'true'", 'map card responds to a tap');
@@ -297,6 +334,7 @@ try {
     await prepare();
     await nextStep();
     await nextStep();
+    await click("b.classList.contains('zone-board-disclosure')");
     await check("document.querySelector('[data-zone-id=harbor]')?.disabled && !!document.querySelector('.zone-unlock')", 'locked zone condition');
     await shot('07g-locked-zone');
   }
@@ -389,7 +427,90 @@ try {
     }
   }
 
-  if (verifyRound3) {
+  async function captureRound4() {
+    const check = (expression, label) => waitFor(expression, label, 18);
+    const next = () => click("b.matches('.lobby-step-actions .lobby-primary')");
+    await click("b.matches('.lobby-home-actions .lobby-primary')");
+    await next();
+    await check("(() => { const c = document.querySelector('.kit-weapon-3d canvas'); return !!c && c.clientHeight >= 140 && c.height === c.clientHeight && !!c.getContext('webgl2') && !c.getContext('webgl2').isContextLost(); })()", 'fitted live weapon preview');
+    await shot('1072x512-配装页');
+
+    let resized = false;
+    const hasRange = "Number(document.querySelector('.kit-options-scrollbar').getAttribute('aria-valuemax')) > 20";
+    if (!await evaluate(hasRange)) {
+      resized = true;
+      await send('Emulation.setDeviceMetricsOverride', { width: viewW, height: viewH - 82, deviceScaleFactor: 1, mobile: false });
+    }
+    await check(hasRange, 'scrollbar has travel when space is limited');
+    const trackEnd = await evaluate(`(() => {
+      const track = document.querySelector('.kit-options-scrollbar').getBoundingClientRect();
+      return { x: Math.round(track.left + track.width / 2), y: Math.floor(track.bottom - 4) };
+    })()`);
+    await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [trackEnd] });
+    await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await check("document.querySelector('.kit-options-scroll').scrollTop > 0", 'tapping the scrollbar track moves the right column');
+    const tapped = await evaluate("document.querySelector('.kit-options-scroll').scrollTop");
+    await evaluate("document.querySelector('.kit-options-scroll').scrollTop = 0");
+    await check("document.querySelector('.kit-options-scrollbar').getAttribute('aria-valuenow') === '0'", 'reset scrollbar');
+    const thumb = await evaluate(`(() => {
+      const bar = document.querySelector('.kit-options-thumb').getBoundingClientRect();
+      return { x: Math.round(bar.left + bar.width / 2), y: Math.round(bar.top + bar.height / 2) };
+    })()`);
+    await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [thumb] });
+    await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: thumb.x, y: thumb.y + 26 }] });
+    await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await check("document.querySelector('.kit-options-scroll').scrollTop > 0", 'touch moves the right scrollbar');
+    round4Checks.touchScrollbar = await evaluate(`({
+      viewportHeight: innerHeight,
+      scrollTop: document.querySelector('.kit-options-scroll').scrollTop,
+      trackWidth: document.querySelector('.kit-options-scrollbar').offsetWidth
+    })`);
+    round4Checks.touchScrollbar.tapScrollTop = tapped;
+    if (resized) {
+      await send('Emulation.setDeviceMetricsOverride', { width: viewW, height: viewH, deviceScaleFactor: 1, mobile: false });
+      await check("innerHeight === " + viewH, 'restore capture viewport');
+    }
+
+    await next();
+    await check("document.querySelector('.zone-map-preview')?.dataset.preview === '3d' && document.querySelectorAll('.zone-board-button').length > 3", 'live map and full zone list rendered');
+    await shot('1072x512-战区页');
+    const reel = await evaluate(`(() => {
+      const rail = document.querySelector('.zone-board-viewport');
+      const list = document.querySelector('.zone-board-list');
+      const button = document.querySelector('.zone-board-button');
+      const track = document.querySelector('.zone-scroll-rail');
+      if (!rail || !list || !button) return null;
+      const pitch = button.offsetHeight + parseFloat(getComputedStyle(list).rowGap);
+      const perScreen = rail.clientHeight / pitch;
+      return {
+        pitch, perScreen: Number(perScreen.toFixed(2)),
+        scrollable: list.scrollHeight > rail.clientHeight + 1,
+        hasRail: !!track, railWidth: track?.offsetWidth || 0,
+        transform: list.style.transform,
+      };
+    })()`);
+    if (!reel || !reel.scrollable) throw new Error('Zone list is not scrollable: ' + JSON.stringify(reel));
+    if (!reel.hasRail || reel.railWidth < 10) throw new Error('Zone scroll rail missing or too narrow: ' + JSON.stringify(reel));
+    if (reel.perScreen < 3) throw new Error('Too few zone cards per screen: ' + JSON.stringify(reel));
+    round4Checks.zoneReel = reel;
+    const damped = await evaluate(`(async () => {
+      const rail = document.querySelector('.zone-board-viewport');
+      const list = document.querySelector('.zone-board-list');
+      const before = list.style.transform;
+      rail.dispatchEvent(new WheelEvent('wheel', { deltaY: 260, deltaMode: 0, bubbles: true, cancelable: true }));
+      await new Promise(r => setTimeout(r, 60));
+      const mid = { transform: list.style.transform, velocity: Number(rail.dataset.velocity) };
+      await new Promise(r => setTimeout(r, 700));
+      return { before, mid, settled: list.style.transform, velocityAfter: Number(rail.dataset.velocity) };
+    })()`);
+    if (damped.before === damped.mid.transform) throw new Error('Wheel did not move the zone list: ' + JSON.stringify(damped));
+    if (!Number.isFinite(damped.mid.velocity) || damped.mid.velocity === 0) throw new Error('Zone list has no inertia velocity: ' + JSON.stringify(damped));
+    round4Checks.zoneDamping = damped;
+  }
+
+  if (verifyRound4) {
+    await captureRound4();
+  } else if (verifyRound3) {
     await captureRound3();
   } else if (verifyPreparation) {
     await capturePreparation();
@@ -565,11 +686,11 @@ try {
 
   if (verifyLayout) {
     const legendStates = verifyRound3 ? ['07-map', '07c-hatchery', '07d-royal-map'] : verifyPreparation ? ['07-map-front', '07c-hatchery-map', '07d-royal-map'] : ['07-map', '07a-hatchery', '07b-royal-map'];
-    const mapLegendOk = legendStates.every((name, index) => {
+    const mapLegendOk = verifyRound4 || legendStates.every((name, index) => {
       const record = layoutRecords.find(r => r.name === name);
       return record ? record.royalLegend === (index === 2) : only.size > 0;
     });
-    await writeFile(resolve(out, 'layout-check.json'), JSON.stringify({ layoutRecords, mapLegendOk, errors }, null, 2));
+    await writeFile(resolve(out, 'layout-check.json'), JSON.stringify({ layoutRecords, mapLegendOk, errors, ...(verifyRound4 ? { round4Checks } : {}) }, null, 2));
     const invalid = layoutRecords.filter(r => r.overflow.length || r.clipped.length || r.overlaps.length || r.stalePrompts || r.stageTitle || r.untranslated.length || r.title !== expectedTitle);
     if (verifyRound3) {
       for (const record of layoutRecords) {
@@ -578,9 +699,22 @@ try {
         if (muteInLobby ||
           (zoneCards && (zoneCards.full < (portrait ? 2 : 3) || zoneCards.partial || zoneCards.width <= zoneCards.height || zoneCards.radius !== '17px')) ||
           (preview && (preview.mode !== 'fade' || preview.transform !== 'none' || preview.backface !== 'visible' || preview.height < 150)) ||
-          (detailRows?.some(row => row.height < 26 || row.paddingTop !== '4px' || row.paddingBottom !== '4px' || row.separator !== '1px' || row.columnGap < 4)) ||
+          (detailRows?.some(row => row.height < 26 || parseFloat(row.paddingTop) < 4 || parseFloat(row.paddingBottom) < 4 || row.separator !== '1px' || row.columnGap < 4)) ||
           (budgetNoteHeights?.some(height => height < 20)) ||
           (portrait && home && (home.columns.split(' ').length !== 2 || home.top < viewH * .75 || home.heights.some(height => height !== 40)))) {
+          if (!invalid.includes(record)) invalid.push(record);
+        }
+      }
+    }
+    if (verifyRound4) {
+      for (const record of layoutRecords) {
+        const { map, zoneCards, loadout, preview } = record.metrics;
+        if ((map && (map.fraction < .54 || map.fraction > .57 || map.safeBottom < 12 || map.choiceCenterOffset > 10
+          || map.choiceWidthFraction < .95 || !/^(返回开始行动|BackStart Raid)$/.test(map.footer))) ||
+          (zoneCards && (zoneCards.full !== 1 || zoneCards.partial > 0)) ||
+          (loadout && (loadout.barWidth < 8 || loadout.rightGap > 1 || loadout.barHeight < loadout.columnHeight - 2
+          || loadout.budgetGap < 8 || !loadout.feeInHeader || !loadout.fee)) ||
+          !preview || preview.mode !== 'fade' || preview.transform !== 'none') {
           if (!invalid.includes(record)) invalid.push(record);
         }
       }
