@@ -41,12 +41,12 @@ export default function LevelPicker({ selected, extracts, debugMode, onPick }: {
 
   return (
     <div className="war-table">
-      <FlipCard className="war-table-chart" frontLabel="翻回战区地图" backLabel="查看首领介绍"
+      <FlipCard mode="fade" className="war-table-chart" frontLabel="翻回战区地图" backLabel="查看首领介绍"
         back={<BossBriefing key={active.id} zoneName={active.name} bosses={bosses} />}
-        front={<>
+        front={(visible) => <>
         <header className="pl-flip-heading"><h3>{active.name}</h3><p>{active.theme}</p></header>
         <div className="radar-screen">
-          <MapPreview3D map={map} level={active} showMarkers={markers} />
+          <MapPreview3D map={map} level={active} showMarkers={markers} visible={visible} />
           <span className="radar-crosshair" aria-hidden="true" />
         </div>
         <div className="zone-map-controls">

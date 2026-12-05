@@ -1,10 +1,11 @@
 import { useId, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 
-export default function FlipCard({ className, frontLabel, backLabel, front, back }: {
+export default function FlipCard({ className, frontLabel, backLabel, front, back, mode = 'flip' }: {
   className: string;
   frontLabel: string;
   backLabel: string;
-  front: ReactNode;
+  front: ReactNode | ((visible: boolean) => ReactNode);
+  mode?: 'flip' | 'fade';
   back: ReactNode;
 }) {
   const [flipped, setFlipped] = useState(false);
@@ -23,13 +24,13 @@ export default function FlipCard({ className, frontLabel, backLabel, front, back
   };
 
   return (
-    <section className={'pl-flip-card ' + className} data-flipped={flipped}>
+    <section className={'pl-flip-card ' + className} data-flipped={flipped} data-mode={mode} data-face={flipped ? 'back' : 'front'}>
       <button type="button" className="lobby-button pl-flip-toggle" aria-controls={facesId}
         onClick={turn}>
         <span aria-hidden="true">↻</span>{flipped ? frontLabel : backLabel}
       </button>
       <div className="pl-flip-faces" id={facesId} onPointerDown={rememberPointer} onClick={turnOnTap}>
-        <div className="pl-flip-face pl-flip-front glass-panel" inert={flipped} aria-hidden={flipped}>{front}</div>
+        <div className="pl-flip-face pl-flip-front glass-panel" inert={flipped} aria-hidden={flipped}>{typeof front === 'function' ? front(!flipped) : front}</div>
         <div className="pl-flip-face pl-flip-back glass-panel" inert={!flipped} aria-hidden={!flipped}>{back}</div>
       </div>
     </section>

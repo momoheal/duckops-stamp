@@ -146,22 +146,24 @@ function buildModel(map: GameMap, level: RaidMapDef, points: Marker[]) {
   const bounds = new THREE.Box3().setFromObject(group);
   const radius = Math.hypot(Math.max(Math.abs(bounds.min.x), Math.abs(bounds.max.x)),
     Math.max(Math.abs(bounds.min.z), Math.abs(bounds.max.z)));
-  return { group, markers, radius, centerY: (bounds.min.y + bounds.max.y) / 2, halfY: (bounds.max.y - bounds.min.y) / 2 };
+  return { group, markers, radius, centerY: (bounds.min.y + bounds.max.y) / 2 };
 }
 
 interface Preview {
   scene: THREE.Scene;
   model: ReturnType<typeof buildModel> | null;
   refresh: () => void;
+  resize: () => void;
 }
 
-export default function MapPreview3D({ map, level, showMarkers }: {
-  map: GameMap; level: RaidMapDef; showMarkers: boolean;
+export default function MapPreview3D({ map, level, showMarkers, visible = true }: {
+  map: GameMap; level: RaidMapDef; showMarkers: boolean; visible?: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const fallback = useRef<HTMLCanvasElement>(null);
   const preview = useRef<Preview | null>(null);
+  const shown = useRef(visible);
   const [ready, setReady] = useState(false);
   const points = useMemo(() => mapMarkers(map, level), [map, level]);
 
@@ -195,7 +197,7 @@ export default function MapPreview3D({ map, level, showMarkers }: {
     };
     const draw = () => {
       const model = state.model;
-      if (!model || lost || document.hidden) return false;
+      if (!model || !shown.current || lost || document.hidden) return false;
       camera.position.set(groundDistance * Math.sin(yaw), model.centerY + eyeHeight, groundDistance * Math.cos(yaw));
       camera.lookAt(0, model.centerY, 0);
       try {
@@ -221,28 +223,31 @@ export default function MapPreview3D({ map, level, showMarkers }: {
       stop();
       if (draw() && !reduced) frame = requestAnimationFrame(tick);
     };
-    const refresh = () => {
+    const fitCamera = () => {
       const model = state.model;
-      if (model) {
-        // The cylinder encloses the terrain and world-space markers at every yaw.
-        const height = model.radius * Math.sin(ELEVATION) + model.halfY * Math.cos(ELEVATION);
-        const fit = Math.max(height, model.radius / aspect) * 1.12;
-        camera.left = -fit * aspect; camera.right = fit * aspect;
-        camera.top = fit; camera.bottom = -fit;
-        camera.updateProjectionMatrix();
-      } else {
-        setPresented(false);
-      }
+      if (!model) return;
+      const fit = Math.max(model.radius / aspect, model.radius) * 1.22;
+      camera.left = -fit * aspect; camera.right = fit * aspect;
+      camera.top = fit; camera.bottom = -fit;
+      camera.updateProjectionMatrix();
+    };
+    const refresh = () => {
+      fitCamera();
+      if (!state.model) setPresented(false);
       resume();
     };
-    const state: Preview = { scene, model: null, refresh };
-    preview.current = state;
     const resizeCanvas = () => {
-      const width = Math.max(1, container.clientWidth), height = Math.max(1, container.clientHeight);
+      const width = container.clientWidth, height = container.clientHeight;
+      if (!width || !height) {
+        stop();
+        return;
+      }
       aspect = width / height;
       renderer.setSize(width, height, false);
       refresh();
     };
+    const state: Preview = { scene, model: null, refresh, resize: resizeCanvas };
+    preview.current = state;
     const resize = new ResizeObserver(resizeCanvas);
     resize.observe(container);
     resizeCanvas();
@@ -292,6 +297,12 @@ export default function MapPreview3D({ map, level, showMarkers }: {
     if (state.model) state.model.markers.visible = showMarkers;
     state.refresh();
   }, [map, level, points, showMarkers]);
+
+  useEffect(() => {
+    shown.current = visible;
+    const frame = requestAnimationFrame(() => preview.current?.resize());
+    return () => cancelAnimationFrame(frame);
+  }, [visible, map]);
 
   useEffect(() => {
     const element = fallback.current;

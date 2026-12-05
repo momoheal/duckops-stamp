@@ -30,6 +30,7 @@ interface PreviewState {
   models: Map<string, FramedGun>;
   frame: number;
   observer?: ResizeObserver;
+  resize: () => void;
   contextLost: boolean;
 }
 
@@ -95,12 +96,14 @@ function frameGun(camera: THREE.PerspectiveCamera, model: FramedGun, rotatedCent
   camera.updateMatrixWorld();
 }
 
-export default function GunPreview3D({ weaponId, mods, className, wideFraming = false, trialMotion }: {
+export default function GunPreview3D({ weaponId, mods, className, wideFraming = false, trialMotion, visible = true }: {
   weaponId: string; mods?: readonly TuneType[]; className?: string; wideFraming?: boolean;
   trialMotion?: RefObject<TrialMotion>;
+  visible?: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const state = useRef<PreviewState | null>(null);
+  const shown = useRef(visible);
 
   useEffect(() => {
     const el = host.current;
@@ -180,7 +183,15 @@ export default function GunPreview3D({ weaponId, mods, className, wideFraming = 
     pedestal.add(pedTop, pedBase, pedRing);
     scene.add(pedestal);
 
-    const st: PreviewState = { renderer, scene, camera, pedestal, model: null, models: new Map(), frame: 0, contextLost: false };
+    const resize = () => {
+      const w = el.clientWidth, h = el.clientHeight;
+      if (!w || !h) return;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.zoom = wideFraming ? THREE.MathUtils.clamp(camera.aspect / 1.85, 1, 1.5) : 1;
+      camera.updateProjectionMatrix();
+    };
+    const st: PreviewState = { renderer, scene, camera, pedestal, model: null, models: new Map(), frame: 0, contextLost: false, resize };
     state.current = st;
 
     // 移动端显存紧张时可能丢失上下文；阻止默认行为并标记，恢复后继续渲染。
@@ -195,13 +206,6 @@ export default function GunPreview3D({ weaponId, mods, className, wideFraming = 
       renderer.domElement.style.opacity = '1';
     });
 
-    const resize = () => {
-      const w = Math.max(1, el.clientWidth), h = Math.max(1, el.clientHeight);
-      renderer.setSize(w, h, false);
-      camera.aspect = w / h;
-      camera.zoom = wideFraming ? THREE.MathUtils.clamp(camera.aspect / 1.85, 1, 1.5) : 1;
-      camera.updateProjectionMatrix();
-    };
     st.observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : undefined;
     st.observer?.observe(el);
     resize();
@@ -211,7 +215,7 @@ export default function GunPreview3D({ weaponId, mods, className, wideFraming = 
     const rotatedCenter = new THREE.Vector3();
     const tick = () => {
       st.frame = requestAnimationFrame(tick);
-      if (st.contextLost) return;
+      if (st.contextLost || !shown.current) return;
       const dt = Math.min(clock.getDelta(), 0.05);
       const model = st.model;
       if (model) {
@@ -266,6 +270,13 @@ export default function GunPreview3D({ weaponId, mods, className, wideFraming = 
       if (state.current === st) state.current = null;
     };
   }, [trialMotion, wideFraming]);
+
+  useEffect(() => {
+    shown.current = visible;
+    if (!visible) return;
+    const frame = requestAnimationFrame(() => state.current?.resize());
+    return () => cancelAnimationFrame(frame);
+  }, [visible]);
 
   useEffect(() => {
     const st = state.current;

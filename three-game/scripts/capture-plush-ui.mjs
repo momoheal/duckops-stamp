@@ -14,7 +14,8 @@ const out = resolve(process.argv[2] || resolve(root, 'docs/plush-ui'));
 const source = new URL(process.argv[3] || 'http://localhost:5177/');
 const only = new Set(process.argv.slice(4));
 const verifyPreparation = process.env.DUCK_VERIFY_PREPARATION === '1';
-const verifyLayout = verifyPreparation || process.env.DUCK_VERIFY_LAYOUT === '1';
+const verifyRound3 = process.env.DUCK_VERIFY_ROUND3 === '1';
+const verifyLayout = verifyRound3 || verifyPreparation || process.env.DUCK_VERIFY_LAYOUT === '1';
 const locale = process.env.DUCK_LOCALE === 'en' ? 'en' : 'zh';
 const expectedTitle = locale === 'en' ? 'DuckOps' : '小鸭特攻';
 const layoutRecords = [];
@@ -81,19 +82,21 @@ try {
     if (only.size && !only.has(name)) return;
     await evaluate('document.fonts.ready.then(() => true)');
     await sleep(260);
-    if (verifyPreparation) await evaluate(`Promise.all(
-      [...document.querySelectorAll('.pl-flip-faces, .lobby-step-body')].flatMap(node =>
+    if (verifyPreparation || verifyRound3) await evaluate(`Promise.all(
+      [...document.querySelectorAll('.pl-flip-faces, .pl-flip-face:not([inert]), .lobby-step-body')].flatMap(node =>
         node.getAnimations().map(animation => animation.finished.catch(() => {})))
     ).then(() => true)`);
     if (verifyLayout) {
       const layout = await evaluate(`(() => {
         const visible = e => !e.closest('[inert]') && e.getClientRects().length > 0;
+        const portraitEquipment = ${verifyRound3} && innerWidth < innerHeight && !!document.querySelector('.lobby[data-stage="equipment"]');
         const selectors = '.lobby-home, .lobby-step-body, dialog[open] .lobby-dialog-content, dialog[open] .lobby-dialog-content > .scroll-y, .war-table-chart, .pl-flip-face, .kit-inspection, .kit-options, .kit-budget-card, .budget-readout, .kit-custom, .doctrine-intel, .pl-overlay, .shop-browser';
         const viewport = { width: innerWidth, height: innerHeight };
-        const overflow = [...document.querySelectorAll(selectors)].filter(visible).filter(e => e.scrollHeight - e.clientHeight > 4 || e.scrollWidth - e.clientWidth > 4)
+        const overflow = [...document.querySelectorAll(selectors)].filter(visible).filter(e => !portraitEquipment || !e.matches('.lobby-step-body')).filter(e => e.scrollHeight - e.clientHeight > 4 || e.scrollWidth - e.clientWidth > 4)
           .map(e => ({ element: e.className, x: e.scrollWidth - e.clientWidth, y: e.scrollHeight - e.clientHeight }));
         const important = '.lobby-step-actions button, .operator-dossier-grid, .kit-weapon-stage, .kit-stats, .kit-budget, .budget-heading, .budget-heat, .budget-notes, .kit-price-row, .kit-custom .lobby-button, .pl-flip-toggle, .zone-map-legend, .zone-boss-briefing, .settings-controls, .raid-summary, .zone-board-list, .shop-purchase, .shop-intel dl, .museum-exhibit dl, .pl-achievement-card, .pl-actions';
-        const clipped = [...document.querySelectorAll(important)].filter(visible).filter(e => {
+        const clipped = [...document.querySelectorAll(important)].filter(visible)
+          .filter(e => !portraitEquipment || !e.closest('.lobby-step-body')).filter(e => {
           const r = e.getBoundingClientRect();
           const box = e.closest('dialog[open] .lobby-dialog-content, .lobby-step-body, .pl-overlay')?.getBoundingClientRect();
           return r.top < Math.max(0, box?.top ?? 0) - 4 || r.bottom > Math.min(innerHeight, box?.bottom ?? innerHeight) + 4;
@@ -103,7 +106,44 @@ try {
           return sections.slice(1).flatMap((node, i) => sections[i].getBoundingClientRect().bottom > node.getBoundingClientRect().top + 2
             ? [[sections[i].className, node.className]] : []);
         });
-        return { viewport, overflow, clipped, overlaps, stalePrompts: !!document.querySelector('.pl-prompts'),
+        const metrics = {};
+        if (${verifyRound3}) {
+          const rail = document.querySelector('.zone-board-list');
+          const button = rail?.querySelector('.zone-board-button');
+          if (button) {
+            const bounds = rail.getBoundingClientRect();
+            const rects = [...rail.querySelectorAll('.zone-board-button')].map(row => row.getBoundingClientRect());
+            metrics.zoneCards = {
+              full: rects.filter(r => r.top >= bounds.top - 1 && r.bottom <= bounds.bottom + 1).length,
+              partial: rects.filter(r => r.bottom > bounds.top + 1 && r.top < bounds.bottom - 1 &&
+                (r.top < bounds.top - 1 || r.bottom > bounds.bottom + 1)).length,
+              width: button.offsetWidth, height: button.offsetHeight, radius: getComputedStyle(button).borderRadius,
+            };
+          }
+          const canvas = [...document.querySelectorAll('.kit-weapon-3d canvas, .zone-map-webgl')].find(visible);
+          if (canvas) {
+            const rect = canvas.getBoundingClientRect();
+            const face = canvas.closest('.pl-flip-face');
+            const style = getComputedStyle(face.parentElement);
+            metrics.preview = { x: rect.x, y: rect.y, width: rect.width, height: rect.height, pixels: [canvas.width, canvas.height],
+              mode: face.closest('.pl-flip-card').dataset.mode, transform: style.transform, backface: getComputedStyle(face).backfaceVisibility };
+          }
+          const rows = [...document.querySelectorAll('.kit-doctrine-rows > div')];
+          if (rows.length) metrics.detailRows = rows.map(row => {
+            const label = row.querySelector('dt').getBoundingClientRect();
+            const value = row.querySelector('dd').getBoundingClientRect();
+            const css = getComputedStyle(row);
+            return { height: row.offsetHeight, paddingTop: css.paddingTop, paddingBottom: css.paddingBottom,
+              separator: css.borderTopWidth, columnGap: Math.round(value.left - label.right) };
+          });
+          const budgetNotes = [...document.querySelectorAll('.budget-notes span')];
+          if (budgetNotes.length) metrics.budgetNoteHeights = budgetNotes.map(note => note.offsetHeight);
+          const home = document.querySelector('.lobby-home-actions');
+          if (home) metrics.home = { columns: getComputedStyle(home).gridTemplateColumns,
+            top: Math.round(home.getBoundingClientRect().top), heights: [...home.querySelectorAll('button')].map(b => b.offsetHeight) };
+          metrics.muteInLobby = !!document.querySelector('.lobby-tools button[aria-pressed]');
+        }
+        return { viewport, overflow, clipped, overlaps, metrics, stalePrompts: !!document.querySelector('.pl-prompts'),
           title: document.title, stageTitle: !!document.querySelector('#lobby-step'),
           royalLegend: [...document.querySelectorAll('.zone-map-legend [data-marker="royal"]')].some(visible),
           untranslated: document.documentElement.lang === 'en' ? [...document.querySelectorAll('.kit-console, .war-table, .raid-summary, .lobby-settings')]
@@ -127,11 +167,11 @@ try {
   await send('Page.enable');
   await send('Runtime.enable');
   await send('Emulation.setDeviceMetricsOverride', { width: viewW, height: viewH, deviceScaleFactor: 1, mobile: viewW < 600 });
-  if (verifyPreparation && viewH <= 550) await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 2 });
+  if (verifyRound3 || (verifyPreparation && viewH <= 550)) await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 2 });
   if (verifyLayout) await send('Page.addScriptToEvaluateOnNewDocument', { source: `
     localStorage.setItem('duckops3d-locale', ${JSON.stringify(locale)});
     if (!localStorage.getItem('duckops3d.save.v1')) localStorage.setItem('duckops3d.save.v1', JSON.stringify({
-      trainingCompleted: true, extracts: 12, stash: ${verifyPreparation ? 99635200 : 5000000},
+      trainingCompleted: ${!verifyRound3}, extracts: 12, stash: ${verifyPreparation || verifyRound3 ? 99635200 : 5000000},
       warehouse: { items: ['w_rifle','w_smg','w_hk416','w_s12k','armor1','armor2','armor3','armor4'].map(id => ({ id, count: 2, tuned: false })),
         selected: { weapon: {id:'w_rifle', tuned:false}, armor: {id:'armor2', tuned:false} } },
       scores: Array.from({length:10}, (_,i)=>({score:1000-i,value:800,kills:2,time:90,date:i+1,outcome:'extract',kit:'assault',mapId:'island',characterId:'duck'}))
@@ -261,7 +301,97 @@ try {
     await shot('07g-locked-zone');
   }
 
-  if (verifyPreparation) {
+  async function captureRound3() {
+    const portrait = viewW < viewH;
+    const check = (expression, label) => waitFor(expression, label, 18);
+    const flip = (card) => click("b.matches('" + card + " .pl-flip-toggle')");
+    const gunReady = () => check("(() => { const c = document.querySelector('.kit-weapon-3d canvas'); return !!c && c.clientHeight >= 150 && c.height === c.clientHeight && !c.getContext('webgl2')?.isContextLost(); })()", 'weapon canvas is rendering at stage size');
+    const mapReady = () => check("document.querySelector('.zone-map-preview')?.dataset.preview === '3d'", 'orthographic WebGL map');
+
+    await shot('01-home');
+    await evaluate(`(() => {
+      const key = 'duckops3d.save.v1';
+      localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key)), trainingCompleted: true }));
+    })()`);
+    await send('Page.reload');
+    await check("!!document.querySelector('.lobby[data-stage=home]')", 'returning player lobby');
+    if (!portrait) {
+      await click("b.classList.contains('lobby-settings-trigger')");
+      await shot('02-settings');
+      await evaluate("document.querySelector('#master-volume').focus()");
+      await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowLeft', code: 'ArrowLeft', windowsVirtualKeyCode: 37 });
+      await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowLeft', code: 'ArrowLeft', windowsVirtualKeyCode: 37 });
+      await evaluate("document.querySelector('.settings-switches input').click()");
+      await check("(() => { const s = JSON.parse(localStorage.getItem('duckops3d.save.v1')); return s.volume === 99 && s.muted; })()", 'volume and mute remain active');
+      await closeDialogs();
+
+      await click("b.closest('.lobby-tools') && b.textContent.trim() === '背包'");
+      await shot('03-warehouse');
+      await click("b.textContent.trim() === '商店'");
+      await shot('04-shop');
+      await closeDialogs();
+      await click("b.textContent.trim() === '成就'");
+      await shot('04b-achievements');
+      await closeDialogs();
+    }
+
+    await click("b.matches('.lobby-home-actions .lobby-primary')");
+    if (!portrait) await shot('05-character');
+    await click("b.matches('.lobby-step-actions .lobby-primary')");
+    await gunReady();
+    await shot('06-equipment');
+    await flip('.kit-inspection');
+    await check("document.querySelector('.kit-inspection').dataset.face === 'back' && !document.querySelector('.kit-weapon-3d canvas').getClientRects().length", 'weapon stats face shown alone');
+    await shot('06b-equipment');
+    await flip('.kit-inspection');
+    await gunReady();
+    await shot('06c-equipment-restored');
+
+    if (!portrait) {
+      await click("b.matches('.kit-style-choice:last-child')");
+      await evaluate("document.querySelector('#raid-budget').focus()");
+      await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'End', code: 'End', windowsVirtualKeyCode: 35 });
+      await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'End', code: 'End', windowsVirtualKeyCode: 35 });
+      await shot('06d-maximum-loadout');
+    }
+    await click("b.matches('.lobby-step-actions .lobby-primary')");
+    await mapReady();
+    await shot('07-map');
+    await flip('.war-table-chart');
+    await shot('07b-map-boss');
+    await flip('.war-table-chart');
+    await mapReady();
+    await click("b.dataset.zoneId === 'hatchery'");
+    await mapReady();
+    await shot('07c-hatchery');
+    await click("b.dataset.zoneId === 'mausoleum'");
+    await mapReady();
+    await shot('07d-royal-map');
+
+    if (!portrait) {
+      await click("b.dataset.zoneId === 'island'");
+      await click("b.matches('.lobby-step-actions [data-deploy]')");
+      await waitFor("window.__duck?.mode === 'raid' && !document.querySelector('.lobby, .deploy-loading')", 'raid is running', 100);
+      await evaluate("window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }))");
+      await check("!!document.querySelector('.pl-overlay button[aria-pressed]')", 'pause still includes quick mute');
+      await shot('09-pause');
+      await evaluate(`(() => {
+        const g = window.__duck;
+        g.t = 95; g.finish('extract');
+        const result = g.buildResult();
+        result.items = Array.from({ length: 24 }, (_, i) => ({ name: '演练物资 ' + i, value: 10000 + i, icon: '📦', rarity: i % 6 }));
+        result.value = 240000;
+        g.onGameOver(result);
+      })()`);
+      await check("document.querySelectorAll('.pl-result-board .pl-loot-item').length === 10", 'full first page of loot displayed');
+      await sleep(1800);
+      await shot('10-results');
+    }
+  }
+
+  if (verifyRound3) {
+    await captureRound3();
+  } else if (verifyPreparation) {
     await capturePreparation();
   } else {
   // 载入画面在首帧就绪后会被卸载，这里按同样的结构临时挂一份用于截图检查。
@@ -434,13 +564,27 @@ try {
   }
 
   if (verifyLayout) {
-    const legendStates = verifyPreparation ? ['07-map-front', '07c-hatchery-map', '07d-royal-map'] : ['07-map', '07a-hatchery', '07b-royal-map'];
+    const legendStates = verifyRound3 ? ['07-map', '07c-hatchery', '07d-royal-map'] : verifyPreparation ? ['07-map-front', '07c-hatchery-map', '07d-royal-map'] : ['07-map', '07a-hatchery', '07b-royal-map'];
     const mapLegendOk = legendStates.every((name, index) => {
       const record = layoutRecords.find(r => r.name === name);
       return record ? record.royalLegend === (index === 2) : only.size > 0;
     });
     await writeFile(resolve(out, 'layout-check.json'), JSON.stringify({ layoutRecords, mapLegendOk, errors }, null, 2));
     const invalid = layoutRecords.filter(r => r.overflow.length || r.clipped.length || r.overlaps.length || r.stalePrompts || r.stageTitle || r.untranslated.length || r.title !== expectedTitle);
+    if (verifyRound3) {
+      for (const record of layoutRecords) {
+        const { zoneCards, preview, detailRows, budgetNoteHeights, home, muteInLobby } = record.metrics;
+        const portrait = record.viewport.width < record.viewport.height;
+        if (muteInLobby ||
+          (zoneCards && (zoneCards.full < (portrait ? 2 : 3) || zoneCards.partial || zoneCards.width <= zoneCards.height || zoneCards.radius !== '17px')) ||
+          (preview && (preview.mode !== 'fade' || preview.transform !== 'none' || preview.backface !== 'visible' || preview.height < 150)) ||
+          (detailRows?.some(row => row.height < 26 || row.paddingTop !== '4px' || row.paddingBottom !== '4px' || row.separator !== '1px' || row.columnGap < 4)) ||
+          (budgetNoteHeights?.some(height => height < 20)) ||
+          (portrait && home && (home.columns.split(' ').length !== 2 || home.top < viewH * .75 || home.heights.some(height => height !== 40)))) {
+          if (!invalid.includes(record)) invalid.push(record);
+        }
+      }
+    }
     if (invalid.length || !mapLegendOk) {
       console.error('LAYOUT CHECK:', JSON.stringify({ invalid, mapLegendOk }));
       process.exitCode = 1;

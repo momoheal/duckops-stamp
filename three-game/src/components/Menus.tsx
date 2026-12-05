@@ -281,6 +281,14 @@ export function StartScreen({ save, account, kit: sel, mapId, onMap, onWarehouse
   const stepTitle = { character: '选择角色', equipment: '选择装备', map: '选择战区' } as const;
   const kitCost = sel.cost ? `¥${fmtMoney(sel.cost)}` : sel.id === WAREHOUSE_KIT ? '无装备费' : '免费部署';
 
+  const weaponStats = (
+    <dl className="kit-stats">
+      <div><dt>单发伤害</dt><dd>{Math.round(previewWeapon.dmg * characterWeaponBonus(character, weaponId).damage)}</dd></div>
+      <div><dt>射速</dt><dd>{Math.round(previewWeapon.rate * 60)} <small>RPM</small></dd></div>
+      <div><dt>护甲</dt><dd>{characterArmor(character, sel.armor)}</dd></div>
+    </dl>
+  );
+
   return (
     <main className="lobby tactical-lobby" data-stage={step} onClickCapture={tacticalClick}>
       <div className="lobby-layout">
@@ -302,7 +310,6 @@ export function StartScreen({ save, account, kit: sel, mapId, onMap, onWarehouse
               aria-haspopup="dialog" onClick={() => setPanel('settings')}>
               <img src={settingsGear} alt="" width={26} height={26} draggable={false} />
             </button>
-            <MuteButton muted={muted} onMute={onMute} />
           </nav>
         </header>
 
@@ -329,27 +336,24 @@ export function StartScreen({ save, account, kit: sel, mapId, onMap, onWarehouse
               {step === 'equipment' && (
                 <div className="kit-console">
                   <section className="kit-preview" aria-label="武器预览与预算">
-                    <FlipCard className="kit-inspection" frontLabel="翻回武器预览" backLabel="查看武器属性"
-                      front={<>
+                    <FlipCard mode="fade" className="kit-inspection" frontLabel="翻回武器预览" backLabel="查看武器属性"
+                      front={(visible) => <>
                         <header className="pl-flip-heading">
                           <h3>{weapon.name}</h3>
                           <p className="kit-specialty">{weaponCategory(weaponId)}</p>
                         </header>
                         <div className="kit-weapon-stage">
                           <img className="kit-weapon-fallback" alt="" src={weaponIconDataUrl(weapon.id)} draggable={false} />
-                          <GunPreview3D weaponId={previewWeaponId} mods={previewWeaponId === weaponId && equippedWeapon ? gearMods(equippedWeapon) : undefined} className="kit-weapon-3d" />
+                          <GunPreview3D weaponId={previewWeaponId} mods={previewWeaponId === weaponId && equippedWeapon ? gearMods(equippedWeapon) : undefined} className="kit-weapon-3d" visible={visible} />
                         </div>
+                        {weaponStats}
                       </>}
                       back={<>
                         <header className="pl-flip-heading">
                           <h3>{weapon.name}</h3>
                           <p className="kit-specialty">{weaponCategory(weaponId)}</p>
                         </header>
-                        <dl className="kit-stats">
-                          <div><dt>单发伤害</dt><dd>{Math.round(previewWeapon.dmg * characterWeaponBonus(character, weaponId).damage)}</dd></div>
-                          <div><dt>射速</dt><dd>{Math.round(previewWeapon.rate * 60)} <small>RPM</small></dd></div>
-                          <div><dt>护甲</dt><dd>{characterArmor(character, sel.armor)}</dd></div>
-                        </dl>
+                        {weaponStats}
                         <div className="kit-traits">
                           <strong>武器特性</strong>
                           <p>{weaponTrait(weaponId)}</p>
@@ -377,7 +381,7 @@ export function StartScreen({ save, account, kit: sel, mapId, onMap, onWarehouse
                         <h3>{sel.id === WAREHOUSE_KIT ? sel.name : doctrine.name}</h3>
                         {sel.id !== WAREHOUSE_KIT && <p>{doctrine.note}</p>}
                       </header>
-                      <dl>
+                      <dl className="kit-doctrine-rows" tabIndex={0}>
                         <div><dt>主武器</dt><dd>{weapon.name}</dd></div>
                         <div><dt>护甲</dt><dd>{sel.armor ? characterArmor(character, sel.armor) : '无护甲'}</dd></div>
                         <div className="kit-doctrine-supplies"><dt>携带补给</dt><dd>{supplies.filter(({ count }) => count > 0).map(({ name, count }) => `${name}×${count}`).join(' · ') || '无补给'}</dd></div>

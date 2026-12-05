@@ -398,7 +398,9 @@
 .plush-ui .char-bars meter { height: 10px; border-radius: 999px; background: rgba(255, 246, 226, .3); }
 .plush-ui .char-bars meter::-webkit-meter-bar { border-radius: 999px; background: rgba(255, 246, 226, .3); }
 .plush-ui .char-bars meter::-webkit-meter-optimum-value { border-radius: 999px; background: linear-gradient(180deg, #ffe38a, var(--pl-yellow)); }
-.plush-ui .char-card-perks { color: var(--pl-cream-2); font-size: .85rem; }
+.plush-ui .char-card-perks { color: var(--pl-cream-2); font-size: .8rem; line-height: 1.3; }
+/* 角色卡文字区留出底部余量，避免特性说明贴到缝线上 */
+.plush-ui .tactical-char-copy { padding-block-end: calc(clamp(10px, 1.6vw, 20px) + 8px); }
 .plush-ui .operator-dossier { gap: .7rem; }
 .plush-ui .operator-dossier h3 { color: var(--pl-red); font-size: clamp(1.3rem, 2.4vw, 2rem); }
 .plush-ui .operator-dossier div { border-top: 2px dashed var(--pl-thread); padding-top: .5rem; }
@@ -1310,7 +1312,6 @@
   .plush-ui .tactical-char { height: clamp(215px, 53dvh, 390px); }
 
   .plush-ui .kit-console { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .65rem; min-height: 0; padding-block: .2rem; }
-  .plush-ui .tactical-lobby .kit-console .kit-weapon-stage { min-height: 76px; }
   .plush-ui .kit-weapon-stage .kit-weapon-fallback { position: absolute; width: 80%; height: 90%; object-fit: contain; }
 
   .plush-ui .shop-browser { display: grid; grid-template-columns: minmax(13rem, .75fr) minmax(0, 1.65fr); align-items: start; gap: .75rem; padding: 0; }
@@ -1364,20 +1365,29 @@
 
 .plush-ui .pl-flip-card {
   position: relative; display: grid; min-width: 0; min-height: 0;
-  isolation: isolate; perspective: 1300px;
+  isolation: isolate;
 }
+.plush-ui .pl-flip-card[data-mode="flip"] { perspective: 1300px; }
 .plush-ui .pl-flip-faces {
-  display: grid; min-height: 0; min-width: 0;
+  display: grid; min-height: 0; min-width: 0; grid-template-rows: minmax(0, 1fr);
+}
+.plush-ui .pl-flip-card[data-mode="flip"] .pl-flip-faces {
   transform-style: preserve-3d; transition: transform .38s cubic-bezier(.25, .8, .25, 1);
 }
-.plush-ui .pl-flip-card[data-flipped="true"] .pl-flip-faces { transform: rotateY(180deg); }
+.plush-ui .pl-flip-card[data-mode="flip"][data-face="back"] .pl-flip-faces { transform: rotateY(180deg); }
+.plush-ui .pl-flip-card[data-mode="flip"] .pl-flip-face { -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.plush-ui .pl-flip-card[data-mode="flip"] .pl-flip-back { transform: rotateY(180deg); }
+.plush-ui .pl-flip-card[data-mode="fade"][data-face="front"] .pl-flip-back,
+.plush-ui .pl-flip-card[data-mode="fade"][data-face="back"] .pl-flip-front { display: none; }
+.plush-ui .pl-flip-card[data-mode="fade"] .pl-flip-face:not([inert]) { animation: pl-face-in 160ms ease-out both; }
+@keyframes pl-face-in { from { opacity: 0; } to { opacity: 1; } }
 .plush-ui .pl-flip-face {
   grid-area: 1 / 1; display: grid; min-width: 0; min-height: 0; gap: .55rem;
-  padding: .85rem; -webkit-backface-visibility: hidden; backface-visibility: hidden;
+  padding: .85rem;
 }
 .plush-ui .pl-flip-heading { cursor: pointer; }
 .plush-ui .pl-flip-face[inert] { pointer-events: none; }
-.plush-ui .pl-flip-back { transform: rotateY(180deg); align-content: start; }
+.plush-ui .pl-flip-back { align-content: start; }
 .plush-ui .pl-flip-heading { min-height: 48px; padding-inline-end: min(51%, 11rem); }
 .plush-ui .pl-flip-heading h3 { color: var(--pl-red); font-weight: 900; line-height: 1.16; }
 .plush-ui .pl-flip-heading p { color: var(--pl-ink-soft); font-weight: 700; line-height: 1.28; }
@@ -1386,15 +1396,25 @@
   max-width: 48%; min-height: 34px; padding: .2rem .6rem; line-height: 1.18;
 }
 .plush-ui .pl-flip-toggle span { font-size: 1.15em; }
-.plush-ui .kit-inspection .pl-flip-front { grid-template-rows: auto minmax(100px, 1fr); }
+.plush-ui .kit-inspection .pl-flip-face { gap: var(--pl-gap); padding: 8px 12px; }
+.plush-ui .kit-console .glass-panel::after { inset: 5px 7px; }
+.plush-ui .kit-inspection .pl-flip-front { grid-template-rows: auto minmax(150px, 1fr) auto; }
 .plush-ui .kit-inspection .pl-flip-back { grid-template-rows: auto auto auto; }
-.plush-ui .kit-inspection .kit-stats { padding-block: .4rem; }
+.plush-ui .kit-inspection .pl-flip-heading { min-height: 32px; }
+.plush-ui .kit-inspection .pl-flip-heading h3 { font-size: 1.15rem; font-weight: 900; }
+.plush-ui .kit-inspection .kit-specialty { font-size: .75rem; line-height: 1.3; }
+.plush-ui .tactical-lobby .kit-console .kit-weapon-stage { min-height: 150px; border-radius: 16px; }
+.plush-ui .kit-inspection .kit-stats { padding: 0; }
+.plush-ui .kit-stats > div { border-inline-start: 1px dashed var(--pl-thread); padding-inline: var(--pl-gap); }
+.plush-ui .kit-stats > div:first-child { border-inline-start: 0; }
+.plush-ui .kit-stats dt { font-size: 11px; line-height: 1.3; }
+.plush-ui .kit-stats dd { font-size: 15px; font-weight: 800; line-height: 1.22; }
 .plush-ui .kit-traits {
   margin: 0; padding: .55rem .65rem; border: 2px dashed var(--pl-thread);
   border-radius: 14px; background: var(--pl-panel-warm);
 }
 .plush-ui .kit-traits p { margin-top: .2rem; line-height: 1.35; }
-.plush-ui .kit-budget-card .kit-budget { grid-template-columns: auto minmax(0, 1fr); gap: .6rem; }
+.plush-ui .kit-budget-card .kit-budget { grid-template-columns: auto minmax(0, 1fr); gap: var(--pl-gap); }
 .plush-ui .kit-budget .budget-readout { grid-template-columns: minmax(0, 1fr); row-gap: .15rem; }
 .plush-ui .budget-heading {
   display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
@@ -1404,10 +1424,10 @@
 .plush-ui .budget-heading output { overflow-wrap: anywhere; }
 .plush-ui .budget-notes {
   display: grid; gap: .13rem; color: var(--pl-ink-soft);
-  font-size: .82rem; font-weight: 750; line-height: 1.25;
+  font-size: .82rem; font-weight: 750; line-height: 20px;
 }
 .plush-ui .budget-notes span { min-width: 0; overflow-wrap: anywhere; }
-.plush-ui .lobby .kit-budget .budget-heat input { min-height: 36px; height: 36px; }
+.plush-ui .lobby .kit-budget .budget-heat input { min-height: 32px; height: 32px; }
 .plush-ui .lobby .kit-budget .budget-heat input:focus-visible {
   outline: 2px solid #a56b23; outline-offset: 0; box-shadow: none; scale: 1; border-radius: 999px;
 }
@@ -1415,15 +1435,37 @@
 .plush-ui .budget-heat-sparks { inset-inline-start: clamp(12px, var(--budget-fill), calc(100% - 12px)); }
 .plush-ui .kit-console .kit-options {
   grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); border: 0; background: none;
-  box-shadow: none; padding: 0; align-items: stretch; gap: .6rem;
+  box-shadow: none; padding: 0; align-items: stretch; gap: var(--pl-gap);
 }
 .plush-ui .kit-options > * { min-width: 0; }
 .plush-ui .kit-doctrine-heading {
   display: flex; flex-wrap: wrap; gap: .1rem .65rem; align-items: baseline;
 }
-.plush-ui .kit-doctrine-supplies { grid-column: 1 / -1; min-width: 0; }
-.plush-ui .kit-styles .kit-style-choice { white-space: normal; min-height: 48px; padding: .24rem .5rem; }
-.plush-ui .kit-styles .kit-style-choice svg { height: 1.4rem; }
+.plush-ui .tactical-lobby .kit-console { --pl-gap: clamp(6px, 1.1vh, 12px); gap: var(--pl-gap); }
+.plush-ui .kit-console .kit-preview,
+.plush-ui .kit-console .kit-styles { gap: var(--pl-gap); }
+.plush-ui .kit-styles .kit-style-choice {
+  flex-direction: row; white-space: normal; height: 44px; min-height: 44px; padding: .2rem .4rem;
+}
+.plush-ui .kit-styles .kit-style-choice svg { width: 22px; height: 19px; flex: 0 0 auto; }
+.plush-ui .kit-console .doctrine-intel {
+  display: grid; grid-template-rows: auto minmax(0, 1fr); align-content: start; min-height: 0;
+  max-height: 100%; gap: var(--pl-gap); padding: 10px 14px;
+}
+.plush-ui .kit-doctrine-heading h3 { font-size: 1.08rem; line-height: 1.25; }
+.plush-ui .kit-doctrine-heading p { font-size: .8rem; line-height: 1.35; }
+.plush-ui .kit-console .kit-doctrine-rows {
+  display: block; min-height: 0; max-height: 100%; margin: 0; overflow-y: auto;
+  overscroll-behavior-y: contain; scrollbar-width: thin; scrollbar-color: var(--pl-thread) var(--pl-cream-2);
+}
+.plush-ui .kit-doctrine-rows:focus-visible { scale: 1; outline: 2px solid var(--pl-thread-dark); outline-offset: -2px; box-shadow: none; }
+.plush-ui .kit-console .kit-doctrine-rows > div {
+  display: grid; grid-template-columns: minmax(5rem, auto) minmax(0, 1fr); gap: var(--pl-gap);
+  align-items: baseline; min-height: 26px; padding: 4px 0; border-top: 1px dashed var(--pl-thread);
+}
+.plush-ui .kit-doctrine-rows dt, .plush-ui .kit-doctrine-rows dd { font-size: .82rem; line-height: 17px; }
+.plush-ui .kit-doctrine-rows dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+.plush-ui .kit-console .kit-fee strong { font-size: 1.35rem; font-weight: 900; line-height: 1.2; }
 .plush-ui .kit-console .kit-custom {
   display: grid; grid-template-columns: minmax(0, 1fr); align-items: start;
   gap: .45rem; padding: .65rem .85rem;
@@ -1462,9 +1504,15 @@
   background: none; border: 0; box-shadow: none;
 }
 .plush-ui .war-table-chart.pl-flip-card::after { content: none; }
-.plush-ui .war-table-chart .pl-flip-front { grid-template-rows: auto minmax(119px, 1fr) auto auto; }
-.plush-ui .war-table-chart .radar-screen, .plush-ui .war-table-chart .zone-map-preview { height: 100%; min-height: 0; }
-.plush-ui .war-table-chart .zone-detail-copy { display: flex; flex-wrap: wrap; gap: .18rem .65rem; align-items: baseline; }
+.plush-ui .war-table-chart .pl-flip-front { display: flex; flex-direction: column; }
+.plush-ui .war-table-chart .radar-screen {
+  display: flex; flex: 1; min-height: clamp(150px, 34vh, 300px);
+  background: var(--pl-panel-warm);
+}
+.plush-ui .war-table-chart .zone-map-preview { flex: 1; height: auto; min-width: 0; }
+.plush-ui .war-table-chart .zone-map-preview canvas { position: absolute; inset: 0; }
+.plush-ui .war-table-chart .zone-map-preview .zone-map-fallback { inset: 8%; width: 84%; height: 84%; }
+.plush-ui .war-table-chart .zone-detail-copy { display: flex; flex: 0 0 auto; flex-wrap: wrap; gap: .18rem .65rem; align-items: baseline; }
 .plush-ui .zone-boss-briefing {
   display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .7rem; align-items: start;
   padding: .8rem; border: 2px dashed var(--pl-thread); border-radius: 16px; background: var(--pl-panel-warm);
@@ -1472,30 +1520,46 @@
 .plush-ui .zone-boss-briefing h4 { color: var(--pl-red); font-size: 1.25rem; font-weight: 900; }
 .plush-ui .zone-boss-briefing p { margin-top: .25rem; line-height: 1.4; }
 .plush-ui .zone-briefing-portrait { width: clamp(52px, 8vw, 94px); aspect-ratio: 1; }
+.plush-ui .zone-board { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 .plush-ui .zone-board-list {
-  --zone-card-size: clamp(160px, 24dvh, 180px);
-  position: relative; display: grid; grid-auto-rows: max-content; justify-items: center;
-  align-content: start; min-height: 0; min-width: 0; height: min(44dvh, 25rem);
-  padding: .4rem 1.2rem .6rem; gap: .6rem; margin: 0; list-style: none;
-  overflow-y: auto; overscroll-behavior-y: contain; scroll-snap-type: y proximity;
-  scrollbar-color: #bd8d57 #f1d9af; scrollbar-width: thin;
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content;
+  align-content: start; flex: 1; min-height: 0; min-width: 0;
+  padding: 3px 7px 7px 3px; gap: 7px; margin: 0; list-style: none;
+  overflow-y: auto; overscroll-behavior-y: contain; scroll-snap-type: y mandatory; scroll-padding-top: 3px;
+  scrollbar-color: var(--pl-thread) var(--pl-cream-2); scrollbar-width: thin;
 }
-.plush-ui .zone-board-list > li { scroll-snap-align: center; }
+.plush-ui .zone-board-list > li { min-width: 0; scroll-snap-align: start; }
 .plush-ui .lobby .zone-board-button {
-  width: var(--zone-card-size); height: var(--zone-card-size); padding: .65rem .85rem;
-  border-radius: 50%; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: center; gap: .25rem;
-  text-align: center; white-space: normal;
+  width: 100%; height: clamp(62px, 9vh, 80px); min-height: 0; padding: 3px 10px;
+  border-radius: 17px;
+  border-color: var(--pl-cream) var(--pl-cream) var(--pl-btn-edge) !important;
+  display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: .55rem;
+  text-align: start; white-space: normal;
+  background-image: var(--pl-felt), linear-gradient(160deg, var(--pl-cream), var(--pl-cream-2)) !important;
+  background-clip: padding-box !important;
 }
-.plush-ui .zone-board-button:disabled { filter: none; opacity: .78; }
-.plush-ui .zone-board-portrait { width: 38px; height: 38px; }
-.plush-ui .zone-board-copy { display: grid; gap: .15rem; min-width: 0; max-width: 100%; line-height: 1.16; }
-.plush-ui .zone-board-copy strong { font-size: .92rem; }
-.plush-ui .zone-board-copy small { font-size: .72rem; color: #67482e; }
-.plush-ui .zone-board-copy .zone-unlock { font-weight: 800; color: #86452c; }
+.plush-ui .lobby .zone-board-button[aria-pressed="true"] {
+  background-image: var(--pl-felt), linear-gradient(160deg, #ffeab2, #f3ce77) !important;
+  color: #4c3018 !important;
+}
+.plush-ui .lobby .zone-board-button::after {
+  content: ""; position: absolute; inset: 3px; border: 1px dashed var(--pl-thread); border-radius: 12px;
+  pointer-events: none;
+}
+.plush-ui .lobby .zone-board-button:focus-visible { outline-offset: -3px; scale: 1; }
+.plush-ui .zone-board-button:disabled { filter: none; opacity: .83; }
+.plush-ui .zone-board-portrait {
+  width: 44px; height: 44px; border: 2px solid var(--pl-cream); border-radius: 10px;
+  background-color: var(--pl-cream-2); box-shadow: 0 2px 0 var(--pl-thread);
+}
+.plush-ui .zone-board-copy { display: grid; gap: 1px; min-width: 0; line-height: 1.13; }
+.plush-ui .zone-board-copy strong { font-size: 1rem; font-weight: 800; line-height: 1.1; }
+.plush-ui .zone-board-meta { display: flex; flex-wrap: wrap; gap: 0 .5rem; }
+.plush-ui .zone-board-copy small { font-size: .72rem; color: var(--pl-ink-soft); }
+.plush-ui .zone-board-copy .zone-unlock { font-weight: 800; color: var(--pl-thread-dark); }
 
 @media (orientation: landscape) and (min-width: 900px) {
   .plush-ui .tactical-lobby .kit-console { height: 100%; grid-template-rows: minmax(0, 1fr); }
-  .plush-ui .kit-console .doctrine-intel { padding: .7rem .9rem; }
   .plush-ui .kit-console .kit-preview { grid-template-rows: minmax(0, 1fr) auto; }
   .plush-ui .tactical-lobby .war-table {
     grid-template-columns: minmax(0, 1fr) minmax(205px, .47fr);
@@ -1504,15 +1568,42 @@
   .plush-ui .war-table-chart.pl-flip-card { grid-template-rows: minmax(0, 1fr); }
   .plush-ui .war-table-chart .zone-map-controls { padding-block: .1rem; }
   .plush-ui .war-table-chart .zone-map-legend { flex: 0 1 auto; gap: .25rem; }
-  .plush-ui .zone-board-list { height: 100%; }
   .plush-ui .lobby-step-actions .raid-summary { justify-self: end; }
 }
 @media (orientation: portrait), (max-width: 899px) {
   .plush-ui .kit-console .pl-flip-card { min-height: 255px; }
-  .plush-ui .war-table-chart .pl-flip-face { min-height: 312px; }
+  .plush-ui .war-table-chart .pl-flip-face { min-height: calc(clamp(150px, 34vh, 300px) + 98px); }
+}
+@media (orientation: portrait) {
+  .plush-ui .lobby[data-stage="home"] {
+    background:
+      linear-gradient(to top, #826045, #826045 10%, transparent 35%),
+      url('./assets/plush-cover.webp') 70% top / auto calc(100% - 128px) no-repeat,
+      #826045;
+  }
+  .plush-ui .lobby[data-stage="home"] .lobby-home {
+    display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch;
+    padding: 0 0 .15rem;
+  }
+  .plush-ui .lobby[data-stage="home"] .lobby-home-actions {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; gap: 6px;
+  }
+  .plush-ui .lobby[data-stage="home"] .lobby-home-actions .lobby-button {
+    min-height: 40px; height: 40px; justify-content: center; text-align: center;
+  }
+  .plush-ui .lobby[data-stage="home"] .lobby-home-actions .lobby-primary { grid-column: 1 / -1; }
+  .plush-ui .tactical-lobby .war-table {
+    height: 100%; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(170px, 1fr);
+    align-items: stretch; gap: 8px;
+  }
+  .plush-ui .war-table-chart .pl-flip-front { gap: 5px; padding: 9px; }
+  .plush-ui .war-table-chart .pl-flip-heading { min-height: 35px; }
+  .plush-ui .war-table-chart .zone-map-controls { gap: 3px 7px; }
+  .plush-ui .war-table-chart .radar-toggle { min-height: 30px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .plush-ui :is(.pl-flip-faces, .pl-switch input::before) { transition: none; }
+  .plush-ui .pl-flip-card[data-mode="fade"] .pl-flip-face:not([inert]) { animation: none; }
 }
 
 /* Settings controls share the lobby's felt and stitched edges. */
