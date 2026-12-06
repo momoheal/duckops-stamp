@@ -186,12 +186,16 @@ export const WEAPONS: Record<string, WeaponDef> = {
   // Keep the boss-grade shotgun dominant up close without eclipsing the other legendary guns.
   aa12: { id: 'aa12', name: 'AA12 雷霆霰弹', short: 'AA12', tier: 5, dmg: 17, rate: 2.4, mag: 12, reload: 2.4, spread: 0.2, pellets: 9, speed: 1200, range: 500, shake: 0.36, kick: 10, noise: 950, sound: 'shotgun', value: 1600000, len: 30, color: '#2d5a52', pierce: 0, rarity: 5 },
   hk416: { id: 'hk416', name: 'HK416 疾风突击', short: 'HK416', tier: 5, dmg: 29, rate: 12.5, mag: 45, reload: 1.8, spread: 0.03, pellets: 1, speed: 1750, range: 1050, shake: 0.13, kick: 3, noise: 860, sound: 'rifle', value: 1800000, len: 28, color: '#2f3d4a', pierce: 1, rarity: 5 },
+  // --- bullpup assault rifles: AUG stable / FAMAS fast / QBZ balanced ---
+  aug: { id: 'aug', name: 'AUG 磐石突击', short: 'AUG', tier: 3, dmg: 30, rate: 8.2, mag: 30, reload: 2.0, spread: 0.022, pellets: 1, speed: 1680, range: 1020, shake: 0.11, kick: 2.6, noise: 790, sound: 'rifle', value: 68000, len: 27, color: '#4a5a46', pierce: 0, rarity: 2 },
+  famas: { id: 'famas', name: 'FAMAS 疾风突击', short: 'FAMAS', tier: 3, dmg: 25, rate: 11.5, mag: 30, reload: 2.1, spread: 0.045, pellets: 1, speed: 1660, range: 920, shake: 0.14, kick: 3.2, noise: 830, sound: 'rifle', value: 74000, len: 27, color: '#3b3f4a', pierce: 0, rarity: 2 },
+  qbz: { id: 'qbz', name: 'QBZ95 无托突击', short: 'QBZ95', tier: 4, dmg: 33, rate: 9.0, mag: 30, reload: 1.95, spread: 0.03, pellets: 1, speed: 1720, range: 1060, shake: 0.13, kick: 3.4, noise: 820, sound: 'rifle', value: 128000, len: 28, color: '#4d5540', pierce: 1, rarity: 3 },
   barrett: { id: 'barrett', name: '巴雷特 M82 重狙', short: 'M82', tier: 5, dmg: 286, rate: 0.65, mag: 5, reload: 2.8, spread: 0.001, pellets: 1, speed: 3200, range: 1900, shake: 0.6, kick: 16, noise: 1400, sound: 'sniper', value: 2200000, len: 42, color: '#5a5f45', pierce: 4, rarity: 5 },
   m1911: { id: 'm1911', name: 'M1911 铁脊手枪', short: 'M1911', tier: 0, dmg: 33, rate: 3.9, mag: 8, reload: 1.15, spread: 0.037, pellets: 1, speed: 1320, range: 700, shake: 0.12, kick: 3.8, noise: 565, sound: 'pistol', value: 6500, len: 13, color: '#5e6262', pierce: 0, rarity: 0 },
   revolver: { id: 'revolver', name: '响尾蛇左轮', short: '响尾蛇', tier: 1, dmg: 49, rate: 2.8, mag: 6, reload: 1.7, spread: 0.03, pellets: 1, speed: 1430, range: 760, shake: 0.16, kick: 5.2, noise: 640, sound: 'pistol', value: 9500, len: 15, color: '#706557', pierce: 0, rarity: 1 },
-  ember9: { id: 'ember9', name: 'M9 火线手枪', short: 'M9·火', tier: 3, dmg: 44, rate: 4.2, mag: 12, reload: 1.25, spread: .034, pellets: 1, speed: 1400, range: 700, shake: .12, kick: 4, noise: 620, sound: 'pistol', value: 62000, len: 14, color: RARITY_COLORS[3], pierce: 0, rarity: 3 },
-  isotope1911: { id: 'isotope1911', name: 'M1911 金光手枪', short: 'M1911·金', tier: 4, dmg: 50, rate: 4.7, mag: 14, reload: 1.3, spread: .032, pellets: 1, speed: 1460, range: 730, shake: .13, kick: 4.3, noise: 655, sound: 'pistol', value: 145000, len: 15, color: RARITY_COLORS[4], pierce: 0, rarity: 4 },
-  redstar9: { id: 'redstar9', name: 'M9 红星手枪', short: 'M9·红', tier: 5, dmg: 58, rate: 5.2, mag: 16, reload: 1.35, spread: .03, pellets: 1, speed: 1500, range: 760, shake: .15, kick: 4.8, noise: 700, sound: 'pistol', value: 520000, len: 16, color: RARITY_COLORS[5], pierce: 0, rarity: 5 },
+  glock: { id: 'glock', name: 'Glock 星火手枪', short: 'Glock', tier: 3, dmg: 44, rate: 4.2, mag: 15, reload: 1.25, spread: .032, pellets: 1, speed: 1400, range: 700, shake: .12, kick: 4, noise: 620, sound: 'pistol', value: 62000, len: 15, color: RARITY_COLORS[3], pierce: 0, rarity: 3 },
+  magnum: { id: 'magnum', name: '马格南 烈日左轮', short: '马格南', tier: 4, dmg: 78, rate: 2.6, mag: 6, reload: 1.7, spread: .028, pellets: 1, speed: 1520, range: 780, shake: .2, kick: 7, noise: 720, sound: 'pistol', value: 145000, len: 17, color: RARITY_COLORS[4], pierce: 1, rarity: 4 },
+  blackstar: { id: 'blackstar', name: '大黑星 赤焰手枪', short: '大黑星', tier: 5, dmg: 62, rate: 5.0, mag: 16, reload: 1.35, spread: .029, pellets: 1, speed: 1500, range: 760, shake: .16, kick: 5, noise: 700, sound: 'pistol', value: 520000, len: 17, color: RARITY_COLORS[5], pierce: 1, rarity: 5 },
   s12k: { id: 's12k', name: 'S12K 战术霰弹', short: 'S12K', tier: 3, dmg: 17, rate: 2.3, mag: 9, reload: 2.0, spread: 0.225, pellets: 8, speed: 1190, range: 482, shake: 0.32, kick: 8.2, noise: 795, sound: 'shotgun', value: 49000, len: 26, color: '#56604d', pierce: 0, rarity: 2 },
   mini14: { id: 'mini14', name: 'Mini14 白桦精确步枪', short: 'Mini14', tier: 3, dmg: 48, rate: 3.8, mag: 18, reload: 1.75, spread: 0.023, pellets: 1, speed: 1950, range: 1100, shake: 0.17, kick: 5.8, noise: 845, sound: 'sniper', value: 57000, len: 27, color: '#71674c', pierce: 1, rarity: 2 },
   sr25: { id: 'sr25', name: 'SR25 灰隼精确步枪', short: 'SR25', tier: 4, dmg: 74, rate: 3.0, mag: 16, reload: 2.1, spread: 0.011, pellets: 1, speed: 2410, range: 1320, shake: 0.23, kick: 7.8, noise: 960, sound: 'sniper', value: 96000, len: 32, color: '#505a63', pierce: 1, rarity: 3 },
@@ -262,9 +266,9 @@ export const CHILL_WEAPONS = new Set(['frostmp9']);
 export interface TimedWeaponEffect { duration: number; dps: number }
 export interface WeaponHitEffects { burn?: TimedWeaponEffect; rad?: TimedWeaponEffect }
 export const WEAPON_HIT_EFFECTS: Partial<Record<string, WeaponHitEffects>> = {
-  ember9: { burn: { duration: 2.5, dps: 8 } },
-  isotope1911: { rad: { duration: 3, dps: 6 } },
-  redstar9: { burn: { duration: 3, dps: 10 }, rad: { duration: 3, dps: 8 } },
+  glock: { burn: { duration: 2.5, dps: 8 } },
+  magnum: { rad: { duration: 3, dps: 6 } },
+  blackstar: { burn: { duration: 3, dps: 10 }, rad: { duration: 3, dps: 8 } },
 };
 export const BURN_COLOR = '#ff853d';
 export const RAD_COLOR = '#b9e34d';
@@ -609,7 +613,7 @@ export const ENEMIES: Record<EnemyType, EnemyDef> = {
         { count: 2, weights: [0, 0, 0, 0, 35, 65] },
         { count: 1, weights: [0, 0, 0, 15, 45, 40] },
       ],
-      weaponDrops: ['m4legend', 'awmlegend', 'rpg', 'redstar9'],
+      weaponDrops: ['m4legend', 'awmlegend', 'rpg', 'blackstar'],
     },
   },
 };

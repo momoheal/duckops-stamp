@@ -23,7 +23,7 @@ const result = await build({
     assert.equal(gearSellPrice(tuned), (88000 + 15900) / 2);
     assert.deepEqual(weaponCritical(weaponPassive('dmr')), { rate: .15, mult: 3 });
     assert.deepEqual(weaponCritical(weaponPassive('sniper')), { rate: .24, mult: 2.2 });
-    const models = ['ember9', 'isotope1911', 'redstar9', 'scraplauncher'];
+    const models = ['glock', 'magnum', 'blackstar', 'scraplauncher', 'aug', 'famas', 'qbz'];
     for (const id of models) {
       assert.ok(buildGunModel(id).muzzle);
     }
@@ -53,7 +53,7 @@ const result = await build({
     assert.equal(captain.hp, 704 * .6);
 
     const target = game.spawnEnemy('elite', 600, 600);
-    const ember = shot('ember9');
+    const ember = shot('glock');
     game.damageEnemy(target, 1, 1, 0, false, target.x, target.y, false, 0, 'weapon', ember);
     const hp = target.hp, armor = target.armor;
     game.updateEnemy(target, 1);
@@ -62,14 +62,14 @@ const result = await build({
     assert.equal(target.armor, armor);
     game.damageEnemy(target, 1, 1, 0, false, target.x, target.y, false, 0, 'weapon', ember);
     assert.equal(target.burnT, 2.5);
-    const red = shot('redstar9');
+    const red = shot('blackstar');
     game.damageEnemy(target, 1, 1, 0, false, target.x, target.y, false, 0, 'weapon', red);
     assert.equal(target.burnT, 3);
     assert.equal(target.radT, 3);
     game.damageEnemy(target, 1, 1, 0, false, target.x, target.y, false, 0, 'weapon', ember);
     assert.equal(target.burnHit, red);
     const shooter = game.spawnEnemy('bandit', game.player.x, game.player.y);
-    game.damageEnemy(shooter, 1, 1, 0, false, shooter.x, shooter.y, false, 0, 'weapon', shot('isotope1911'));
+    game.damageEnemy(shooter, 1, 1, 0, false, shooter.x, shooter.y, false, 0, 'weapon', shot('magnum'));
     shooter.canSee = true; shooter.cd = 0; shooter.burst = 2; shooter.aim = 0;
     game.enemyShoot(shooter, .016, 1, 0);
     assert.equal(game.bullets.at(-1).src, shooter);
@@ -93,9 +93,9 @@ const result = await build({
     assert.equal(game.bullets.length, count);
     assert.equal(empty.ammo, 3);
     assert.deepEqual(game.player.backpack.map(item => item.def.id), ['bandage']);
-    assert.ok(['ember9', 'isotope1911', 'scraplauncher'].every(id => WEAPON_CACHE_LOOT.some(([weapon]) => weapon === id)));
+    assert.ok(['glock', 'magnum', 'scraplauncher'].every(id => WEAPON_CACHE_LOOT.some(([weapon]) => weapon === id)));
     const king = game.spawnEnemy('duckKing', 600, 600);
-    assert.ok(game.rollBody(king).some(item => item.def.weapon === 'redstar9'));
+    assert.ok(game.rollBody(king).some(item => item.def.weapon === 'blackstar'));
     console.log(JSON.stringify({
       weapons: Object.keys(WEAPONS).length, models, barrettCritVsCaptain: 704 - captain.hp,
       burnOneSecond, radiationShotMultiplier: game.bullets.find(bullet => bullet.src === shooter).dmg / (shooter.weapon.dmg * shooter.def.dmgMul),

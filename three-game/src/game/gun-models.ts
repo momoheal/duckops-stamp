@@ -600,14 +600,53 @@ function buildGrenadeLauncher(color: string, rotary: boolean) {
 }
 BUILDERS.m79 = (w) => buildGrenadeLauncher(w.color, false);
 BUILDERS.m32 = (w) => buildGrenadeLauncher(w.color, true);
-BUILDERS.ember9 = (w) => buildPistol(w);
-BUILDERS.isotope1911 = (w) => BUILDERS.m1911(w);
-BUILDERS.redstar9 = (w) => {
-  const model = buildPistol(w);
-  B(model.g, .7, .12, .22, '#ffcb8c', .24, .23, 0, { ex: .4 });
+// Glock：聚合物套筒座 + 内置导轨，比 M1911 更圆润、无外露击锤。
+BUILDERS.glock = (w) => {
+  const model = buildPistol({ ...w, color: '#33383d' });
+  B(model.g, 1.32, 0.07, 0.2, '#202428', 0.14, 0.24, 0, { ey: 0.9 });       // 平顶导轨
+  B(model.g, 0.22, 0.12, 0.24, '#2b3034', -0.66, 0.1, 0, { rz: 0.5 });      // 隐藏击锤槽
+  B(model.g, 0.26, 0.06, 0.24, '#b56cff', -0.58, -0.44, 0, { rz: -0.32 }); // 紫色握把片
+  return model;
+};
+// 马格南：大口径左轮，粗转轮 + 重型枪管，复用 revolver 轮廓。
+BUILDERS.magnum = (w) => {
+  const model = BUILDERS.revolver({ ...w, color: '#6b6257' });
+  CY(model.g, 0.3, 0.3, 0.52, '#8a7d6b', 0.01, 0.04, 0, { seg: 12 }).name = 'factory-cylinder';
+  CY(model.g, 0.12, 0.12, 0.98, '#9a8d7a', 0.68, 0.16, 0, { seg: 10 });
+  B(model.g, 0.1, 0.12, 0.12, '#ffb93b', -0.5, 0.3, 0, {});          // 橙色准星
+  return model;
+};
+// 大黑星：金属手枪 + 加粗枪管与红焰饰条。
+BUILDERS.blackstar = (w) => {
+  const model = buildPistol({ ...w, color: '#4a4a4e' });
+  CY(model.g, 0.062, 0.062, 1.4, '#2a2a2d', 0.16, 0.13, 0, { seg: 10, ex: 1 });
+  B(model.g, 0.72, 0.1, 0.22, '#ff4f4f', 0.2, 0.24, 0, { ex: .4 });  // 红色套筒饰条
   return model;
 };
 BUILDERS.scraplauncher = (w) => buildGrenadeLauncher(w.color, false);
+
+// 无托突击步枪三把：AUG 稳定带提把、FAMAS 高射速、QBZ95 均衡带穿透。
+function buildBullpup(w, style) {
+  const r = buildM4({ ...w, color: w.color }, false);
+  const g = r.g;
+  const dark = shade(w.color, 0.6);
+  if (style === 'aug') {
+    B(g, 0.62, 0.14, 0.3, dark, -0.62, 0.34, 0, { ey: 0.8 });               // AUG 一体提把
+    B(g, 0.2, 0.16, 0.2, '#20261f', -0.62, 0.46, 0, { ey: 0.95 }).name = 'factory-optic';
+    B(g, 0.38, 0.24, 0.26, dark, -1.28, 0.02, 0, { ex: -1 });                // 无托贴腮
+  } else if (style === 'famas') {
+    B(g, 0.9, 0.09, 0.16, '#2a2e38', 0.05, 0.34, 0, { ey: 0.7 });           // FAMAS 长导轨
+    B(g, 0.22, 0.2, 0.22, '#1d2029', 0.32, 0.46, 0, { ey: 0.95 }).name = 'factory-optic';
+    B(g, 0.16, 0.42, 0.18, dark, 0.3, -0.2, 0, { rz: 0.16, ey: -0.7 });      // 前握把
+  } else {
+    B(g, 0.7, 0.12, 0.26, dark, -0.7, 0.34, 0, { ey: 0.8 });                 // QBZ 提把式瞄具
+    B(g, 0.5, 0.2, 0.28, dark, -1.3, 0.02, 0, { ex: -1 });                   // 无托枪托
+  }
+  return r;
+}
+BUILDERS.aug = (w) => buildBullpup(w, 'aug');
+BUILDERS.famas = (w) => buildBullpup(w, 'famas');
+BUILDERS.qbz = (w) => buildBullpup(w, 'qbz');
 
 export const GUN_MOD_PARTS: Partial<Record<TuneType, string>> = {
   damage: '金色弹药标记',
