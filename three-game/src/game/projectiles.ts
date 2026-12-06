@@ -1,3 +1,5 @@
+import type { ItemDef } from './data';
+
 type Point = [number, number];
 
 // The flight direction is local +X. Both renderers use the same centered outline.
@@ -28,6 +30,8 @@ export interface ProjectileVisual {
   x: number; y: number; z?: number; vx: number; vy: number;
   ox?: number; oy?: number; w: number; crit?: boolean;
   shape: ProjectileShape;
+  cargo?: ItemDef;
+  color?: string;
 }
 
 export function projectileFrame(b: ProjectileVisual, zoom: number) {

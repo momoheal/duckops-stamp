@@ -150,19 +150,19 @@ export const TUNE_DESCS: Record<TuneType, string> = {
   quick: '装填时间 −40%',
   trigger: '射速 +30%（手枪专属）',
   rapid: '射速 +20%',
-  stable: '后坐 −35% · 枪口上跳 −20%（不加散布）',
+  stable: '后坐 −35% · 镜头震动 −20%',
   drum: '弹匣容量 +100%（冲锋枪/霰弹/机枪专属）',
   pierce: '穿透 +2',
   overload: '射速 +40%，但每发有 8% 概率卡壳空放（高风险）',
   choke: '散布 −45%（霰弹枪专属）',
   auto: '射速 ×1.8 · 单发伤害 −25% · 散布 +15%（霰弹枪转全自动）',
-  scope: '散布 −40% · 射程 +15%（突击/狙击专属）',
+  scope: '散布 −40% · 射程 +15%',
   match: '伤害 +18% · 射程 +8%（狙击/精确射手专属）',
-  bolt: '射速 +35% · 装填 −20%（狙击枪专属）',
+  bolt: '射速 +35% · 装填 −20%（狙击/精确射手专属）',
   belt: '弹匣容量 +75%（机枪专属）',
-  blast: '爆炸伤害 +40% · 范围 +15%（火箭筒专属）',
-  heavy: '直击伤害 +60% · 爆炸伤害 +15%（火箭筒专属）',
-  cluster: '爆炸范围 +45% · 爆炸伤害 −15% · 直击 −15%（火箭筒清群弹头）',
+  blast: '爆炸伤害 +40% · 范围 +15%',
+  heavy: '直击伤害 +60% · 爆炸伤害 +15%',
+  cluster: '爆炸范围 +45% · 爆炸伤害、直击 −15%',
 };
 export const TUNE_TAGS: Record<TuneType, string> = {
   damage: '伤害+25%', mag: '弹匣+50%', quick: '装填−40%',
@@ -208,6 +208,7 @@ export const WEAPON_CACHE_LOOT: readonly (readonly [string, number])[] = [
   ['smg', 20], ['mp9', 14], ['shotgun', 15], ['rifle', 16], ['ak', 13],
   ['lmg', 7], ['sniper', 5], ['dmr', 4.5],
   ['m1911', 8], ['revolver', 6], ['s12k', 7], ['mini14', 5], ['sr25', 3.5], ['m79', 3], ['m32', 1.5],
+  ['ember9', 3], ['isotope1911', 1.2], ['scraplauncher', 3.2],
 ];
 
 /**
@@ -220,6 +221,7 @@ export function tunesForWeapon(id: string): TuneType[] {
   if (!w) return [];
   const category = weaponCategory(weaponId(id));
   const common: TuneType[] = ['damage', 'mag', 'quick'];
+  if (w.lootAmmo) return common;
   if (w.blast) return [...common, 'blast', 'heavy', 'cluster'];
   if (category === '手枪') return [...common, 'trigger'];
   if (category === '霰弹枪') return [...common, 'choke', 'auto', 'drum'];
@@ -232,7 +234,7 @@ export function tunesForWeapon(id: string): TuneType[] {
 /** Every weapon can take two mods; legendary guns get a third slot. */
 export function modSlots(id: string): number {
   const def = WEAPONS[weaponId(id)];
-  return def && def.rarity >= 5 ? 3 : 2;
+  return def && def.rarity >= 4 ? 3 : 2;
 }
 
 /** Higher armour tiers get a third modification slot. */
@@ -399,16 +401,25 @@ export function changeStock(items: GearStack[], gear: GearItem, delta: number): 
   return items.flatMap((item) => item !== existing ? [item] : count > 0 ? [{ ...item, count }] : []);
 }
 
-export function tuningPrice(item: ItemDef) {
-  return Math.max(2000, Math.ceil(item.value * 0.3 / 100) * 100);
+const TUNE_PRICE_PERCENT: Record<TuneType | ArmorTuneType, number> = {
+  damage: 36, match: 28, mag: 18, belt: 27, drum: 37,
+  rapid: 22, trigger: 30, bolt: 40, overload: 46, auto: 44,
+  quick: 32, stable: 20, pierce: 26, choke: 24, scope: 23,
+  blast: 42, heavy: 50, cluster: 34,
+  regen: 22, cap: 30, plate: 37, aegis: 46,
+};
+
+export function tuningPrice(item: ItemDef, mod: TuneType | ArmorTuneType) {
+  // Scale cheap weapons too, so rounding cannot collapse two tuning tiers.
+  return Math.ceil(Math.max(10000, item.value) * TUNE_PRICE_PERCENT[mod] / 10000) * 100;
 }
 
-/** Selling recoups half of the item plus half of the tuning invested in it. */
+/** Selling recoups half of the current base and installed tuning value. */
 export function gearSellPrice(gear: GearItem): number {
   const def = gearDef(gear.id);
   if (!def) return 0;
-  const mods = gearMods(gear).length + armorModsOf(gear).length;
-  return Math.round((def.value + mods * tuningPrice(def)) * 0.5);
+  const mods = [...gearMods(gear), ...armorModsOf(gear)];
+  return Math.round((def.value + mods.reduce((total, mod) => total + tuningPrice(def, mod), 0)) * 0.5);
 }
 
 export function supplySellPrice(key: SupplyKey): number {

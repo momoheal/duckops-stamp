@@ -249,7 +249,7 @@ export function weaponIconSvg(id: string): string {
   const color = weapon?.color ?? '#3d4640';
   const rarity = RARITY_COLORS[weapon?.rarity ?? 0];
   const legend = (weapon?.rarity ?? 0) >= 5;
-  const art = GUN_ART[id] ?? GUN_ART.rifle;
+  const art = GUN_ART[id] ?? (weapon?.sound === 'pistol' ? GUN_ART.pistol : weapon?.lootAmmo ? GUN_ART.m79 : GUN_ART.rifle);
   const skin = SKIN_ART[id] ?? '';
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 88" fill="none"><defs><linearGradient id="g" x1="20" y1="24" x2="112" y2="62" gradientUnits="userSpaceOnUse"><stop stop-color="#c3cdc0"/><stop offset=".24" stop-color="${color}"/><stop offset="1" stop-color="#171c1a"/></linearGradient></defs><g transform="rotate(-8 72 44)" stroke="#121715" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">${art}${skin}</g>${legend ? `<path d="m117 15 2.5 6.5L126 24l-6.5 2.5L117 33l-2.5-6.5L108 24l6.5-2.5z" fill="#fff0a8"/><circle cx="28" cy="62" r="2" fill="${rarity}"/>` : ''}</svg>`;

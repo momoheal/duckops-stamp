@@ -7,7 +7,7 @@ export default function LobbyDialog({ title, children, onClose, onCancel, access
   onCancel?: () => void;
   accessory?: ReactNode;
   toolbar?: ReactNode;
-  variant?: 'armory' | 'sheet' | 'museum';
+  variant?: 'armory' | 'sheet' | 'museum' | 'tuning';
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -21,7 +21,7 @@ export default function LobbyDialog({ title, children, onClose, onCancel, access
       ref={dialog}
       aria-labelledby="lobby-dialog-title"
       onCancel={(event) => { event.preventDefault(); (onCancel ?? onClose)(); }}
-      className={variant && variant !== 'museum' ? "lobby-dialog sheet-drawer" : "lobby-dialog"}
+      className={variant === 'armory' || variant === 'sheet' ? "lobby-dialog sheet-drawer" : "lobby-dialog"}
       data-variant={variant}
     >
       <header className="lobby-dialog-header">

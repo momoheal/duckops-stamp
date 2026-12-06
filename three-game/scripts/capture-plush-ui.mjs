@@ -16,9 +16,10 @@ const only = new Set(process.argv.slice(4));
 const verifyPreparation = process.env.DUCK_VERIFY_PREPARATION === '1';
 const verifyRound3 = process.env.DUCK_VERIFY_ROUND3 === '1';
 const verifyRound4 = process.env.DUCK_VERIFY_ROUND4 === '1';
+const verifyTuning = process.env.DUCK_VERIFY_TUNING === '1';
 const verifyRound7 = process.env.DUCK_VIEW === '944x384' && !verifyRound4 && !verifyRound3 && !verifyPreparation;
 const verifyShortEquipment = process.env.DUCK_VIEW === '944x361' && !verifyRound4 && !verifyRound3 && !verifyPreparation;
-const verifyLayout = verifyShortEquipment || verifyRound7 || verifyRound4 || verifyRound3 || verifyPreparation || process.env.DUCK_VERIFY_LAYOUT === '1';
+const verifyLayout = verifyTuning || verifyShortEquipment || verifyRound7 || verifyRound4 || verifyRound3 || verifyPreparation || process.env.DUCK_VERIFY_LAYOUT === '1';
 const traceBody = process.env.DUCK_TRACE_BODY === '1';
 const locale = process.env.DUCK_LOCALE === 'en' ? 'en' : 'zh';
 const expectedTitle = locale === 'en' ? 'DuckOps' : '小鸭特攻';
@@ -91,7 +92,7 @@ try {
       [...document.querySelectorAll('.pl-flip-faces, .pl-flip-face:not([inert]), .lobby-step-body')].flatMap(node =>
         node.getAnimations().map(animation => animation.finished.catch(() => {})))
     ).then(() => true)`);
-    if (verifyLayout && !verifyRound7 && !verifyShortEquipment) {
+    if (verifyLayout && !verifyRound7 && !verifyShortEquipment && !verifyTuning) {
       const layout = await evaluate(`(() => {
         const visible = e => !e.closest('[inert]') && e.getClientRects().length > 0;
         const portraitEquipment = ${verifyRound3} && innerWidth < innerHeight && !!document.querySelector('.lobby[data-stage="equipment"]');
@@ -204,8 +205,8 @@ try {
   await send('Page.enable');
   await send('Runtime.enable');
   await send('Emulation.setDeviceMetricsOverride', { width: viewW, height: viewH, deviceScaleFactor: 1, mobile: viewW < 600 });
-  if (verifyShortEquipment || verifyRound7 || verifyRound4 || verifyRound3 || (verifyPreparation && viewH <= 550)) await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 2 });
-  const fixtureKit = verifyShortEquipment ? (process.env.DUCK_EQUIPMENT_KIT || 'budget-balanced-3')
+  if (verifyTuning || verifyShortEquipment || verifyRound7 || verifyRound4 || verifyRound3 || (verifyPreparation && viewH <= 550)) await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 2 });
+  const fixtureKit = verifyTuning ? 'budget-balanced-2' : verifyShortEquipment ? (process.env.DUCK_EQUIPMENT_KIT || 'budget-balanced-3')
     : verifyRound7 ? 'budget-breach-2' : verifyRound4 ? 'budget-balanced-4' : 'assault';
   if (verifyLayout) await send('Page.addScriptToEvaluateOnNewDocument', { source: `
     localStorage.setItem('duckops3d-locale', ${JSON.stringify(locale)});
@@ -213,7 +214,8 @@ try {
       trainingCompleted: ${!verifyRound3}, extracts: ${verifyRound4 ? 0 : 12},
       kit: ${JSON.stringify(fixtureKit)},
       stash: ${verifyShortEquipment ? 110821700 : verifyPreparation || verifyRound3 || verifyRound4 ? 99635200 : 5000000},
-      warehouse: { items: ['w_rifle','w_smg','w_hk416','w_s12k','armor1','armor2','armor3','armor4'].map(id => ({ id, count: 2, tuned: false })),
+      warehouse: { items: ${JSON.stringify(verifyTuning ? ['w_sniper', 'w_rifle', 'armor2']
+        : ['w_rifle','w_smg','w_hk416','w_s12k','armor1','armor2','armor3','armor4'])}.map(id => ({ id, count: 2, tuned: false })),
         selected: { weapon: {id:'w_rifle', tuned:false}, armor: {id:'armor2', tuned:false} } },
       scores: Array.from({length:10}, (_,i)=>({score:1000-i,value:800,kills:2,time:90,date:i+1,outcome:'extract',kit:'assault',mapId:'island',characterId:'duck'}))
     }));
@@ -611,7 +613,60 @@ try {
     }
   }
 
-  if (verifyShortEquipment) {
+  if (verifyTuning) {
+    const check = (expression, label) => waitFor(expression, label, 12);
+    const view = 'dialog[data-variant="tuning"][open]';
+    const funds = () => evaluate("JSON.parse(localStorage.getItem('duckops3d.save.v1')).stash");
+    const measure = () => evaluate(`(() => {
+      const dialog = document.querySelector('dialog[open]');
+      const body = dialog.querySelector('.lobby-dialog-content');
+      const nodes = [...dialog.querySelectorAll('.weapon-tuning-mod, .armory-detail-mods button')].filter(el => el.getClientRects().length);
+      const bounds = body.getBoundingClientRect();
+      const canvas = dialog.querySelector('canvas');
+      return { scrollHeight: body.scrollHeight, clientHeight: body.clientHeight,
+        scrollWidth: body.scrollWidth, clientWidth: body.clientWidth,
+        items: nodes.length, clipped: nodes.filter(el => {
+          const r = el.getBoundingClientRect();
+          return r.bottom > bounds.bottom + 1 || r.top < bounds.top - 1 || r.right > bounds.right + 1;
+        }).length, canvas: canvas ? [canvas.clientWidth, canvas.clientHeight] : null };
+    })()`);
+    await click("b.matches('.lobby-home-actions .lobby-primary')");
+    await click("b.matches('.lobby-step-actions .lobby-primary')");
+    await click("b.matches('.kit-inspection .pl-flip-toggle')");
+    await click("b.matches('.kit-traits button')");
+    await check(`!!document.querySelector('${view} .weapon-tuning-gun canvas')`, 'tuning from equipment');
+    const equipmentTuning = await measure();
+    await click("b.matches('dialog[open] .lobby-dialog-heading button')");
+    await click("b.matches('.lobby-tools button[aria-haspopup=dialog]') && b.textContent.includes('背包')");
+    await check("!!document.querySelector('dialog[data-variant=armory][open] .armory-owned-page')", 'armory');
+    await evaluate("document.querySelector('dialog[open] .armory-details summary').click()");
+    const armory = await measure();
+    await shot('944x361-军械库');
+    await click("b.matches('dialog[open] .armory-detail-stats button')");
+    await check(`!!document.querySelector('${view} .weapon-tuning-gun canvas')`, 'tuning from armory');
+    const sniperTuning = await measure();
+    const before = await funds();
+    const mod = '.weapon-tuning-mod[data-mod="mag"]';
+    const displayedPrice = await evaluate(`Number(document.querySelector('${mod} .font-num').textContent.replace(/[^0-9]/g, ''))`);
+    await click(`b.matches('${mod} button')`);
+    await check(`document.querySelector('${mod}').dataset.installed === 'true'`, 'magazine installed');
+    const after = await funds();
+    await shot('944x361-武器改装');
+    await click(`b.matches('${mod} button')`);
+    await check(`document.querySelector('${mod}').dataset.installed === 'false'`, 'magazine removed');
+    await click(`b.matches('${mod} button')`);
+    await click("b.matches('.weapon-tuning-summary button')");
+    await check(`document.querySelector('${mod}').dataset.installed === 'false'`, 'mods reset');
+    const finalFunds = await funds();
+    const probes = { equipmentTuning, armory, sniperTuning, displayedPrice, before, after, finalFunds };
+    await writeFile(resolve(out, 'tuning-layout.json'), JSON.stringify(probes, null, 2));
+    console.log('TUNING UI', JSON.stringify(probes));
+    if ([equipmentTuning, armory, sniperTuning].some(area => area.clipped || area.scrollHeight !== area.clientHeight || area.scrollWidth !== area.clientWidth)
+      || sniperTuning.items !== 7 || !sniperTuning.canvas?.every(value => value > 0)
+      || displayedPrice !== 15900 || before - after !== displayedPrice || after - finalFunds !== displayedPrice) {
+      throw new Error('Weapon tuning UI verification failed.');
+    }
+  } else if (verifyShortEquipment) {
     await click("b.matches('.lobby-home-actions .lobby-primary')");
     await click("b.matches('.lobby-step-actions .lobby-primary')");
     await waitFor(`(() => {
@@ -798,7 +853,7 @@ try {
   await closeDialogs();
   }
 
-  if (verifyLayout && !verifyRound7 && !verifyShortEquipment) {
+  if (verifyLayout && !verifyRound7 && !verifyShortEquipment && !verifyTuning) {
     const legendStates = verifyRound3 ? ['07-map', '07c-hatchery', '07d-royal-map'] : verifyPreparation ? ['07-map-front', '07c-hatchery-map', '07d-royal-map'] : ['07-map', '07a-hatchery', '07b-royal-map'];
     const mapLegendOk = verifyRound4 || legendStates.every((name, index) => {
       const record = layoutRecords.find(r => r.name === name);

@@ -600,8 +600,25 @@ function buildGrenadeLauncher(color: string, rotary: boolean) {
 }
 BUILDERS.m79 = (w) => buildGrenadeLauncher(w.color, false);
 BUILDERS.m32 = (w) => buildGrenadeLauncher(w.color, true);
+BUILDERS.ember9 = (w) => buildPistol(w);
+BUILDERS.isotope1911 = (w) => BUILDERS.m1911(w);
+BUILDERS.redstar9 = (w) => {
+  const model = buildPistol(w);
+  B(model.g, .7, .12, .22, '#ffcb8c', .24, .23, 0, { ex: .4 });
+  return model;
+};
+BUILDERS.scraplauncher = (w) => buildGrenadeLauncher(w.color, false);
 
 export const GUN_MOD_PARTS: Partial<Record<TuneType, string>> = {
+  damage: '金色弹药标记',
+  pierce: '钢色弹药标记',
+  blast: '橙色弹头标记',
+  cluster: '成组弹头标记',
+  trigger: '金色扳机',
+  rapid: '轻量枪机盖',
+  bolt: '快拉把手',
+  overload: '红色枪机盖',
+  auto: '自动枪机盖',
   scope: '镜筒与双环座',
   drum: '宽体弹鼓',
   belt: '外露弹链',
@@ -691,6 +708,30 @@ function addTunings(id: string, gun: GunModel, mods: readonly TuneType[]) {
     part.name = `tuning:${mod}`;
     g.add(part);
     switch (mod) {
+      case 'damage':
+      case 'pierce':
+      case 'blast':
+      case 'cluster': {
+        const marker = { damage: TUNE_BRASS, pierce: TUNE_STEEL, blast: '#d96f35', cluster: '#b99d67' }[mod];
+        const pos = x - (mod === 'damage' ? .28 : mod === 'pierce' ? .45 : .72);
+        CY(part, .13, .13, mod === 'cluster' ? .15 : .07, marker, pos, y, 0, { seg: 12 });
+        if (mod === 'cluster') CY(part, .14, .14, .04, TUNE_FRAME, pos, y, 0, { seg: 12 });
+        break;
+      }
+      case 'trigger':
+        B(part, .06, .16, .08, TUNE_BRASS, .18, -.20, 0, { rz: -.3 });
+        break;
+      case 'rapid':
+        B(part, .48, .06, .23, TUNE_STEEL, .05, y + .15, 0, {});
+        break;
+      case 'bolt':
+        B(part, .10, .08, .31, TUNE_STEEL, -.13, y + .11, .14, {});
+        B(part, .13, .10, .09, TUNE_BRASS, -.13, y + .11, .29, {});
+        break;
+      case 'overload':
+      case 'auto':
+        B(part, .42, .13, .28, mod === 'overload' ? '#a04c38' : TUNE_STEEL, -.22, y + .16, 0, {});
+        break;
       case 'scope': {
         const former = g.getObjectByName('factory-optic');
         const height = Math.max(.64, (former?.position.y ?? .4) + .18);
@@ -771,7 +812,7 @@ function addTunings(id: string, gun: GunModel, mods: readonly TuneType[]) {
           const tone = partColor(g.getObjectByName('factory-tube'), DARKMETAL);
           CY(part, .056, .056, .49, tone, x - .26, y - .17, 0, { seg: 10 });
           CY(part, .066, .066, .05, shade(tone, .8), x - .02, y - .17, 0, { seg: 10 });
-        } else if (id === 'rpg' || id === 'm79') {
+        } else if (id === 'rpg' || id === 'm79' || id === 'scraplauncher') {
           const tone = partColor(g.getObjectByName('factory-load-port'), DARKMETAL);
           CY(part, .10, .10, .54, tone, -.12, .09, .28, { seg: 10 });
           for (const dx of [-.16, .16]) CY(part, .117, .117, .06, shade(tone, .7), -.12 + dx, .09, .28, { seg: 10 });

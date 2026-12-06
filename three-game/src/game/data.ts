@@ -159,6 +159,8 @@ export interface WeaponDef {
   jamChance?: number;
   /** Active mod-combo id resolved at tuning time (e.g. 'barrage'). */
   combo?: string;
+  /** Fires one carried loot item instead of a normal round. */
+  lootAmmo?: boolean;
 }
 
 export const WEAPONS: Record<string, WeaponDef> = {
@@ -171,7 +173,7 @@ export const WEAPONS: Record<string, WeaponDef> = {
   // --- extra weapons: finer tiers plus three legendaries ---
   mp9: { id: 'mp9', name: 'MP9 冲锋枪', short: 'MP9', tier: 1, dmg: 20, rate: 13, mag: 26, reload: 1.35, spread: 0.065, pellets: 1, speed: 1450, range: 640, shake: 0.08, kick: 2.2, noise: 580, sound: 'smg', value: 21000, len: 17, color: '#33373d', pierce: 0, rarity: 1 },
   ak: { id: 'ak', name: 'AK47 突击步枪', short: 'AK47', tier: 3, dmg: 36, rate: 7.2, mag: 30, reload: 2.0, spread: 0.05, pellets: 1, speed: 1700, range: 980, shake: 0.16, kick: 5, noise: 850, sound: 'rifle', value: 52000, len: 27, color: '#4a3324', pierce: 1, rarity: 2 },
-  dmr: { id: 'dmr', name: 'SVD 精确射手步枪', short: 'SVD', tier: 4, dmg: 75, rate: 3.1, mag: 15, reload: 2.0, spread: 0.012, pellets: 1, speed: 2300, range: 1250, shake: 0.22, kick: 7, noise: 1000, sound: 'sniper', value: 84000, len: 31, color: '#3c4631', pierce: 1, rarity: 3 },
+  dmr: { id: 'dmr', name: 'SVD 精确射手步枪', short: 'SVD', tier: 4, dmg: 69, rate: 3.1, mag: 15, reload: 2.0, spread: 0.012, pellets: 1, speed: 2300, range: 1250, shake: 0.22, kick: 7, noise: 1000, sound: 'sniper', value: 84000, len: 31, color: '#3c4631', pierce: 1, rarity: 3 },
   // Legendary (rarity 5, tier 5)
   m4legend: { id: 'm4legend', name: '渐变之影 M4A1', short: 'M4·影', tier: 5, dmg: 42, rate: 9.2, mag: 35, reload: 1.7, spread: 0.028, pellets: 1, speed: 1750, range: 1050, shake: 0.12, kick: 3, noise: 810, sound: 'rifle', value: 560000, len: 26, color: '#8e5bd6', pierce: 2, rarity: 5 },
   awmlegend: { id: 'awmlegend', name: '龙纹 AWM', short: 'AWM·龙', tier: 5, dmg: 162, rate: 1.0, mag: 6, reload: 2.4, spread: 0.002, pellets: 1, speed: 3000, range: 1600, shake: 0.42, kick: 11, noise: 1150, sound: 'sniper', value: 880000, len: 34, color: '#c0392b', pierce: 3, rarity: 5 },
@@ -187,18 +189,27 @@ export const WEAPONS: Record<string, WeaponDef> = {
   barrett: { id: 'barrett', name: '巴雷特 M82 重狙', short: 'M82', tier: 5, dmg: 286, rate: 0.65, mag: 5, reload: 2.8, spread: 0.001, pellets: 1, speed: 3200, range: 1900, shake: 0.6, kick: 16, noise: 1400, sound: 'sniper', value: 2200000, len: 42, color: '#5a5f45', pierce: 4, rarity: 5 },
   m1911: { id: 'm1911', name: 'M1911 铁脊手枪', short: 'M1911', tier: 0, dmg: 33, rate: 3.9, mag: 8, reload: 1.15, spread: 0.037, pellets: 1, speed: 1320, range: 700, shake: 0.12, kick: 3.8, noise: 565, sound: 'pistol', value: 6500, len: 13, color: '#5e6262', pierce: 0, rarity: 0 },
   revolver: { id: 'revolver', name: '响尾蛇左轮', short: '响尾蛇', tier: 1, dmg: 49, rate: 2.8, mag: 6, reload: 1.7, spread: 0.03, pellets: 1, speed: 1430, range: 760, shake: 0.16, kick: 5.2, noise: 640, sound: 'pistol', value: 9500, len: 15, color: '#706557', pierce: 0, rarity: 1 },
+  ember9: { id: 'ember9', name: 'M9 火线手枪', short: 'M9·火', tier: 3, dmg: 44, rate: 4.2, mag: 12, reload: 1.25, spread: .034, pellets: 1, speed: 1400, range: 700, shake: .12, kick: 4, noise: 620, sound: 'pistol', value: 62000, len: 14, color: RARITY_COLORS[3], pierce: 0, rarity: 3 },
+  isotope1911: { id: 'isotope1911', name: 'M1911 金光手枪', short: 'M1911·金', tier: 4, dmg: 50, rate: 4.7, mag: 14, reload: 1.3, spread: .032, pellets: 1, speed: 1460, range: 730, shake: .13, kick: 4.3, noise: 655, sound: 'pistol', value: 145000, len: 15, color: RARITY_COLORS[4], pierce: 0, rarity: 4 },
+  redstar9: { id: 'redstar9', name: 'M9 红星手枪', short: 'M9·红', tier: 5, dmg: 58, rate: 5.2, mag: 16, reload: 1.35, spread: .03, pellets: 1, speed: 1500, range: 760, shake: .15, kick: 4.8, noise: 700, sound: 'pistol', value: 520000, len: 16, color: RARITY_COLORS[5], pierce: 0, rarity: 5 },
   s12k: { id: 's12k', name: 'S12K 战术霰弹', short: 'S12K', tier: 3, dmg: 17, rate: 2.3, mag: 9, reload: 2.0, spread: 0.225, pellets: 8, speed: 1190, range: 482, shake: 0.32, kick: 8.2, noise: 795, sound: 'shotgun', value: 49000, len: 26, color: '#56604d', pierce: 0, rarity: 2 },
-  mini14: { id: 'mini14', name: 'Mini14 白桦精确步枪', short: 'Mini14', tier: 3, dmg: 52, rate: 3.8, mag: 18, reload: 1.75, spread: 0.023, pellets: 1, speed: 1950, range: 1100, shake: 0.17, kick: 5.8, noise: 845, sound: 'sniper', value: 57000, len: 27, color: '#71674c', pierce: 1, rarity: 2 },
-  sr25: { id: 'sr25', name: 'SR25 灰隼精确步枪', short: 'SR25', tier: 4, dmg: 81, rate: 3.0, mag: 16, reload: 2.1, spread: 0.011, pellets: 1, speed: 2410, range: 1320, shake: 0.23, kick: 7.8, noise: 960, sound: 'sniper', value: 96000, len: 32, color: '#505a63', pierce: 1, rarity: 3 },
+  mini14: { id: 'mini14', name: 'Mini14 白桦精确步枪', short: 'Mini14', tier: 3, dmg: 48, rate: 3.8, mag: 18, reload: 1.75, spread: 0.023, pellets: 1, speed: 1950, range: 1100, shake: 0.17, kick: 5.8, noise: 845, sound: 'sniper', value: 57000, len: 27, color: '#71674c', pierce: 1, rarity: 2 },
+  sr25: { id: 'sr25', name: 'SR25 灰隼精确步枪', short: 'SR25', tier: 4, dmg: 74, rate: 3.0, mag: 16, reload: 2.1, spread: 0.011, pellets: 1, speed: 2410, range: 1320, shake: 0.23, kick: 7.8, noise: 960, sound: 'sniper', value: 96000, len: 32, color: '#505a63', pierce: 1, rarity: 3 },
   m79: { id: 'm79', name: 'M79 短管榴弹', short: 'M79', tier: 3, dmg: 30, rate: 1.0, mag: 1, reload: 2.25, spread: 0.026, pellets: 1, speed: 730, range: 740, shake: 0.24, kick: 6, noise: 845, sound: 'explosion', value: 73000, len: 22, color: '#65503a', pierce: 0, rarity: 3, blast: { radius: 105, dmg: 112 } },
   m32: { id: 'm32', name: 'M32 转轮榴弹', short: 'M32', tier: 4, dmg: 38, rate: 1.35, mag: 4, reload: 3.4, spread: 0.035, pellets: 1, speed: 785, range: 830, shake: 0.28, kick: 7.5, noise: 930, sound: 'explosion', value: 119000, len: 28, color: '#5c654e', pierce: 0, rarity: 4, blast: { radius: 125, dmg: 108 } },
+  scraplauncher: { id: 'scraplauncher', name: '垃圾发射器', short: '垃圾炮', tier: 3, dmg: 30, rate: 1.2, mag: 3, reload: 1.9, spread: .048, pellets: 1, speed: 820, range: 680, shake: .24, kick: 6.5, noise: 800, sound: 'shotgun', value: 48000, len: 25, color: '#946943', pierce: 0, rarity: 3, lootAmmo: true },
 };
+
+export const LOOT_DAMAGE_CAP = 180;
+export function lootShotDamage(value: number, multiplier = 1) {
+  return Math.min(LOOT_DAMAGE_CAP, Math.floor((WEAPONS.scraplauncher.dmg + Math.floor(1.4 * Math.sqrt(value))) * multiplier));
+}
 
 /** Short category label used by warehouse filters and mod eligibility. */
 export function weaponCategory(id: string): string {
   const w = WEAPONS[id];
   if (!w) return '其他';
-  if (w.blast) return '发射器';
+  if (w.blast || w.lootAmmo) return '发射器';
   if (w.sound === 'pistol') return '手枪';
   if (w.pellets > 1) return '霰弹枪';
   if (id === 'dmr' || id === 'mini14' || id === 'sr25') return '精确射手';
@@ -209,7 +220,7 @@ export function weaponCategory(id: string): string {
 }
 
 const LAUNCHER_PROJECTILES: Partial<Record<string, ProjectileShape>> = {
-  m79: 'grenade', m32: 'drumGrenade', rpg: 'rocket',
+  m79: 'grenade', m32: 'drumGrenade', rpg: 'rocket', scraplauncher: 'grenade',
 };
 
 export function weaponProjectile(id: string): ProjectileShape {
@@ -227,16 +238,38 @@ export function weaponProjectile(id: string): ProjectileShape {
 export function weaponTrait(id: string): string {
   const w = WEAPONS[id];
   if (!w) return '';
+  if (w.lootAmmo) return `发射背包中价值最低的垃圾，价值越高伤害越高，上限 ${LOOT_DAMAGE_CAP}。无垃圾时停火`;
+  const effects = WEAPON_HIT_EFFECTS[id];
+  if (effects) return [
+    effects.burn && `灼烧 ${effects.burn.duration} 秒 · 每秒 ${effects.burn.dps}`,
+    effects.rad && `辐射 ${effects.rad.duration} 秒 · 每秒 ${effects.rad.dps} · 目标射击伤害 −${Math.round((1 - RAD_SHOT_MULT) * 100)}%`,
+  ].filter(Boolean).join('；');
   if (w.blast) return `爆炸 ${w.blast.dmg} · 半径 ${w.blast.radius}`;
   if (w.antiArmor) return `无视 ${Math.round(w.antiArmor * 100)}% 护甲`;
   if (CHILL_WEAPONS.has(id)) return '命中冰缓';
   if (w.pellets > 1) return `${w.pellets} 弹丸 · 收束改造专属`;
   if (w.pierce) return `穿透 ${w.pierce}`;
-  return '通用枪械';
+  switch (weaponCategory(id)) {
+    case '手枪': return `轻便副武器 · 装填 ${w.reload} 秒`;
+    case '冲锋枪': return `近距连射 · 射速 ${Math.round(w.rate * 60)} RPM`;
+    case '突击步枪': return `中距连射 · 射程 ${w.range}`;
+    default: return weaponPassiveLabel(id);
+  }
 }
 
 /** Weapons whose bullets slow enemies on hit. */
 export const CHILL_WEAPONS = new Set(['frostmp9']);
+export interface TimedWeaponEffect { duration: number; dps: number }
+export interface WeaponHitEffects { burn?: TimedWeaponEffect; rad?: TimedWeaponEffect }
+export const WEAPON_HIT_EFFECTS: Partial<Record<string, WeaponHitEffects>> = {
+  ember9: { burn: { duration: 2.5, dps: 8 } },
+  isotope1911: { rad: { duration: 3, dps: 6 } },
+  redstar9: { burn: { duration: 3, dps: 10 }, rad: { duration: 3, dps: 8 } },
+};
+export const BURN_COLOR = '#ff853d';
+export const RAD_COLOR = '#b9e34d';
+export const RAD_SHOT_MULT = .8;
+export const BOSS_STATUS_MULT = .5;
 /** Weapons whose bullets explode on impact. */
 export const EXPLOSIVE_WEAPONS = new Set(Object.values(WEAPONS).filter((weapon) => weapon.blast).map((weapon) => weapon.id));
 
@@ -247,12 +280,13 @@ export const EXPLOSIVE_WEAPONS = new Set(Object.values(WEAPONS).filter((weapon) 
  * - sniper: a higher critical chance and multiplier
  * - mg: hits slow the target (suppression)
  */
-export type WeaponPassive = 'shotgun' | 'sniper' | 'mg' | null;
+export type WeaponPassive = 'shotgun' | 'sniper' | 'marksman' | 'mg' | null;
 
 export function weaponPassive(id: string): WeaponPassive {
   const category = weaponCategory(id);
   if (category === '霰弹枪') return 'shotgun';
   if (category === '狙击枪') return 'sniper';
+  if (category === '精确射手') return 'marksman';
   if (category === '机枪') return 'mg';
   return null;
 }
@@ -264,13 +298,26 @@ export const SHOTGUN_FAR_RANGE = 430;
 export const SHOTGUN_FAR_FALLOFF = 0.8;
 export const SNIPER_CRIT_RATE = 0.24;
 export const SNIPER_CRIT_MULT = 2.2;
+export const MARKSMAN_CRIT_RATE = .15;
+export const MARKSMAN_CRIT_MULT = 3;
+export const BOSS_CRIT_CAP = .4;
+
+export function weaponCritical(passive: WeaponPassive): { rate: number; mult: number } {
+  if (passive === 'sniper') return { rate: SNIPER_CRIT_RATE, mult: SNIPER_CRIT_MULT };
+  if (passive === 'marksman') return { rate: MARKSMAN_CRIT_RATE, mult: MARKSMAN_CRIT_MULT };
+  return { rate: .10, mult: 1.8 };
+}
 
 /** Short label for the innate family perk, shown in the armory next to the weapon trait. */
 export function weaponPassiveLabel(id: string): string {
   const p = weaponPassive(id);
   if (p === 'shotgun') return `近距 +${Math.round((SHOTGUN_CLOSE_BONUS - 1) * 100)}%`;
-  if (p === 'sniper') return `暴击率 ${Math.round(SNIPER_CRIT_RATE * 100)}% · ×${SNIPER_CRIT_MULT}`;
+  if (p === 'sniper' || p === 'marksman') {
+    const { rate, mult } = weaponCritical(p);
+    return `暴击率 ${Math.round(rate * 100)}% · ×${mult}`;
+  }
   if (p === 'mg') return '命中压制';
+  if (WEAPON_HIT_EFFECTS[id] || WEAPONS[id]?.lootAmmo) return weaponTrait(id);
   return '';
 }
 
@@ -562,7 +609,7 @@ export const ENEMIES: Record<EnemyType, EnemyDef> = {
         { count: 2, weights: [0, 0, 0, 0, 35, 65] },
         { count: 1, weights: [0, 0, 0, 15, 45, 40] },
       ],
-      weaponDrops: ['m4legend', 'awmlegend', 'rpg'],
+      weaponDrops: ['m4legend', 'awmlegend', 'rpg', 'redstar9'],
     },
   },
 };

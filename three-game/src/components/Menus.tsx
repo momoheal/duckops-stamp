@@ -1,7 +1,7 @@
 import { supplyIcon } from '../game/supply-icons';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { cn } from '../utils/cn';
-import { KIT_STYLES, THROWABLE_IDS, THROWABLES, WEAPONS, budgetLoadout, findLoadout, RARITY_COLORS, RARITY_NAMES, characterArmor, characterWeaponBonus, weaponCategory, weaponTrait, fmtMoney, fmtTime, getCharacter, type CharacterId, type Loadout } from '../game/data';
+import { KIT_STYLES, LOOT_DAMAGE_CAP, THROWABLE_IDS, THROWABLES, WEAPONS, budgetLoadout, findLoadout, RARITY_COLORS, RARITY_NAMES, characterArmor, characterWeaponBonus, weaponCategory, weaponPassiveLabel, weaponTrait, fmtMoney, fmtTime, getCharacter, type CharacterId, type Loadout } from '../game/data';
 import { getRaidMap, type RaidMapId } from '../game/map';
 import { availableGear, gearDef, gearMods, gunWithMods, hasWarehouseLoadout, WAREHOUSE_KIT, type GearItem } from '../game/warehouse';
 import type { ScoreEntry, SaveData } from '../game/storage';
@@ -20,6 +20,7 @@ import PageControls from './PageControls';
 import { AchievementPanel, NewAchievements } from './Achievements';
 import GearIcon from './GearIcon';
 import GunPreview3D from './GunPreview3D';
+import WeaponTuning from './WeaponTuning';
 import { BudgetCrown, OperatorCarousel, tacticalClick } from './TacticalLobby';
 import { weaponIconDataUrl } from '../game/gear-icons';
 import { getLocale, setLocale, useLocale } from '../i18n';
@@ -211,6 +212,7 @@ export function StartScreen({ save, account, kit: sel, mapId, onMap, onWarehouse
     setStep(next);
   };
   const [panel, setPanel] = useState<'warehouse' | 'loadout' | 'museum' | 'settings' | 'rank' | 'achievements' | 'help' | 'debug' | 'privacy' | null>(null);
+  const [tuning, setTuning] = useState<GearItem>();
   const [debugError, setDebugError] = useState(false);
   const [stashInput, setStashInput] = useState('');
   const [training, setTraining] = useState(false);
@@ -248,6 +250,9 @@ export function StartScreen({ save, account, kit: sel, mapId, onMap, onWarehouse
   const equippedWeapon = sel.id === WAREHOUSE_KIT ? gear.weapon : undefined;
   const weaponId = (equippedWeapon && gearDef(equippedWeapon.id)?.weapon) || sel.primary || 'pistol';
   const weapon = WEAPONS[weaponId];
+  const tunableWeapon = equippedWeapon ?? save.warehouse.items.find((item) => gearDef(item.id)?.weapon === weaponId);
+  const trait = weaponTrait(weaponId);
+  const passive = weaponPassiveLabel(weaponId);
   const previewWeapon = equippedWeapon ? gunWithMods(weaponId, gearMods(equippedWeapon)) ?? weapon : weapon;
   // 拖动预算时武器会快速切换：3D 预览延迟 180ms 再换模，避免连续重建几何体导致掉帧/黑屏。
   const [previewWeaponId, setPreviewWeaponId] = useState(weaponId);
@@ -282,7 +287,7 @@ export function StartScreen({ save, account, kit: sel, mapId, onMap, onWarehouse
 
   const weaponStats = (
     <dl className="kit-stats">
-      <div><dt>单发伤害</dt><dd>{Math.round(previewWeapon.dmg * characterWeaponBonus(character, weaponId).damage)}</dd></div>
+      <div><dt>单发伤害</dt><dd>{weapon.lootAmmo ? `≤${LOOT_DAMAGE_CAP}` : Math.round(previewWeapon.dmg * characterWeaponBonus(character, weaponId).damage)}</dd></div>
       <div><dt>射速</dt><dd>{Math.round(previewWeapon.rate * 60)} <small>RPM</small></dd></div>
       <div><dt>护甲</dt><dd>{characterArmor(character, sel.armor)}</dd></div>
     </dl>
@@ -354,8 +359,14 @@ export function StartScreen({ save, account, kit: sel, mapId, onMap, onWarehouse
                         </header>
                         {weaponStats}
                         <div className="kit-traits">
-                          <strong>武器特性</strong>
-                          <p>{weaponTrait(weaponId)}</p>
+                          <header>
+                            <strong>武器特性</strong>
+                            <button type="button" className="lobby-button" aria-haspopup="dialog"
+                              onClick={() => tunableWeapon ? setTuning(tunableWeapon) : setPanel('loadout')}>
+                              {tunableWeapon ? '武器改装' : '打开军械库'}
+                            </button>
+                          </header>
+                          <p>{trait}{passive && passive !== trait ? ' · ' + passive : ''}</p>
                           <p>{character.specialty.categories.includes(weaponCategory(weaponId)) ? character.specialty.description : character.trait.description}</p>
                         </div>
                       </>} />
@@ -427,6 +438,7 @@ export function StartScreen({ save, account, kit: sel, mapId, onMap, onWarehouse
       {(panel === 'warehouse' || panel === 'loadout') && (
         <Armory key={panel} mode={panel === 'loadout' ? 'loadout' : 'inventory'} save={save} onAction={onWarehouse} onClose={closePanel} />
       )}
+      {tuning && <WeaponTuning gear={tuning} save={save} onEdit={onWarehouse} onClose={() => setTuning(undefined)} />}
       {panel === 'museum' && <WeaponMuseum save={save} onClose={closePanel} onEdit={onWarehouse} sfx={sfx} />}
       {panel === 'achievements' && <AchievementPanel unlocks={save.achievements} onClose={closePanel} />}
       {panel === 'settings' && (

@@ -679,6 +679,11 @@ export class Renderer {
     ctx.clearRect(0, 0, W, H);
     if (g.mode !== 'demo' && mode !== 'menu') {
       this.drawScreenFx(g, project);
+      for (const b of g.bullets) {
+        if (!b.cargo) continue;
+        const point = project(b.x, b.y, (b.z ?? 17) + 3);
+        this.txt(b.cargo.icon, point.x, point.y, 17, RARITY_COLORS[b.cargo.rarity], 'center', 800);
+      }
       for (const zone of g.extracts) {
         const point = project(zone.x, zone.y - zone.r, 20);
         this.txt(`撤离点 ${zone.id} · ${zone.name}`, point.x, point.y, 14, '#8dffbb', 'center', 800);
@@ -1960,7 +1965,7 @@ export class Renderer {
     ctx.rotate(angle);
     if (trail > 1) {
       ctx.globalAlpha = .55;
-      ctx.strokeStyle = PROJECTILE_EDGE;
+      ctx.strokeStyle = b.color ?? PROJECTILE_EDGE;
       ctx.lineWidth = width * .28;
       ctx.lineCap = 'round';
       ctx.beginPath();
@@ -1969,7 +1974,7 @@ export class Renderer {
       ctx.stroke();
     }
     ctx.globalAlpha = 1;
-    for (const [scale, color] of [[1, PROJECTILE_EDGE], [PROJECTILE_INNER, PROJECTILE_CORE]] as const) {
+    for (const [scale, color] of [[1, b.color ?? PROJECTILE_EDGE], [PROJECTILE_INNER, PROJECTILE_CORE]] as const) {
       ctx.beginPath();
       for (const [x, y] of outline) ctx.lineTo(x * length * scale, y * width * scale);
       ctx.closePath();
@@ -1977,6 +1982,7 @@ export class Renderer {
       ctx.fill();
     }
     ctx.restore();
+    if (b.cargo) this.txt(b.cargo.icon, b.x, b.y - (b.z ?? 0), 17, RARITY_COLORS[b.cargo.rarity], 'center', 800);
   }
 
   private drawAdditive(g: Game) {

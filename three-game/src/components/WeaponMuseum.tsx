@@ -5,7 +5,7 @@ import { gearDef, gearLabel, gearMods, modSlots, modWeapon, modsKey, sameGear, T
 import { weaponIconDataUrl } from '../game/gear-icons';
 import { GUN_MOD_PARTS } from '../game/gun-models';
 import type { SaveData } from '../game/storage';
-import { WeaponStats } from './Armory';
+import WeaponStats from './WeaponStats';
 import GunPreview3D from './GunPreview3D';
 import GearIcon from './GearIcon';
 import LobbyDialog from './LobbyDialog';
@@ -31,7 +31,6 @@ export default function WeaponMuseum({ save, onEdit, onClose, sfx }: {
   const base = item?.weapon ? WEAPONS[item.weapon] : undefined;
   const mods = gearMods(active);
   const slots = active ? modSlots(active.id) : 0;
-  const price = item ? tuningPrice(item) : 0;
   const edit = (action: WeaponTuneAction) => {
     const result = onEdit(action);
     if (result) setFocus(result);
@@ -113,13 +112,13 @@ export default function WeaponMuseum({ save, onEdit, onClose, sfx }: {
                     <button className="museum-reset" type="button" disabled={!mods.length}
                       onClick={() => edit({ type: 'resetTunes', gear: active })}>一键重置</button>
                   </div>
-                  <p aria-live="polite">槽位 {mods.length}/{slots} · 单次 ¥{fmtMoney(price)}</p>
+                  <p aria-live="polite">槽位 {mods.length}/{slots} · 余额 ¥{fmtMoney(save.stash)}</p>
                   <p>卸下或重置不退款，重新安装需付费。</p>
                 </header>
                 <div className="museum-tune-list scroll-y">
-                  {save.stash < price && mods.length < slots && <p className="museum-funds">余额不足</p>}
                   {tunesForWeapon(active.id).map((mod) => {
                     const installed = mods.includes(mod);
+                    const price = tuningPrice(item, mod);
                     return (
                       <div className="museum-tune-option" key={mod}>
                     <button type="button" className="museum-tune"
@@ -128,7 +127,7 @@ export default function WeaponMuseum({ save, onEdit, onClose, sfx }: {
                       aria-describedby={'museum-mod-' + mod}
                       onClick={() => edit({ type: installed ? 'untune' : 'tune', gear: active, mod })}>
                       <strong>{TUNE_LABELS[mod]}</strong>
-                      <span className="museum-tune-state">{installed ? '卸下' : mods.length >= slots ? '槽位已满' : '安装'}</span>
+                      <span className="museum-tune-state">{installed ? '卸下' : mods.length >= slots ? '槽位已满' : save.stash < price ? '余额不足' : '安装'} · ¥{fmtMoney(price)}</span>
                     </button>
                     <p id={'museum-mod-' + mod} className="museum-tune-note">
                       {TUNE_DESCS[mod]}{GUN_MOD_PARTS[mod] && <span className="museum-part"> · 外观 · {GUN_MOD_PARTS[mod]}</span>}

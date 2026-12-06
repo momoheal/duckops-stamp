@@ -1422,6 +1422,8 @@
   border-radius: 14px; background: var(--pl-panel-warm);
 }
 .plush-ui .kit-traits p { margin-top: .2rem; line-height: 1.35; }
+.plush-ui .kit-traits header { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.plush-ui .lobby .kit-traits .lobby-button { min-height: 28px; padding: 1px 7px; font-size: .75rem; }
 .plush-ui .kit-budget-card .kit-budget { grid-template-columns: auto minmax(0, 1fr); gap: var(--pl-gap); }
 .plush-ui .kit-budget .budget-readout { grid-template-columns: minmax(0, 1fr); row-gap: .15rem; }
 .plush-ui .budget-heading {
@@ -1803,6 +1805,88 @@
 @media (prefers-reduced-motion: reduce) {
   .plush-ui :is(.pl-flip-faces, .pl-switch input::before) { transition: none; }
   .plush-ui .pl-flip-card[data-mode="fade"] .pl-flip-face:not([inert]) { animation: none; }
+}
+
+.plush-ui .lobby-dialog[data-variant="tuning"] {
+  width: min(66rem, calc(100% - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+  height: min(620px, calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+}
+.plush-ui .lobby-dialog[data-variant="tuning"] .lobby-dialog-content { flex: 1 1 auto; }
+.plush-ui .weapon-tuning {
+  display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); min-height: 100%;
+  gap: 10px; padding: 8px 10px 10px;
+}
+.plush-ui .weapon-tuning-preview {
+  display: grid; grid-template-rows: auto minmax(96px, 1fr) auto auto; align-content: start;
+  min-width: 0; gap: 6px; padding: 8px 10px;
+}
+.plush-ui .weapon-tuning-preview h3 { color: var(--pl-red); font-size: 1.14rem; font-weight: 900; line-height: 1.2; }
+.plush-ui .weapon-tuning-preview::after { inset-block-end: 3px; }
+.plush-ui .weapon-tuning-preview p { color: var(--pl-ink-soft); font-size: .78rem; line-height: 1.3; }
+.plush-ui .weapon-tuning-stage {
+  position: relative; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  min-height: 0; overflow: hidden; border: 2px solid var(--pl-cream); border-radius: 14px;
+  background: var(--pl-felt), radial-gradient(ellipse, #fffaf0, var(--pl-khaki));
+}
+.plush-ui .weapon-tuning-stage > * { grid-area: 1 / 1; }
+.plush-ui .weapon-tuning-stage .weapon-tuning-fallback { align-self: center; justify-self: center; width: 66%; opacity: .35; }
+.plush-ui .weapon-tuning-stage .weapon-tuning-gun { position: static; min-width: 0; min-height: 0; z-index: 1; }
+.plush-ui .weapon-tuning-preview dl > div { background: var(--pl-cream-2); }
+.plush-ui .weapon-tuning-preview dl :is(dt, dd) { color: var(--pl-ink); }
+.plush-ui .weapon-tuning-preview dl dd[data-changed="true"] { color: var(--pl-red); }
+.plush-ui .weapon-tuning-options { display: grid; grid-template-rows: auto 1fr; align-items: start; min-width: 0; gap: 7px; }
+.plush-ui .weapon-tuning-summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  color: var(--pl-ink); font-size: .88rem; line-height: 1.25;
+}
+.plush-ui .weapon-tuning-summary p { color: var(--pl-ink-soft); font-size: .75rem; }
+.plush-ui .weapon-tuning-grid {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 0; margin: 0; list-style: none;
+}
+.plush-ui .weapon-tuning-mod {
+  display: grid; grid-template-rows: auto 1fr auto; gap: 3px; min-width: 0; padding: 5px 6px 6px;
+  border: 1px dashed var(--pl-thread-dark); border-radius: 12px;
+  background: var(--pl-felt), var(--pl-cream); color: var(--pl-ink);
+}
+.plush-ui .weapon-tuning-mod[data-installed="true"] { background: var(--pl-felt), var(--pl-yellow); }
+.plush-ui .weapon-tuning-mod strong { font-size: .83rem; line-height: 1.2; }
+.plush-ui .weapon-tuning-mod p { color: var(--pl-ink-soft); font-size: .75rem; line-height: 1.25; }
+.plush-ui .lobby .weapon-tuning :is(.weapon-tuning-mod, .weapon-tuning-summary) .lobby-button {
+  min-height: 28px; padding: 2px 6px; font-size: .72rem; white-space: normal;
+}
+.plush-ui .weapon-tuning-mod .lobby-button { justify-content: space-between; gap: 3px; }
+.plush-ui .weapon-tuning-mod .font-num { white-space: nowrap; }
+@media (orientation: landscape) and (max-height: 440px) {
+  .plush-ui .lobby-dialog[data-variant="tuning"] .lobby-dialog-heading { min-height: 37px; }
+  .plush-ui .weapon-tuning-preview dl > div { padding-block: 2px; }
+  .plush-ui .kit-inspection .pl-flip-back { grid-template-rows: auto auto minmax(0, 1fr); }
+  .plush-ui .kit-traits { overflow-y: auto; padding: 4px 7px; }
+}
+@media (orientation: landscape) and (min-width: 900px) and (max-height: 440px) {
+  .plush-ui .weapon-tuning { height: 100%; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+  .plush-ui .weapon-tuning-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .plush-ui .weapon-tuning-mod { padding: 4px 5px; }
+  .plush-ui .armory-body:has(.armory-details[open]) { grid-template-rows: auto; }
+  .plush-ui .armory-body:has(.armory-details[open]) :is(.armory-loadout, .armory-filters) { display: none; }
+  .plush-ui .lobby-dialog[data-variant="armory"]:has(.armory-details[open] .armory-detail-body[data-weapon="true"]) .armory-toolbar { display: none; }
+  .plush-ui .armory-detail-body[data-weapon="true"] { grid-template-columns: minmax(0, .82fr) minmax(0, 1.18fr); align-items: start; }
+  .plush-ui .armory-detail-body[data-weapon="true"] .armory-detail-stats { gap: 4px; }
+  .plush-ui .armory-detail-body[data-weapon="true"] dl > div { padding-block: 2px; }
+  .plush-ui .armory-detail-body[data-weapon="true"] .armory-detail-mods {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; align-content: start;
+  }
+  .plush-ui .lobby .armory-detail-body[data-weapon="true"] .armory-mod {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 3px; align-items: baseline;
+    min-width: 0; min-height: 30px; padding: 2px 5px; font-size: .73rem; line-height: 1.1;
+  }
+  .plush-ui .armory-mod-tag { grid-column: 1 / -1; grid-row: 2; text-align: start; }
+  .plush-ui :is(.armory-mod-name, .armory-mod-price) { white-space: nowrap; }
+  .plush-ui .armory-mod-name { text-align: start; }
+}
+@media (orientation: portrait), (max-width: 760px) {
+  .plush-ui .weapon-tuning { grid-template-columns: minmax(0, 1fr); }
+  .plush-ui .weapon-tuning-preview { grid-template-rows: auto minmax(145px, 1fr) auto auto; }
+  .plush-ui .weapon-tuning-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* Settings controls share the lobby's felt and stitched edges. */

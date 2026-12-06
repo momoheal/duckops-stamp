@@ -3,7 +3,7 @@ import {
   ARMORS, ITEM_BANDAGE, ITEM_MEDKIT, RARITY_COLORS, RARITY_NAMES, THROWABLE_IDS, THROWABLES,
   UPGRADE_INFO, UPGRADE_MAX, WEAPONS, characterArmor, fmtMoney, getCharacter,
   weaponCategory, weaponItem, weaponPassiveLabel, weaponTrait, upgradePrice, upgradeValue,
-  type ItemDef, type UpgradeKey, type WeaponDef,
+  type ItemDef, type UpgradeKey,
 } from '../game/data';
 import type { SaveData } from '../game/storage';
 import {
@@ -19,6 +19,8 @@ import { useLocale } from '../i18n';
 import { cn } from '../utils/cn';
 import GearIcon from './GearIcon';
 import GunPreview3D from './GunPreview3D';
+import WeaponStats from './WeaponStats';
+import WeaponTuning from './WeaponTuning';
 import ArmorPreview3D from './ArmorPreview3D';
 import { supplyIcon } from '../game/supply-icons';
 
@@ -42,32 +44,9 @@ const UPGRADE_KEYS: UpgradeKey[] = ['capacity', 'rollCd', 'speed'];
 const CATEGORIES = ['全部', '手枪', '冲锋枪', '霰弹枪', '突击步枪', '精确射手', '狙击枪', '机枪', '发射器', '护甲'];
 const SHOP_FILTERS = ['全部', '武器', '护甲'];
 
-/** Compact stat grid; values changed by a mod are highlighted. */
-export function WeaponStats({ base, tuned }: { base: WeaponDef; tuned: WeaponDef }) {
-  const cells: { label: string; value: string; changed: boolean }[] = [
-    { label: '伤害', value: `${Math.round(tuned.dmg)}`, changed: tuned.dmg !== base.dmg },
-    { label: '射速', value: `${Math.round(tuned.rate * 60)} RPM`, changed: tuned.rate !== base.rate },
-    { label: '弹匣', value: `${tuned.mag} 发`, changed: tuned.mag !== base.mag },
-    { label: '散布', value: tuned.spread.toFixed(3), changed: tuned.spread !== base.spread },
-    { label: '装填', value: `${tuned.reload.toFixed(1)} 秒`, changed: tuned.reload !== base.reload },
-    { label: '穿透', value: `${tuned.pierce}`, changed: tuned.pierce !== base.pierce },
-  ];
-  if (tuned.jamChance) cells.push({ label: '卡壳', value: `${Math.round(tuned.jamChance * 100)}%`, changed: true });
-  return (
-    <dl className="grid grid-cols-3 gap-1" aria-label="武器属性">
-      {cells.map((cell) => (
-        <div key={cell.label} className="rounded bg-white/5 px-1.5 py-1">
-          <dt className="text-[11px] leading-tight text-white/50">{cell.label}</dt>
-          <dd className={cn('font-num text-[12px] font-bold leading-tight', cell.changed ? 'text-[#9fe6ff]' : 'text-white/85')}>{cell.value}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
 export default function Armory({ save, onAction, onClose, mode }: {
   save: SaveData;
-  onAction: (action: WarehouseAction) => void;
+  onAction: (action: WarehouseAction) => GearItem | undefined;
   onClose: () => void;
   mode: 'inventory' | 'loadout';
 }) {
@@ -77,6 +56,7 @@ export default function Armory({ save, onAction, onClose, mode }: {
   const [sort, setSort] = useState<SortBy>('value');
   const [shopSelection, setShopSelection] = useState<string | null>(null);
   const [ownedPage, setOwnedPage] = useState(0);
+  const [tuning, setTuning] = useState<GearItem>();
   const editing = mode === 'loadout';
   const english = useLocale() === 'en';
   const body = useRef<HTMLDivElement>(null);
@@ -142,6 +122,8 @@ export default function Armory({ save, onAction, onClose, mode }: {
     setShopFilter('武器');
     openTab('shop');
   }
+
+  if (tuning) return <WeaponTuning gear={tuning} save={save} onEdit={onAction} onClose={() => setTuning(undefined)} />;
 
   return (
     <LobbyDialog variant="armory" title={editing ? '自定义配装' : '背包'} onClose={onClose}
@@ -309,7 +291,8 @@ export default function Armory({ save, onAction, onClose, mode }: {
                     const activeCount = mods.length + aMods.length;
                     const full = activeCount >= slots;
                     const base = slot === 'weapon' ? WEAPONS[def.weapon!] : undefined;
-                    const price = tuningPrice(def);
+                    const trait = base && weaponTrait(base.id);
+                    const passive = base && weaponPassiveLabel(base.id);
                     const sell = gearSellPrice(item);
                     return (
                       <li key={`${item.id}_${modsKey(mods) || 'base'}_${aMods.slice().sort().join('+') || 'plain'}`} className="armory-gear-card" data-equipped={equipped}>
@@ -329,13 +312,13 @@ export default function Armory({ save, onAction, onClose, mode }: {
                               <span className="block truncate text-xs text-white/65">
                                 {RARITY_NAMES[def.rarity]}{slot === 'armor'
                                   ? ` · 护甲 ${characterArmor(character, armorValue(def.armor ?? 0, aMods))}`
-                                  : ` · ${weaponCategory(def.weapon ?? '')} · ${weaponTrait(def.weapon ?? '')}`}
+                                  : ` · ${weaponCategory(def.weapon ?? '')} · ${trait}`}
                               </span>
                               {slot === 'weapon' && character.specialty.categories.includes(weaponCategory(def.weapon ?? '')) && (
                                 <span className="block truncate text-xs text-[#f5b82e]">武器专精</span>
                               )}
-                              {slot === 'weapon' && weaponPassiveLabel(def.weapon ?? '') && (
-                                <span className="block truncate text-[11px] font-bold text-[#a8e6b0]">先天 · {weaponPassiveLabel(def.weapon ?? '')}</span>
+                              {passive && passive !== trait && (
+                                <span className="block truncate text-[11px] font-bold text-[#a8e6b0]">先天 · {passive}</span>
                               )}
                             </span>
                           </span>
@@ -354,6 +337,8 @@ export default function Armory({ save, onAction, onClose, mode }: {
                           <div className="armory-detail-body" data-weapon={!!base}>
                             <div className="armory-detail-stats">
                               {base && <WeaponStats base={base} tuned={gunWithMods(def.weapon!, mods) ?? base} />}
+                              {base && <button type="button" className="armory-primary" aria-haspopup="dialog"
+                                onClick={() => setTuning(item)}>武器改装</button>}
                               <div className="flex items-center gap-1 text-[11px] text-white/55">
                                 <span>{slot === 'weapon' ? '改造槽' : '护甲改装'}</span>
                                 {Array.from({ length: slots }, (_, i) => (
@@ -364,17 +349,20 @@ export default function Armory({ save, onAction, onClose, mode }: {
                             </div>
                             <div className="armory-detail-mods flex flex-wrap gap-1.5">
                               {slot === 'weapon' ? (availableMods as TuneType[]).map((t) => {
+                                const price = tuningPrice(def, t);
                                 const active = mods.includes(t);
                                 const disabled = active || full || save.stash < price;
                                 return (
                                   <button key={t} type="button" title={TUNE_DESCS[t]} aria-pressed={active} disabled={disabled}
                                     className={cn('armory-mod', RISKY_TUNES.has(t) && 'armory-mod-risky')}
                                     onClick={() => onAction({ type: 'tune', gear: item, mod: t })}>
-                                    {RISKY_TUNES.has(t) && <span className="mr-0.5 text-[#ff8a5c]">!</span>}
-                                    {TUNE_LABELS[t]} <span className="font-num text-white/50">{TUNE_TAGS[t]}</span> ¥{fmtMoney(price)}
+                                    <span className="armory-mod-name">{RISKY_TUNES.has(t) && <span className="mr-0.5 text-[#ff8a5c]">!</span>}{TUNE_LABELS[t]}</span>
+                                    <span className="armory-mod-tag font-num text-white/50">{TUNE_TAGS[t]}</span>
+                                    <span className="armory-mod-price font-num">¥{fmtMoney(price)}</span>
                                   </button>
                                 );
                               }) : (availableMods as ArmorTuneType[]).map((t) => {
+                                const price = tuningPrice(def, t);
                                 const active = aMods.includes(t);
                                 const disabled = active || full || save.stash < price;
                                 return (

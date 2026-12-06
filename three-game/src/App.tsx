@@ -273,7 +273,7 @@ export default function App() {
       if (!base || base.kind !== 'armor' || !ARMOR_TUNE_TYPES.includes(action.mod)) return;
       const mods = armorModsOf(action.gear);
       if (mods.includes(action.mod) || mods.length >= armorModSlots(action.gear.id)) return;
-      const cost = tuningPrice(base);
+      const cost = tuningPrice(base, action.mod);
       const source = items.find((item) => sameGear(action.gear, item));
       if (s.stash < cost || !source) return;
       const tuned = { id: source.id, tuned: true, armorMods: [...mods, action.mod] };
@@ -286,7 +286,7 @@ export default function App() {
     const base = gearDef(source.id);
     if (!base || base.kind !== 'weapon') return;
     const tuned = changeWeaponMods(source, action);
-    const cost = action.type === 'tune' ? tuningPrice(base) : 0;
+    const cost = action.type === 'tune' ? tuningPrice(base, action.mod) : 0;
     if (!tuned || s.stash < cost) return;
     const next = sameGear(selected.weapon, source) ? { ...selected, weapon: tuned } : selected;
     apply(next, changeStock(changeStock(items, source, -1), tuned, 1), stock, s.stash - cost);

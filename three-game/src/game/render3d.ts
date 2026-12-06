@@ -8,7 +8,7 @@ import { americanTruck } from './truck-scenery';
 import { PROJECTILES, PROJECTILE_CORE, PROJECTILE_EDGE, PROJECTILE_INNER, projectileFrame, type ProjectileShape, type ProjectileVisual } from './projectiles';
 import type { Enemy } from './game';
 import { createTerrain } from './terrain3d';
-import { QUAKE_STEPS, SKILL_BASE } from './data';
+import { BURN_COLOR, RAD_COLOR, QUAKE_STEPS, SKILL_BASE } from './data';
 import { gunGeometry, gunMaterial } from './gun-instances';
 import { CEL_OUTLINE_COLOR, CEL_OUTLINE_PIXELS, createCelGradient } from './cel-shading';
 import {
@@ -3852,14 +3852,15 @@ export class WorldRenderer3D {
 
   private drawProjectile(b: ProjectileVisual, zoom: number) {
     const { angle, length, width, trail } = projectileFrame(b, zoom);
+    const edge = b.color ?? PROJECTILE_EDGE;
     const z = b.z ?? 17;
     const depth = width * (b.shape === 'sphere' || b.shape === 'oval' ? .88 : .24);
     if (trail > 1) {
       const offset = (length * .7 + trail) / 2;
       this.stamp('spindle', b.x - Math.cos(angle) * offset, b.y - Math.sin(angle) * offset, z,
-        trail + length * .2, depth * .4, width * .28, PROJECTILE_EDGE, angle, .55);
+        trail + length * .2, depth * .4, width * .28, edge, angle, .55);
     }
-    this.stamp(b.shape, b.x, b.y, z, length, depth, width, PROJECTILE_EDGE, angle);
+    this.stamp(b.shape, b.x, b.y, z, length, depth, width, edge, angle);
     this.stampGlow(b.shape, b.x, b.y, z + depth * .22 + .4,
       length * PROJECTILE_INNER, depth * PROJECTILE_INNER, width * PROJECTILE_INNER, PROJECTILE_CORE, angle, .94);
   }
@@ -4334,6 +4335,8 @@ export class WorldRenderer3D {
         crouch:e.special==='chargeWind'&&phase?Math.max(0,Math.min(1,1-e.specialT/(phase.windup||1))):0,
         phase:e.phase, transform:e.def.boss?this.trackPhase(e):0,
       });
+      if (e.burnT > 0) this.stampGlow('ring', e.x, e.y, 3, e.r * 2.8, 3, e.r * 2.8, BURN_COLOR, 0, .85 * this.actorAlpha);
+      if (e.radT > 0) this.stampGlow('ring', e.x, e.y, 5, e.r * 3.4, 3, e.r * 3.4, RAD_COLOR, 0, .8 * this.actorAlpha);
       if (e.def.boss && e.phase > 0) {
         // M2：二阶段脚下持续光环 + 上升的余烬。
         const theme = BOSS_THEME[e.type] ?? DEFAULT_THEME;

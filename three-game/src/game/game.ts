@@ -1,8 +1,9 @@
 import { WEAPON_CACHE_LOOT } from './warehouse';
 import {
   ARMORS, CHILL_WEAPONS, CONTAINER_DEFS, ENEMIES, EXPLOSIVE_WEAPONS, EXTRACT_TIME, ITEM_BANDAGE, ITEM_FIRE, ITEM_FLASH, ITEM_GRENADE, ITEM_MEDKIT, ITEM_SMOKE, VENDING_LOOT,
-  EMPTY_LOADOUT, LOADOUTS, findLoadout, LOOT, LOOT_BY_RARITY, RAID_TIME, RARITY_COLORS, RARITY_NAMES, SEARCH_TIME, SHOTGUN_CLOSE_BONUS, SHOTGUN_CLOSE_RANGE, SHOTGUN_FAR_FALLOFF, SHOTGUN_FAR_RANGE, SNIPER_CRIT_MULT, SNIPER_CRIT_RATE, THROWABLE_IDS, THROWABLES, WEAPONS, armorById, characterArmor, characterMoveSpeed, characterWeaponBonus, fmtMoney, getCharacter, weaponCategory, weaponItem, weaponPassive, weaponProjectile,
-  QUAKE_STEPS, SKILL_BASE, type BossSkillKind, type CharacterDef, type CharacterId, type CharacterUpgrades, type EnemyDef, type EnemyType, type ItemDef, type Loadout, type ThrowableId, type WeaponDef,
+  BOSS_CRIT_CAP, BOSS_STATUS_MULT, BURN_COLOR, LOOT_DAMAGE_CAP, RAD_COLOR, RAD_SHOT_MULT, WEAPON_HIT_EFFECTS,
+  EMPTY_LOADOUT, LOADOUTS, findLoadout, LOOT, LOOT_BY_RARITY, RAID_TIME, RARITY_COLORS, RARITY_NAMES, SEARCH_TIME, SHOTGUN_CLOSE_BONUS, SHOTGUN_CLOSE_RANGE, SHOTGUN_FAR_FALLOFF, SHOTGUN_FAR_RANGE, THROWABLE_IDS, THROWABLES, WEAPONS, armorById, characterArmor, characterMoveSpeed, characterWeaponBonus, fmtMoney, getCharacter, lootShotDamage, weaponCategory, weaponCritical, weaponItem, weaponPassive, weaponProjectile,
+  QUAKE_STEPS, SKILL_BASE, type BossSkillKind, type CharacterDef, type CharacterId, type CharacterUpgrades, type EnemyDef, type EnemyType, type ItemDef, type Loadout, type ThrowableId, type WeaponDef, type WeaponHitEffects,
 } from './data';
 import { buildTrainingMap, getRaidMap, F_BULLET, F_MOVE, F_SIGHT, F_VEHICLE_BANK, type GameMap, type RaidMapId, type Solid } from './map';
 import { isCivilianVehicle, isMainBattleTank, tankPartAt, vehicleRamDamage, VEHICLES, type RangeDrone, type Vehicle, type VehicleFragment, type VehicleSpot } from './vehicles';
@@ -59,8 +60,9 @@ export interface Enemy {
   /** Telegraphs staged during the 'newWind' cast (airbase bosses). */
   lines: BossLine[]; marks: BossMark[]; scanA: number; scanR: number;
   dead: boolean; kick: number; hurtT: number; chillT: number; suppressT: number; stunT: number;
+  burnT: number; radT: number; burnHit?: Bullet; radHit?: Bullet;
 }
-export interface Bullet extends ProjectileVisual { ox: number; oy: number; dmg: number; life: number; from: 0 | 1; pierce: number; hitIds?: number[]; src: Enemy | null; crit: boolean; chill?: boolean; explosive?: boolean; blastR?: number; blastDmg?: number; antiArmor?: number; shotgun?: boolean; closeDamage?: number; suppress?: boolean; combo?: string; vz?: number; antiAir?: boolean; vehicle?: Vehicle }
+export interface Bullet extends ProjectileVisual { ox: number; oy: number; dmg: number; life: number; from: 0 | 1; pierce: number; hitIds?: number[]; src: Enemy | null; crit: boolean; chill?: boolean; effects?: WeaponHitEffects; bossCritCap?: boolean; explosive?: boolean; blastR?: number; blastDmg?: number; antiArmor?: number; shotgun?: boolean; closeDamage?: number; suppress?: boolean; combo?: string; vz?: number; antiAir?: boolean; vehicle?: Vehicle }
 interface VehicleBomb { x: number; y: number; z: number; vx: number; vy: number; napalm?: { damage: number; duration: number } }
 export interface Particle { x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; max: number; size: number; color: string; type: number; rot: number; vr: number; drag: number; grow: number }
 export interface FText { x: number; y: number; text: string; color: string; life: number; max: number; size: number; vy: number; owner?: object; sum?: number }
@@ -658,7 +660,7 @@ export class Game {
       weapon: w, ammo: w ? w.mag : 0, reloadT: 0, cd: 0.4, burst: 0, burstPause: 0.25,
       losT: Math.random() * 0.2, los: false, canSee: false, vis: false, visA: 0, lastX: pos.x, lastY: pos.y, lostT: 0, huntT: 0,
       strafe: Math.random() < 0.5 ? 1 : -1, strafeT: 1, reactT: 0, alertT: 0, qT: 0, flash: 0, walk: Math.random() * 10, atkCd: 0,
-      special: null, specialT: 0, cdx: 0, cdy: 0, honkCd: 4, chargeCd: 6, nadeCd: 1.5 + Math.random() * 1.5, wanderT: Math.random() * 2, dead: false, kick: 0, hurtT: 0, chillT: 0, suppressT: 0, stunT: 0,
+      special: null, specialT: 0, cdx: 0, cdy: 0, honkCd: 4, chargeCd: 6, nadeCd: 1.5 + Math.random() * 1.5, wanderT: Math.random() * 2, dead: false, kick: 0, hurtT: 0, chillT: 0, suppressT: 0, stunT: 0, burnT: 0, radT: 0,
       phase: 0, skillPhase: 0, castCount: 0, castSkill: null,
       lines: [], marks: [], scanA: 0, scanR: 0,
     };
@@ -1671,6 +1673,17 @@ export class Game {
 
   private playerFire(w: WeaponInst, vehicle?: Vehicle) {
     const p = this.player, d = w.def;
+    let cargoIndex = -1;
+    if (d.lootAmmo) {
+      for (const [index, item] of p.backpack.entries()) {
+        if (item.def.kind === 'loot' && (cargoIndex < 0 || item.def.value < p.backpack[cargoIndex].def.value)) cargoIndex = index;
+      }
+      if (cargoIndex < 0) {
+        w.cd = 1 / d.rate;
+        this.msg('背包没有可发射的垃圾', '#ffd166');
+        return;
+      }
+    }
     // Overload bolt: a jam skips the shot but still burns the trigger cooldown.
     if (d.jamChance && Math.random() < d.jamChance) {
       w.cd = 1 / d.rate;
@@ -1678,13 +1691,14 @@ export class Game {
       this.sfx.play('armor');
       return;
     }
+    const cargo = cargoIndex < 0 ? undefined : p.backpack.splice(cargoIndex, 1)[0].def;
     w.ammo--;
     w.cd = 1 / d.rate;
     const passive = weaponPassive(d.id);
     const bonus = characterWeaponBonus(p.character, d.id);
     const shape = weaponProjectile(d.id);
-    const critRate = passive === 'sniper' ? SNIPER_CRIT_RATE : .10;
-    const critMul = passive === 'sniper' ? SNIPER_CRIT_MULT : 1.8;
+    const { rate: critRate, mult: critMul } = weaponCritical(passive);
+    const baseDamage = cargo ? lootShotDamage(cargo.value, bonus.damage * d.dmg / WEAPONS[d.id].dmg) : d.dmg * bonus.damage;
     const moving = vehicle ? VEHICLES[vehicle.kind].speed * vehicle.throttle > 60 : Math.hypot(p.vx, p.vy) > 60;
     const spread = d.spread * (moving ? 1.3 : 1) + p.bloom;
     if (d.pellets === 1) p.bloom = Math.min(p.bloom + d.spread * 0.22, d.spread * 1.6);
@@ -1700,12 +1714,14 @@ export class Game {
     for (let i = 0; i < d.pellets; i++) {
       const a = p.aim + (Math.random() + Math.random() - 1) * spread;
       const sp = d.speed * (d.pellets > 1 ? 0.85 + Math.random() * 0.3 : 1);
-      const crit = Math.random() < critRate;
+      const crit = !cargo && Math.random() < critRate;
       this.bullets.push({
         x: p.x, y: p.y, ox: p.x, oy: p.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
-        dmg: d.dmg * bonus.damage * (crit ? critMul : 1), life: d.range / sp, from: 0, pierce: d.pierce,
-        src: null, w: EXPLOSIVE_WEAPONS.has(d.id) ? 5 : d.pellets > 1 ? 1.7 : passive === 'sniper' ? 3.4 : 2.3, crit, shape, vehicle, z,
-        chill: CHILL_WEAPONS.has(d.id), explosive: EXPLOSIVE_WEAPONS.has(d.id),
+        dmg: baseDamage * (crit ? critMul : 1), life: d.range / sp, from: 0, pierce: d.pierce,
+        src: null, w: cargo || EXPLOSIVE_WEAPONS.has(d.id) ? 5 : d.pellets > 1 ? 1.7 : passive === 'sniper' ? 3.4 : 2.3, crit, shape, vehicle, z,
+        cargo, color: cargo && RARITY_COLORS[cargo.rarity],
+        chill: CHILL_WEAPONS.has(d.id), effects: WEAPON_HIT_EFFECTS[d.id], explosive: EXPLOSIVE_WEAPONS.has(d.id),
+        bossCritCap: passive === 'sniper' || passive === 'marksman',
         blastR: d.blast ? d.blast.radius * bonus.blastRadius : undefined, blastDmg: d.blast ? d.blast.dmg * (crit ? critMul : 1) : undefined,
         antiArmor: d.antiArmor,
         shotgun: passive === 'shotgun', closeDamage: bonus.closeDamage, suppress: passive === 'mg', combo: d.combo,
@@ -1762,6 +1778,10 @@ export class Game {
     explosive = false, antiArmor = 0, source: 'weapon' | 'ram' = 'weapon', killSource?: KillSource) {
     if (e.dead) return;
     if (source !== 'ram' && e.special === 'stun') dmg *= 1.5;
+    if (killSource && 'cargo' in killSource && killSource.cargo) dmg = Math.min(dmg, LOOT_DAMAGE_CAP);
+    if (e.def.boss && crit && killSource && 'bossCritCap' in killSource && killSource.bossCritCap) {
+      dmg = Math.min(dmg, e.maxHp * BOSS_CRIT_CAP);
+    }
     let hpd = dmg;
     let armorHit = false;
     if (source !== 'ram' && e.armor > 0) {
@@ -1804,6 +1824,25 @@ export class Game {
       this.sfx.play(e.type === 'chicken' ? 'cluck' : e.def.boss ? 'honk' : 'quack', e.x, e.y, 0.8);
     }
     if (e.def.boss) this.engageBoss(e);
+    if (e.hp > 0 && killSource && 'effects' in killSource && killSource.effects) this.applyWeaponEffects(e, killSource, hx, hy);
+    this.finishEnemyDamage(e, nx, ny, killSource);
+  }
+
+  private applyWeaponEffects(e: Enemy, bullet: Bullet, x: number, y: number) {
+    const burn = bullet.effects?.burn, rad = bullet.effects?.rad;
+    if (burn && burn.dps >= (e.burnHit?.effects?.burn?.dps ?? 0)) {
+      if (e.burnT <= 0) this.text(x, y - 24, '灼烧', BURN_COLOR, 13);
+      e.burnT = burn.duration;
+      e.burnHit = bullet;
+    }
+    if (rad && rad.dps >= (e.radHit?.effects?.rad?.dps ?? 0)) {
+      if (e.radT <= 0) this.text(x, y - 38, '辐射', RAD_COLOR, 13);
+      e.radT = rad.duration;
+      e.radHit = bullet;
+    }
+  }
+
+  private finishEnemyDamage(e: Enemy, nx: number, ny: number, killSource?: KillSource) {
     if (e.hp <= 0) this.killEnemy(e, nx, ny, killSource);
     else if (e.def.encounter && e.phase === 0 && e.hp <= e.maxHp * e.def.encounter.phaseAt) {
       e.phase = 1;
@@ -2423,6 +2462,18 @@ export class Game {
 
   private updateEnemy(e: Enemy, dt: number) {
     const p = this.player, def = e.def;
+    if (e.burnT > 0 || e.radT > 0) {
+      const scale = def.boss ? BOSS_STATUS_MULT : 1;
+      const burnDamage = Math.min(dt, e.burnT) * (e.burnHit?.effects?.burn?.dps ?? 0) * scale;
+      const radDamage = Math.min(dt, e.radT) * (e.radHit?.effects?.rad?.dps ?? 0) * scale;
+      e.hp -= burnDamage + radDamage;
+      this.finishEnemyDamage(e, 0, 0, burnDamage >= radDamage ? e.burnHit : e.radHit);
+      if (e.dead) return;
+      e.burnT = Math.max(0, e.burnT - dt);
+      e.radT = Math.max(0, e.radT - dt);
+      if (e.burnT === 0) e.burnHit = undefined;
+      if (e.radT === 0) e.radHit = undefined;
+    }
     e.flash -= dt; e.atkCd -= dt; e.alertT -= dt; e.qT -= dt; e.hurtT -= dt;
     e.kick *= Math.exp(-dt * 16);
     const dx = p.x - e.x, dy = p.y - e.y;
@@ -2944,7 +2995,7 @@ export class Game {
     const shape = weaponProjectile(w.id);
     for (let i = 0; i < w.pellets; i++) {
       const a = e.aim + gauss() * acc + (w.pellets > 1 ? (Math.random() - 0.5) * w.spread * 2 : 0);
-      this.bullets.push({ x: mx, y: my, ox: mx, oy: my, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, dmg: w.dmg * e.def.dmgMul,
+      this.bullets.push({ x: mx, y: my, ox: mx, oy: my, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, dmg: w.dmg * e.def.dmgMul * (e.radT > 0 ? RAD_SHOT_MULT : 1),
         life: (w.range * 0.95) / sp, from: 1, pierce: 0, src: e, w: w.pellets > 1 ? 1.7 : 2.4, shape, crit: false, chill: e.type === 'frostMarshal' });
     }
     e.kick = w.kick * 0.8;
