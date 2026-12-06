@@ -1302,6 +1302,7 @@
 .plush-ui .shop-product { width: 100%; justify-content: flex-start; text-align: left; padding: .28rem .5rem; border-radius: 12px; }
 .plush-ui .shop-product > span:last-child { display: grid; gap: .12rem; min-width: 0; }
 .plush-ui .shop-product small { display: block; color: #67482e; line-height: 1.2; }
+.plush-ui .shop-product .shop-new-tag { display: inline-block; margin-inline-start: .35rem; padding: 0 .3rem; border-radius: .35rem; background: #ffd24a; color: #5a3b00; font-size: .68rem; font-style: normal; font-weight: 800; line-height: 1.3; vertical-align: middle; }
 
 @media (orientation: landscape) and (min-width: 900px) and (min-height: 450px) {
   .plush-ui .lobby-preparation { grid-template-rows: minmax(0, 1fr) auto; }

@@ -33,11 +33,17 @@ export type WarehouseAction =
   | { type: 'tuneArmor'; gear: GearItem; mod: ArmorTuneType }
   | { type: 'upgrade'; key: UpgradeKey };
 
+// Newly added guns surface first so players can spot them on the first shop page.
+const NEW_GUN_IDS = new Set(['w_glock', 'w_magnum', 'w_aug', 'w_famas', 'w_qbz']);
 // Red-tier guns are boss trophies and never appear in the shop.
 const shopCatalog: ItemDef[] = [
   ...Object.keys(WEAPONS).filter((id) => WEAPONS[id].rarity < 5).map(weaponItem),
   ...ARMORS,
-].sort((a, b) => a.value - b.value);
+].sort((a, b) => {
+  const an = NEW_GUN_IDS.has(a.id) ? 0 : 1;
+  const bn = NEW_GUN_IDS.has(b.id) ? 0 : 1;
+  return an - bn || a.value - b.value;
+});
 type Tab = 'owned' | 'supplies' | 'shop' | 'upgrade';
 type SortBy = 'value' | 'rarity' | 'name';
 const UPGRADE_KEYS: UpgradeKey[] = ['capacity', 'rollCd', 'speed'];
@@ -204,7 +210,7 @@ export default function Armory({ save, onAction, onClose, mode }: {
                     <button type="button" className="lobby-button shop-product"
                       aria-pressed={def.id === shopItem?.id} onClick={() => setShopSelection(def.id)}>
                       <GearIcon id={def.id} className="size-8 shrink-0" />
-                      <span><strong>{def.name}</strong><small>{RARITY_NAMES[def.rarity]} · ¥{fmtMoney(def.value)} · 在库 {ownedCount(def.id)}</small></span>
+                      <span><strong>{def.name}{NEW_GUN_IDS.has(def.id) && <em className="shop-new-tag">新</em>}</strong><small>{RARITY_NAMES[def.rarity]} · ¥{fmtMoney(def.value)} · 在库 {ownedCount(def.id)}</small></span>
                     </button>
                   </li>
                 ))}
