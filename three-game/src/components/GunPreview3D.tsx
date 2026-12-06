@@ -233,8 +233,10 @@ export default function GunPreview3D({ weaponId, mods, className, wideFraming = 
         } else {
           const dragAngle = Number(group.userData.dragAngle || 0);
           const dragTilt = Number(group.userData.dragTilt || 0);
-          if (!dragging) group.userData.autoAngle = (Number(group.userData.autoAngle || 0) + dt * 0.42);
-          group.rotation.y = (Number(group.userData.autoAngle || 0)) + dragAngle;
+          if (!dragging) group.userData.autoPhase = (Number(group.userData.autoPhase || 0) + dt * 0.42);
+          // Keep an unobstructed side silhouette during idle presentation; users
+          // can still drag freely when they want a full orbit of the model.
+          group.rotation.y = Math.sin(Number(group.userData.autoPhase || 0)) * 0.28 + dragAngle;
           group.rotation.z = dragTilt;
           if (model.spin) model.spin.rotation.x += dt * 7;
         }

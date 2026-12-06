@@ -203,21 +203,6 @@ export default function Armory({ save, onAction, onClose, mode }: {
           </div>
         ) : tab === 'shop' ? (
           <div className="shop-browser">
-            <section className="shop-list-panel" aria-label="商店商品">
-              <ul className="shop-product-list">
-                {shopRows.slice(shopPage * shopPageSize, (shopPage + 1) * shopPageSize).map((def) => (
-                  <li key={def.id}>
-                    <button type="button" className="lobby-button shop-product"
-                      aria-pressed={def.id === shopItem?.id} onClick={() => setShopSelection(def.id)}>
-                      <GearIcon id={def.id} className="size-8 shrink-0" />
-                      <span><strong>{def.name}{NEW_GUN_IDS.has(def.id) && <em className="shop-new-tag">新</em>}</strong><small>{RARITY_NAMES[def.rarity]} · ¥{fmtMoney(def.value)} · 在库 {ownedCount(def.id)}</small></span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              <PageControls page={shopPage} pages={Math.ceil(shopRows.length / shopPageSize)}
-                onPage={(page) => setShopSelection(shopRows[page * shopPageSize].id)} />
-            </section>
             {shopItem && <section className="shop-detail glass-panel" aria-label="商品详情">
               <div className="shop-exhibit">
                 {shopWeapon
@@ -238,6 +223,22 @@ export default function Armory({ save, onAction, onClose, mode }: {
                 </div>
               </div>
             </section>}
+            <section className="shop-list-panel" aria-label="商店商品">
+              <h3 className="shop-list-heading">选择商品</h3>
+              <ul className="shop-product-list">
+                {shopRows.slice(shopPage * shopPageSize, (shopPage + 1) * shopPageSize).map((def) => (
+                  <li key={def.id}>
+                    <button type="button" className="lobby-button shop-product"
+                      aria-pressed={def.id === shopItem?.id} onClick={() => setShopSelection(def.id)}>
+                      <GearIcon id={def.id} className="size-8 shrink-0" />
+                      <span><strong>{def.name}{NEW_GUN_IDS.has(def.id) && <em className="shop-new-tag">新</em>}</strong><small>{RARITY_NAMES[def.rarity]} · ¥{fmtMoney(def.value)} · 在库 {ownedCount(def.id)}</small></span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <PageControls page={shopPage} pages={Math.ceil(shopRows.length / shopPageSize)}
+                onPage={(page) => setShopSelection(shopRows[page * shopPageSize].id)} />
+            </section>
           </div>
         ) : tab === 'upgrade' ? (
           <div className="space-y-2">

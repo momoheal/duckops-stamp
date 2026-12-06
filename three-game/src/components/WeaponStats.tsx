@@ -7,6 +7,7 @@ export default function WeaponStats({ base, tuned }: { base: WeaponDef; tuned: W
     { label: '伤害', value: tuned.lootAmmo ? `≤${LOOT_DAMAGE_CAP}` : `${Math.round(tuned.dmg)}`, changed: tuned.dmg !== base.dmg },
     { label: '射速', value: `${Math.round(tuned.rate * 60)} RPM`, changed: tuned.rate !== base.rate },
     { label: '弹匣', value: `${tuned.mag} 发`, changed: tuned.mag !== base.mag },
+    { label: '射程', value: `${Math.round(tuned.range)}`, changed: tuned.range !== base.range },
     { label: '散布', value: tuned.spread.toFixed(3), changed: tuned.spread !== base.spread },
     { label: '装填', value: `${tuned.reload.toFixed(1)} 秒`, changed: tuned.reload !== base.reload },
     { label: '穿透', value: `${tuned.pierce}`, changed: tuned.pierce !== base.pierce },

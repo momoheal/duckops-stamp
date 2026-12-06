@@ -1304,6 +1304,104 @@
 .plush-ui .shop-product small { display: block; color: #67482e; line-height: 1.2; }
 .plush-ui .shop-product .shop-new-tag { display: inline-block; margin-inline-start: .35rem; padding: 0 .3rem; border-radius: .35rem; background: #ffd24a; color: #5a3b00; font-size: .68rem; font-style: normal; font-weight: 800; line-height: 1.3; vertical-align: middle; }
 
+/* 商店重排：预览/属性占主区，商品与分页留在可滚动窄栏。 */
+.plush-ui .armory-body:has(> .shop-browser) {
+  min-height: 100%;
+  align-content: stretch;
+  grid-template-rows: minmax(0, 1fr);
+  gap: .65rem;
+  padding: .65rem;
+}
+.plush-ui .shop-browser {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: .7rem;
+  min-width: 0;
+}
+.plush-ui .shop-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .7rem;
+  min-width: 0;
+  margin: 0;
+  padding: .65rem;
+}
+.plush-ui .shop-exhibit { min-height: clamp(170px, 31dvh, 250px); }
+.plush-ui .shop-intel { min-width: 0; align-content: start; }
+.plush-ui .shop-intel h3 { overflow-wrap: anywhere; }
+.plush-ui .shop-intel [aria-label="武器属性"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.plush-ui .shop-intel [aria-label="武器属性"] > div { min-width: 0; }
+.plush-ui .shop-list-panel {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: .35rem;
+  min-width: 0;
+  min-height: 185px;
+  max-height: min(32dvh, 280px);
+  padding: .5rem;
+  border: 2px solid #fffaf0;
+  border-radius: 18px;
+  background: var(--pl-panel-warm);
+  box-shadow: 0 4px 0 var(--pl-khaki-2);
+}
+.plush-ui .shop-list-heading {
+  margin: 0;
+  color: var(--pl-red);
+  font-size: .9rem;
+  font-weight: 900;
+}
+.plush-ui .shop-product-list {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: .12rem .18rem .25rem;
+}
+.plush-ui .shop-product {
+  min-height: 48px;
+  border: 2px solid #fffaf0;
+  border-radius: 13px;
+  background: #fffaf0;
+  box-shadow: 0 2px 0 var(--pl-khaki-2);
+}
+.plush-ui .shop-product[aria-pressed="true"] {
+  border-color: var(--pl-red);
+  background: #ffe6bc;
+  box-shadow: 0 2px 0 #a93a2a;
+}
+.plush-ui .shop-product:focus-visible { outline: 3px solid var(--pl-yellow-dark); outline-offset: 2px; }
+.plush-ui .shop-list-panel .pl-page-controls { padding-top: .1rem; }
+
+@media (orientation: landscape) and (min-width: 700px) {
+  .plush-ui .armory-body:has(> .shop-browser) { height: 100%; }
+  .plush-ui .shop-browser {
+    height: 100%;
+    min-height: 0;
+    grid-template-columns: minmax(0, 1.8fr) minmax(205px, .62fr);
+    align-items: stretch;
+    gap: .65rem;
+    padding: 0;
+  }
+  .plush-ui .shop-detail {
+    min-height: 0;
+    grid-template-columns: minmax(0, 1.2fr) minmax(190px, .9fr);
+    align-items: stretch;
+    gap: .55rem;
+    overflow: hidden;
+    padding: .55rem;
+  }
+  .plush-ui .shop-exhibit { min-height: 150px; height: 100%; }
+  .plush-ui .shop-list-panel { height: 100%; max-height: 100%; min-height: 0; }
+}
+
+@media (orientation: portrait), (max-width: 699px) {
+  .plush-ui .armory-body:has(> .shop-browser) { height: auto; min-height: 100%; grid-template-rows: auto; }
+  .plush-ui .shop-detail { grid-template-columns: minmax(0, 1fr); }
+  .plush-ui .shop-exhibit { min-height: clamp(180px, 22dvh, 215px); }
+  .plush-ui .shop-intel [aria-label="武器属性"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .plush-ui .shop-list-panel { height: clamp(190px, 30dvh, 265px); max-height: none; }
+}
+
 @media (orientation: landscape) and (min-width: 900px) and (min-height: 450px) {
   .plush-ui .lobby-preparation { grid-template-rows: minmax(0, 1fr) auto; }
   .plush-ui .lobby-step-actions { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; }
