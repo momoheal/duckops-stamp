@@ -36,3 +36,7 @@ three-game/android/app/src/main/assets/public/index.html
 
 # UI 验收截图（本地验证产物，不入库）
 /three-game/docs/plush-ui/
+
+# 本地验收/调试临时产物（不入库）
+/output/
+/three-game/.tmp/
